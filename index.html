@@ -1,0 +1,37 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>さらっとアプリ箱</title>
+<meta name="description" content="現役の小学校教員がつくる学習アプリ"><style>
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#fbf8f3;color:#2b3947;font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif;line-height:1.75}
+main,header div,footer{max-width:960px;margin:auto;padding:0 20px}header{position:sticky;top:0;background:#fbf8f3;border-bottom:1px solid #e3e3e3;z-index:2}header div{display:flex;justify-content:space-between;padding-block:12px;font-weight:800;color:#03335f}a{color:#03335f}
+h1,h2,h3,h4{color:#03335f;line-height:1.45}h1{font-size:clamp(28px,7vw,48px);margin:40px 0 12px}h2{margin-top:56px}
+.box,.card{background:#fff;border:1px solid #dde3e8;border-radius:18px}.box{padding:6px 20px}.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));align-items:start}
+.card{overflow:hidden}.top{background:#03335f;color:#fff;text-align:center;padding:16px}.top p{margin:0}.top strong{font-size:56px;margin-right:6px}.top i{font-style:normal;font-size:12px;background:#ffffff2e;border-radius:99px;padding:3px 10px;margin:2px;display:inline-block}.body{padding:4px 18px 18px}
+span{display:inline-block;font-size:12px;background:#eef2f6;border-radius:6px;padding:2px 8px;margin:2px}summary{cursor:pointer;font-weight:700;padding:10px 0;color:#03335f}
+.go,.sns a{display:inline-block;background:#03335f;color:#fff;text-decoration:none;font-weight:700;border-radius:99px;padding:10px 20px;margin:4px}.go{background:#c75000}
+.slides{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory}.slides div{flex:0 0 85%;scroll-snap-align:start;background:#fff6ec;border-radius:12px;padding:12px 16px}.slides b{border:1px solid #03335f;border-radius:6px;padding:0 4px;margin:0 2px;background:#fff}
+input{width:100%;font-size:16px;padding:14px;border-radius:12px;border:1px solid #cbd3da}footer{text-align:center;padding-block:48px;font-size:13px}
+</style></head><body><header><div>さらっとアプリ箱<a href="#apps">アプリ一覧</a></div></header><main>
+<h1>教室の「あと5分」を、<br>さらっと学びに。</h1>
+<p>4年生の教室で、子どもたちの声を聞きながら直してきたアプリを、全国の先生へ。スプレッドシートを1つコピーするところから始められます。</p>
+<div class="box"><h3>ひろき</h3><p>小学校教員・さらっとシリーズの作り手</p><p>くり返しの練習はアプリにまかせて、先生は子どもの顔を見る時間に。子どもが自分で手をのばせる「余白」を、教室につくりたいと思っています。</p><p class="sns"><a href="https://x.com/nagi_teacher01">Xでフォロー</a><a href="https://www.instagram.com/hiroki01.est/">Instagram</a><a href="https://note.com/nagi_teacher01">note</a></p></div>
+<p><b>ご利用にあたって</b>：ここのアプリは個人がつくったものです。子どもに配る前に、先生ご自身で動きを確かめてからお使いください。</p>
+<h2 id="apps">アプリ一覧（無料のアプリ2個）</h2><input id="q" type="search" placeholder="アプリ名・教科・学年で探す（例：社会、4年）"><p></p><div class="grid"><article class="card" data-t="さらっと都道府県 子ども向け,4年,社会,無料 47都道府県と、県名とちがう県庁所在地を、ひらがな→漢字の順に書けるようになる練習アプリ。特産品のステージもあります。">
+<div class="top"><p><strong>47</strong>都道府県</p><i>県名</i><i>県庁所在地</i><i>特産品</i></div>
+<div class="body"><h3>さらっと都道府県</h3><p>47都道府県と、県名とちがう県庁所在地を、ひらがな→漢字の順に書けるようになる練習アプリ。特産品のステージもあります。</p><p><span>子ども向け</span><span>4年</span><span>社会</span><span>無料</span></p>
+<details><summary>できること・はじめかた</summary>
+<a class="go" href="https://docs.google.com/spreadsheets/d/1dsgoKrpj3-zwpqNDSngdu0q-ebh4zUdukeDh4KOklE8/copy" target="_blank" rel="noopener">ひな形をコピー</a>
+<h4>できること</h4><p><b>3つのステージ</b><br>県名 → 県庁所在地 → 特産品。子どもの「特産品もやりたい」から生まれました。</p><p><b>ひらがな → 漢字</b><br>ヒントなしのひらがなが書けてから、点数の高い漢字問題へ進みます。</p><p><b>3つの入力方法</b><br>キーボード・50音表・フリック（先生の許可）から選べます。予測変換で答えが出ません。</p><p><b>メダルと光る地図</b><br>銅・銀・金・プラチナ・レジェンド・神様。正答率が上がると県が光ります。</p>
+<h4>はじめかた（横にめくる）</h4><div class="slides"><div><em>1/6</em><p>上の「ひな形をコピー」を押し、<b>コピーを作成</b>を押す。</p></div><div><em>2/6</em><p>コピーしたスプレッドシートで<b>拡張機能</b>→<b>Apps Script</b>を開く。</p></div><div><em>3/6</em><p>右上の<b>デプロイ</b>→<b>新しいデプロイ</b>。種類は<b>ウェブアプリ</b>、アクセスできるユーザーは学校の設定に合わせて選び、<b>デプロイ</b>。</p></div><div><em>4/6</em><p>許可を求められたら、先生ご自身のアカウントで<b>許可</b>。</p></div><div><em>5/6</em><p>出てきたURLを開き、設定画面で4けたの合言葉と人数を入れる。</p></div><div><em>6/6</em><p>「先生」ボタンで1問ためしてから、URLを子どもに配る。</p></div></div>
+<h4>よくある質問</h4><p><b>お金はかかりますか？</b><br>かかりません。Googleアカウントだけで動き、外部のサービスやAIは使っていません。</p><p><b>子どもの記録はどこに残りますか？</b><br>先生がコピーしたスプレッドシートの中です。ほかの人のところへ送られることはありません。</p><p><b>学校のアカウントで動かないときは？</b><br>自治体によってApps Scriptのウェブアプリが止められていることがあります。学校の情報担当の方に相談してみてください。</p>
+</details></div></article><article class="card" data-t="さらっと宿題チェック 先生用,宿題,提出物,学級経営,無料 宿題・持ち物・提出物の出しわすれを、出席番号のボタンでさっと記録する先生用アプリ。子どもの名前は入れません。一覧表は、A4横でそのまま印刷できます。">
+<div class="top"><p><strong>5</strong>つの画面</p><i>宿題</i><i>持ち物</i><i>提出物</i><i>ふりかえり</i></div>
+<div class="body"><h3>さらっと宿題チェック</h3><p>宿題・持ち物・提出物の出しわすれを、出席番号のボタンでさっと記録する先生用アプリ。子どもの名前は入れません。一覧表は、A4横でそのまま印刷できます。</p><p><span>先生用</span><span>宿題</span><span>提出物</span><span>学級経営</span><span>無料</span></p>
+<details><summary>できること・はじめかた</summary>
+<a class="go" href="https://docs.google.com/spreadsheets/d/122j5bvVln_Vj6qwTI3l5z4gr7v3_Fxi4L44dk_qBE00/copy" target="_blank" rel="noopener">ひな形をコピー</a>
+<h4>できること</h4><p><b>ボタンでさっと記録</b><br>出席番号を押すだけで○と未を切りかえ。日付も自動で入ります。</p><p><b>提出物の一覧</b><br>提出物ごとに、だれが未提出かが一目でわかります。「報告」ボタンで、そのまま連絡用の文章をコピーできます。</p><p><b>A4横の一覧表</b><br>印刷して教室にはれる表が、ワンボタンで出ます。</p><p><b>ふりかえり</b><br>提出の様子を、あとから見かえせます。</p><p><b>はじめの設定</b><br>学級名・人数・宿題の種類を、最初の画面で決めるだけ。</p>
+<h4>はじめかた（横にめくる）</h4><div class="slides"><div><em>1/6</em><p>上の「ひな形をコピー」を押し、<b>コピーを作成</b>を押す。</p></div><div><em>2/6</em><p>コピーしたスプレッドシートで<b>拡張機能</b>→<b>Apps Script</b>を開く。</p></div><div><em>3/6</em><p>右上の<b>デプロイ</b>→<b>新しいデプロイ</b>。種類は<b>ウェブアプリ</b>、実行は<b>自分</b>、アクセスできるユーザーは<b>自分のみ</b>にして<b>デプロイ</b>。</p></div><div><em>4/6</em><p>許可を求められたら、先生ご自身のアカウントで<b>許可</b>。</p></div><div><em>5/6</em><p>出てきたURLをブックマークして開き、黒い画面の中心を長く押す。</p></div><div><em>6/6</em><p>最初に出る設定画面で、学級名・人数・宿題の種類を決める。</p></div></div>
+<h4>よくある質問</h4><p><b>お金はかかりますか？</b><br>かかりません。Googleアカウントだけで動き、外部のサービスやAIは使っていません。</p><p><b>子どもの名前は入れますか？</b><br>入れません。出席番号だけで使います。</p><p><b>記録はどこに残りますか？</b><br>先生がコピーしたスプレッドシートの中だけです。ほかの人には見えません。</p>
+</details></div></article></div>
+<h2>はじめかた</h2><p>コードを書く必要はありません。記録は先生ご自身のGoogleドライブに残ります。</p><div class="grid"><div class="box"><h3>1. ひな形をコピー</h3><p>「コピーする」を押すと、先生のGoogleドライブに、アプリの入ったスプレッドシートができます。</p></div><div class="box"><h3>2. ウェブアプリにする</h3><p>めくるスライドを見ながら、「デプロイ」のボタンを順に押すだけ。</p></div><div class="box"><h3>3. はじめの設定</h3><p>はじめに開くと設定画面が出ます。学級の人数などを入れます。</p></div><div class="box"><h3>4. 使いはじめる</h3><p>子ども用はURLをClassroomなどで配れば完了。先生用はブックマークして使います。</p></div></div>
+<h2>さらっとシリーズの約束</h2><div class="grid"><div class="box"><h3>子どもにとって</h3><ul><li>名前は出さず、出席番号だけで使えます。</li><li>ポイントとメダルで、昨日の自分と比べられます。</li><li>正しく答えるほど、ボタンや地図が光って育ちます。</li><li>むだなワンタップを減らし、すぐ練習に入れます。</li></ul></div><div class="box"><h3>先生にとって</h3><ul><li>記録は先生のスプレッドシートに直接たまります。</li><li>外部のサービスやAIは使いません。</li><li>40人学級でも動き、先生のおためしモードもあります。</li><li>アプリが変わっても、コピーと設定の流れは同じです。</li></ul></div></div>
+</main><footer>つくった人：ひろき（小学校教員）｜ご感想・ご要望はXのDMへどうぞ</footer>
+<script>q.oninput=()=>document.querySelectorAll('.card').forEach(c=>c.hidden=!c.dataset.t.includes(q.value.trim()))</script></body></html>
