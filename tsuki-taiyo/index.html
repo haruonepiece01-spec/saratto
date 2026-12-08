@@ -1,0 +1,1432 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>3D 月と太陽シミュレーター｜小学6年 理科</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js (r128) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Noto Sans JP (小学生にも読みやすいユニバーサルな書体) -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #060a17;
+      color: #f8fafc;
+      font-family: 'Noto Sans JP', sans-serif;
+      user-select: none;
+    }
+    /* ルビの視認性調整 */
+    ruby rt {
+      font-size: 0.62em;
+      font-weight: 500;
+      color: #cbd5e1;
+    }
+    /* 3Dキャンバス */
+    #space-canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #space-canvas-container:active {
+      cursor: grabbing;
+    }
+    /* 3D空間上のHTMLラベル（あ〜く） */
+    .orbit-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: auto;
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+      z-index: 10;
+    }
+    .orbit-label:hover {
+      transform: translate(-50%, -50%) scale(1.15);
+    }
+    /* カスタムレンジスライダー */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 10px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #1e293b 0%, #fbbf24 50%, #1e293b 100%);
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 9999px;
+      background: #fef08a;
+      border: 3px solid #f59e0b;
+      margin-top: -9px;
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.7);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="range"]::-moz-range-track {
+      height: 10px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #1e293b 0%, #fbbf24 50%, #1e293b 100%);
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 24px;
+      height: 24px;
+      border-radius: 9999px;
+      background: #fef08a;
+      border: 3px solid #f59e0b;
+      box-shadow: 0 0 12px rgba(251, 191, 36, 0.7);
+    }
+    /* グラスモーフィズム共通パネル */
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.80);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    /* スクロールバー非表示（横並びボタン用） */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    /* 予想モードのカーテンアニメーション */
+    .quiz-curtain {
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+    .quiz-curtain.hidden-curtain {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- メイン3D空間コンテナ（宇宙視点／実験室全体視点） -->
+  <div id="space-canvas-container"></div>
+
+  <!-- 3D軌道上の位置ラベル（あ〜く）を投影するオーバーレイ層 -->
+  <div id="orbit-labels-layer" class="fixed inset-0 pointer-events-none overflow-hidden z-10"></div>
+
+  <!-- ==================== ヘッダーバー（左上） ==================== -->
+  <header class="fixed top-3 left-3 z-20 flex flex-col gap-2 max-w-[calc(100vw-200px)] sm:max-w-md pointer-events-none">
+    <div class="glass-panel rounded-2xl px-3.5 py-2.5 flex items-center gap-3 pointer-events-auto">
+      <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-300 to-orange-500 flex items-center justify-center shadow-lg shrink-0">
+        <!-- 月と太陽のアイコンSVG -->
+        <svg class="w-6 h-6 text-slate-900" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/>
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <h1 class="text-sm sm:text-base font-bold tracking-wide text-white leading-tight truncate">
+          3D <ruby>月<rt>つき</rt></ruby>と<ruby>太陽<rt>たいよう</rt></ruby>シミュレーター
+        </h1>
+        <p class="text-[11px] sm:text-xs text-sky-300 leading-tight mt-0.5 truncate">
+          ドラッグで<ruby>視点<rt>してん</rt></ruby>を<ruby>回転<rt>かいてん</rt></ruby>・ズームできます
+        </p>
+      </div>
+      <button id="btn-help" class="ml-auto w-8 h-8 rounded-full bg-slate-700/80 hover:bg-slate-600 text-slate-200 flex items-center justify-center text-sm font-bold border border-slate-500/40 shrink-0 transition" title="つかいかた">
+        ？
+      </button>
+    </div>
+
+    <!-- 視点プリセット ＆ 表示モード切替（PC/タブレットで常時アクセスしやすい） -->
+    <div class="flex flex-wrap gap-1.5 pointer-events-auto">
+      <div class="glass-panel rounded-xl p-1 flex items-center gap-1">
+        <button data-cam="angle" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition bg-sky-500 text-slate-950 shadow">
+          ななめ
+        </button>
+        <button data-cam="top" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-200 hover:bg-slate-700/80">
+          ま<ruby>上<rt>うえ</rt></ruby>から
+        </button>
+        <button data-cam="side" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-200 hover:bg-slate-700/80">
+          よこから
+        </button>
+      </div>
+
+      <div class="glass-panel rounded-xl p-1 flex items-center gap-1">
+        <button id="mode-space" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition bg-indigo-500 text-white shadow">
+          <ruby>宇宙<rt>うちゅう</rt></ruby>
+        </button>
+        <button id="mode-lab" class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-200 hover:bg-slate-700/80">
+          モデル<ruby>実験<rt>じっけん</rt></ruby>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== 地球からの視点ワイプ（右上） ==================== -->
+  <aside id="earth-view-panel" class="fixed top-3 right-3 z-20 glass-panel rounded-2xl p-2.5 sm:p-3 w-44 sm:w-64 flex flex-col gap-2 transition-all">
+    <div class="flex items-center justify-between gap-1">
+      <div class="flex items-center gap-1.5">
+        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse"></span>
+        <span id="wipe-title" class="text-xs sm:text-sm font-bold text-emerald-300">
+          <ruby>地球<rt>ちきゅう</rt></ruby>からの<ruby>見<rt>み</rt></ruby>え<ruby>方<rt>かた</rt></ruby>
+        </span>
+      </div>
+      <!-- 予想モード（かくす）トグルボタン -->
+      <button id="btn-quiz-toggle" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/50 hover:bg-amber-500/30 transition" title="地球からの見え方をかくして予想できます">
+        <ruby>予想<rt>よそう</rt></ruby>モード
+      </button>
+    </div>
+
+    <!-- 地球視点の3D描画枠 -->
+    <div class="relative w-full aspect-square rounded-xl overflow-hidden bg-black border border-slate-700/80 shadow-inner">
+      <div id="earth-canvas-container" class="w-full h-full"></div>
+
+      <!-- 太陽の方向ヒント（ワイプ下部） -->
+      <div id="sun-dir-badge" class="absolute bottom-1.5 left-1.5 right-1.5 text-center pointer-events-none">
+        <span id="sun-dir-text" class="inline-block px-2 py-0.5 rounded-full bg-slate-900/85 border border-amber-400/40 text-[10px] sm:text-xs font-bold text-amber-300">
+          太陽は むこう側
+        </span>
+      </div>
+
+      <!-- 予想モード用カーテン（目隠し） -->
+      <div id="quiz-curtain" class="quiz-curtain hidden-curtain absolute inset-0 bg-gradient-to-br from-slate-800 to-slate-950 flex flex-col items-center justify-center p-3 text-center cursor-pointer z-10 border-2 border-dashed border-amber-400/70 rounded-xl">
+        <div class="text-3xl sm:text-4xl font-black text-amber-300 mb-1">？</div>
+        <p class="text-xs sm:text-sm font-bold text-white leading-snug">
+          どんな<ruby>形<rt>かたち</rt></ruby>に<br><ruby>見<rt>み</rt></ruby>えるかな？
+        </p>
+        <span class="mt-2 px-2.5 py-1 rounded-full bg-amber-400 text-slate-950 text-[11px] font-bold shadow">
+          タップで<ruby>答<rt>こた</rt></ruby>えあわせ
+        </span>
+      </div>
+    </div>
+
+    <!-- 現在の月の名前・月齢 -->
+    <div class="bg-slate-900/80 rounded-xl px-2.5 py-2 border border-slate-700/60 text-center">
+      <div class="flex items-center justify-center gap-1.5">
+        <span id="phase-pos-badge" class="px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 text-xs font-bold border border-sky-400/40">(あ)</span>
+        <span id="phase-name" class="text-sm sm:text-base font-black text-amber-200">
+          <ruby>新月<rt>しんげつ</rt></ruby>
+        </span>
+      </div>
+      <div class="flex items-center justify-between text-[11px] text-slate-300 mt-1 px-1">
+        <span><ruby>日数<rt>にっすう</rt></ruby>: <strong id="day-display" class="text-white">0.0</strong><ruby>日<rt>にち</rt></ruby></span>
+        <span><ruby>角度<rt>かくど</rt></ruby>: <strong id="angle-display" class="text-white">0</strong>°</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== 画面右側の太陽光ラベル ==================== -->
+  <div id="sun-edge-indicator" class="fixed right-3 top-1/2 -translate-y-1/2 z-10 pointer-events-none hidden md:flex flex-col items-center gap-1 bg-amber-500/15 border border-amber-400/40 rounded-xl px-2 py-3 backdrop-blur-sm">
+    <span class="text-amber-300 font-black text-xs writing-vertical" style="writing-mode: vertical-rl;">
+      太陽の光
+    </span>
+    <span class="text-amber-300 text-lg font-bold">←</span>
+  </div>
+
+  <!-- ==================== 下部コントロールパネル ==================== -->
+  <footer class="fixed bottom-3 left-3 right-3 z-20 flex flex-col items-center pointer-events-none">
+    <div class="glass-panel rounded-2xl w-full max-w-4xl p-3 sm:p-4 pointer-events-auto transition-all">
+
+      <!-- 上段：再生ボタン・日数スライダー・ガイド表示スイッチ -->
+      <div class="flex flex-col md:flex-row items-stretch md:items-center gap-3">
+        <!-- 再生コントロール -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btn-play" class="flex-1 md:flex-none px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-300 hover:to-orange-300 text-slate-950 font-black text-sm shadow-lg flex items-center justify-center gap-1.5 transition active:scale-95">
+            <svg id="icon-play" class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5v14l11-7z"/>
+            </svg>
+            <svg id="icon-pause" class="w-4 h-4 hidden" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/>
+            </svg>
+            <span id="play-label"><ruby>動<rt>うご</rt></ruby>かす</span>
+          </button>
+
+          <button id="btn-step-prev" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/50 transition active:scale-95" title="1日もどす">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <button id="btn-step-next" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-600/50 transition active:scale-95" title="1日すすめる">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M9 18l6-6-6-6"/></svg>
+          </button>
+
+          <!-- パネル開閉（スマホ用など） -->
+          <button id="btn-toggle-drawer" class="md:hidden p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-600/50 text-xs font-bold">
+            メニュー
+          </button>
+        </div>
+
+        <!-- 月の位置スライダー -->
+        <div class="flex-1 flex flex-col gap-1 px-1">
+          <div class="flex justify-between text-[11px] font-bold text-slate-300">
+            <span>0日（新月）</span>
+            <span class="text-amber-300">約15日（満月）</span>
+            <span>約29.5日（新月）</span>
+          </div>
+          <input id="orbit-slider" type="range" min="0" max="360" step="0.5" value="45" class="w-full" aria-label="月の位置">
+        </div>
+      </div>
+
+      <!-- 下段：教科書の8位置ジャンプボタン ＆ ガイドON/OFF -->
+      <div id="controls-drawer" class="mt-3 pt-3 border-t border-slate-700/70 flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+        <!-- 8位置ボタン（あ〜く） -->
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <span class="text-[11px] font-bold text-slate-400 shrink-0 mr-1"><ruby>位置<rt>いち</rt></ruby>:</span>
+          <button data-deg="0"   class="pos-btn shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600/60 transition">(あ) <ruby>新月<rt>しんげつ</rt></ruby></button>
+          <button data-deg="45"  class="pos-btn shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600/60 transition">(い) <ruby>三日月<rt>みかづき</rt></ruby></button>
+          <button data-deg="90"  class="pos-btn shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600/60 transition">(う) <ruby>上弦<rt>じょうげん</rt></ruby></button>
+          <button data-deg="135" class="pos-btn shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600/60 transition">(え)</button>
+          <button data-deg="180" class="pos-btn shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600/60 transition">(お) <ruby>満月<rt>まんげつ</rt></ruby></button>
+          <button data-deg="225" class="pos-btn shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600/60 transition">(か)</button>
+          <button data-deg="270" class="pos-btn shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600/60 transition">(き) <ruby>下弦<rt>かげん</rt></ruby></button>
+          <button data-deg="315" class="pos-btn shrink-0 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-800 hover:bg-slate-700 border border-slate-600/60 transition">(く)</button>
+        </div>
+
+        <!-- 補助ガイドのON/OFFトグル -->
+        <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+          <button id="toggle-rays" class="guide-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500/25 text-amber-200 border border-amber-400/60 transition">
+            ☀ <ruby>光<rt>ひかり</rt></ruby>の<ruby>矢印<rt>やじるし</rt></ruby>
+          </button>
+          <button id="toggle-sight" class="guide-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-500/25 text-emerald-200 border border-emerald-400/60 transition">
+            👁 <ruby>視線<rt>しせん</rt></ruby>・<ruby>見<rt>み</rt></ruby>える<ruby>範囲<rt>はんい</rt></ruby>
+          </button>
+          <button id="toggle-labels" class="guide-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-500/25 text-sky-200 border border-sky-400/60 transition">
+            🏷 (あ〜く)
+          </button>
+        </div>
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- ==================== 使い方・学習ポイント モーダル ==================== -->
+  <div id="help-modal" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm hidden items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-lg w-full p-5 sm:p-6 border border-sky-400/40 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-black text-amber-300 flex items-center gap-2">
+          <span>🌙</span> 学習のポイントとつかい方
+        </h2>
+        <button id="btn-close-help" class="w-8 h-8 rounded-full bg-slate-700 hover:bg-slate-600 text-white font-bold flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+      <div class="space-y-3 text-sm text-slate-200 leading-relaxed">
+        <div class="bg-slate-900/70 rounded-2xl p-3.5 border border-slate-700">
+          <h3 class="font-bold text-sky-300 mb-1">1. どの位置でも「太陽側」の半分が光っている！</h3>
+          <p class="text-xs sm:text-sm">
+            「ま上から」の視点で見ると、月が(あ)〜(く)のどこにあっても、<strong>いつも右側（太陽のある側）の半分</strong>だけが光っていることがわかります。
+          </p>
+        </div>
+        <div class="bg-slate-900/70 rounded-2xl p-3.5 border border-slate-700">
+          <h3 class="font-bold text-emerald-300 mb-1">2. 見る向きが変わると、月の形が変わって見える！</h3>
+          <p class="text-xs sm:text-sm">
+            右上の「地球からの見え方」は、地球の中心に立って月を見上げたときのようすです。「👁 視線・見える範囲」をONにすると、地球から見える半分と、光が当たっている半分の重なり方がわかります。
+          </p>
+        </div>
+        <div class="bg-slate-900/70 rounded-2xl p-3.5 border border-slate-700">
+          <h3 class="font-bold text-amber-300 mb-1">3. 授業で使えるべんり機能</h3>
+          <ul class="list-disc list-inside text-xs sm:text-sm space-y-1">
+            <li><strong>予想モード</strong>：右上の見え方を「？」でかくして、みんなで予想してから答え合わせができます。</li>
+            <li><strong>モデル実験モード</strong>：理科室の実験と同じ「白いボール・電灯・タブレット」の見た目に切り替えられます。</li>
+            <li><strong>自由な視点操作</strong>：画面をドラッグして回転、ピンチやホイールで拡大・縮小できます。</li>
+          </ul>
+        </div>
+      </div>
+      <div class="mt-5 text-center">
+        <button id="btn-close-help-bottom" class="px-6 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-sm shadow-lg transition">
+          さっそく動かしてみる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== メインロジック (Three.js 3Dシミュレーション) ==================== -->
+  <script>
+    // =========================================================================
+    // 1. アプリ全体の状態管理
+    // =========================================================================
+    const state = {
+      orbitDeg: 45,          // 初期位置は「(い) 三日月」からスタート（変化がわかりやすい）
+      isPlaying: false,      // 自動公転アニメーション
+      playSpeed: 18,         // 1秒あたりの公転角度（度）
+      mode: 'space',         // 'space'（宇宙） または 'lab'（モデル実験）
+      quizMode: false,       // 予想モード（ONで目隠し有効）
+      quizRevealed: false,   // 予想モード中に一時的に答えを見ているか
+      showRays: true,        // 太陽光の矢印表示
+      showSight: true,       // 地球からの視線・見える範囲ガイド表示
+      showLabels: true,      // 軌道上の(あ)〜(く)ラベル表示
+      // メインカメラの球面座標（目標値と現在値で滑らかに補間）
+      camYaw: -Math.PI / 2,         // 初期: 南側(+Z側)から少し見下ろす（右=+Xが太陽）
+      camPitch: 0.72,               // 仰角（ラジアン）
+      camDist: 23,                  // 原点からの距離
+      targetYaw: -Math.PI / 2,
+      targetPitch: 0.72,
+      targetDist: 23
+    };
+
+    // 教科書の8位置データ（反時計回り: 右=0°が(あ)新月）
+    const POSITIONS = [
+      { id: 'あ', deg: 0,   nameHtml: '<ruby>新月<rt>しんげつ</rt></ruby>',       shortName: '新月' },
+      { id: 'い', deg: 45,  nameHtml: '<ruby>三日月<rt>みかづき</rt></ruby>',     shortName: '三日月' },
+      { id: 'う', deg: 90,  nameHtml: '<ruby>上弦<rt>じょうげん</rt></ruby>の<ruby>月<rt>つき</rt></ruby>（<ruby>半月<rt>はんげつ</rt></ruby>）', shortName: '上弦の月' },
+      { id: 'え', deg: 135, nameHtml: '<ruby>満<rt>み</rt></ruby>ちていく<ruby>月<rt>つき</rt></ruby>', shortName: '十三夜ごろ' },
+      { id: 'お', deg: 180, nameHtml: '<ruby>満月<rt>まんげつ</rt></ruby>',       shortName: '満月' },
+      { id: 'か', deg: 225, nameHtml: '<ruby>欠<rt>か</rt></ruby>けていく<ruby>月<rt>つき</rt></ruby>', shortName: '十八夜ごろ' },
+      { id: 'き', deg: 270, nameHtml: '<ruby>下弦<rt>かげん</rt></ruby>の<ruby>月<rt>つき</rt></ruby>（<ruby>半月<rt>はんげつ</rt></ruby>）', shortName: '下弦の月' },
+      { id: 'く', deg: 315, nameHtml: '<ruby>明<rt>あ</rt></ruby>け<ruby>方<rt>がた</rt></ruby>の<ruby>細<rt>ほそ</rt></ruby>い<ruby>月<rt>つき</rt></ruby>', shortName: '二十六夜ごろ' }
+    ];
+
+    const ORBIT_RADIUS = 9.0; // 月の公転軌道半径
+    const MOON_RADIUS  = 1.25;
+    const EARTH_RADIUS = 1.95;
+
+    // Three.js 関連のグローバル参照
+    let spaceScene, spaceCamera, spaceRenderer;
+    let earthScene, earthCamera, earthRenderer;
+    let spaceMoonMesh, earthViewMoonMesh;
+    let earthMesh, earthCloudsMesh, labTabletGroup, labStandGroup, labTableMesh;
+    let sunGroup, sunRaysGroup, sightGroup, starField;
+    let orbitMarkerMeshes = [];
+    let orbitLabelElements = [];
+    let moonTexCanvas, earthTexCanvas, whiteStyrofoamMat, moonSpaceMat;
+    let lastTime = 0;
+
+    // =========================================================================
+    // 2. プロシージャル・テクスチャ生成（外部画像URL不要でリアルな質感を実現）
+    // =========================================================================
+    function createMoonTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      // ベースとなる月の灰白色
+      ctx.fillStyle = '#dcdad2';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // 擬似乱数（毎回同じきれいな月の模様にするためシード固定）
+      let seed = 42;
+      const rand = () => {
+        seed = (seed * 1664525 + 1013904223) % 4294967296;
+        return seed / 4294967296;
+      };
+
+      // 月の「海」（暗いまだら模様）
+      for (let i = 0; i < 28; i++) {
+        const x = rand() * canvas.width;
+        const y = 30 + rand() * (canvas.height - 60);
+        const r = 18 + rand() * 48;
+        const grad = ctx.createRadialGradient(x, y, r * 0.1, x, y, r);
+        grad.addColorStop(0, 'rgba(115, 118, 125, 0.55)');
+        grad.addColorStop(0.7, 'rgba(135, 138, 145, 0.25)');
+        grad.addColorStop(1, 'rgba(135, 138, 145, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // クレーターの描画（大小さまざまな丸いくぼみ）
+      for (let i = 0; i < 140; i++) {
+        const x = rand() * canvas.width;
+        const y = 12 + rand() * (canvas.height - 24);
+        const r = 2 + Math.pow(rand(), 2.2) * 18;
+
+        // クレーターの外縁（少し明るい）
+        ctx.beginPath();
+        ctx.arc(x, y, r + 1.2, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(245, 245, 240, 0.45)';
+        ctx.fill();
+
+        // クレーターの内部（やや暗い）
+        ctx.beginPath();
+        ctx.arc(x, y, r, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(130, 132, 136, 0.42)';
+        ctx.fill();
+
+        // 影の立体感
+        ctx.beginPath();
+        ctx.arc(x - r * 0.18, y - r * 0.12, r * 0.78, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(175, 174, 168, 0.45)';
+        ctx.fill();
+      }
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.needsUpdate = true;
+      return texture;
+    }
+
+    function createEarthTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+
+      // 海のグラデーション
+      const oceanGrad = ctx.createLinearGradient(0, 0, 0, canvas.height);
+      oceanGrad.addColorStop(0, '#dbeafe');   // 北極の氷
+      oceanGrad.addColorStop(0.12, '#1d4ed8');
+      oceanGrad.addColorStop(0.5, '#0284c7');
+      oceanGrad.addColorStop(0.88, '#1d4ed8');
+      oceanGrad.addColorStop(1, '#e0f2fe');   // 南極の氷
+      ctx.fillStyle = oceanGrad;
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // シンプルでわかりやすい大陸の塊（日本付近も含む）
+      ctx.fillStyle = '#22c55e';
+      const continents = [
+        { x: 110, y: 85, rx: 48, ry: 32, rot: -0.2 }, // ユーラシア西
+        { x: 185, y: 88, rx: 58, ry: 34, rot: 0.1 },  // アジア
+        { x: 248, y: 92, rx: 8,  ry: 16, rot: 0.4 },  // 日本列島イメージ
+        { x: 135, y: 152, rx: 28, ry: 40, rot: 0.15 },// アフリカ
+        { x: 235, y: 175, rx: 26, ry: 18, rot: -0.1 },// オーストラリア
+        { x: 365, y: 82, rx: 46, ry: 32, rot: 0.2 },  // 北アメリカ
+        { x: 405, y: 162, rx: 26, ry: 42, rot: -0.15 }// 南アメリカ
+      ];
+      continents.forEach(c => {
+        ctx.save();
+        ctx.translate(c.x, c.y);
+        ctx.rotate(c.rot);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, c.rx, c.ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      // ふんわりした白い雲
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+      for (let i = 0; i < 30; i++) {
+        const x = (i * 73) % canvas.width;
+        const y = 30 + ((i * 41) % (canvas.height - 60));
+        ctx.beginPath();
+        ctx.ellipse(x, y, 24 + (i % 20), 6 + (i % 6), 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.needsUpdate = true;
+      return texture;
+    }
+
+    // =========================================================================
+    // 3. Three.js シーンの構築（メイン宇宙空間 ＋ 地球からの視点）
+    // =========================================================================
+    function initScenes() {
+      // --- テクスチャとマテリアルの準備 ---
+      const moonTex = createMoonTexture();
+      const earthTex = createEarthTexture();
+
+      moonSpaceMat = new THREE.MeshStandardMaterial({
+        map: moonTex,
+        roughness: 0.92,
+        metalness: 0.02
+      });
+
+      // モデル実験用の発泡ポリスチレン球マテリアル
+      whiteStyrofoamMat = new THREE.MeshStandardMaterial({
+        color: 0xfefce8,
+        roughness: 0.95,
+        metalness: 0.0
+      });
+
+      // =====================================================
+      // A. メインシーン（宇宙空間 / モデル実験の全体像）
+      // =====================================================
+      spaceScene = new THREE.Scene();
+      spaceScene.background = new THREE.Color(0x060a17);
+
+      const mainContainer = document.getElementById('space-canvas-container');
+      spaceCamera = new THREE.PerspectiveCamera(
+        42,
+        mainContainer.clientWidth / mainContainer.clientHeight,
+        0.1,
+        500
+      );
+
+      spaceRenderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      spaceRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      spaceRenderer.setSize(mainContainer.clientWidth, mainContainer.clientHeight);
+      mainContainer.appendChild(spaceRenderer.domElement);
+
+      // 太陽光（平行光線：右側 +X 方向から左側 -X へ照らす）
+      const sunDirLight = new THREE.DirectionalLight(0xfffbeb, 2.1);
+      sunDirLight.position.set(50, 0, 0);
+      spaceScene.add(sunDirLight);
+
+      // 影側の輪郭がうっすら見えて立体感を保てる環境光
+      const spaceAmbient = new THREE.AmbientLight(0x334155, 0.22);
+      spaceScene.add(spaceAmbient);
+
+      // 星空パーティクル
+      createStarField(spaceScene);
+
+      // 中央の地球（宇宙モード用）
+      const earthGeo = new THREE.SphereGeometry(EARTH_RADIUS, 48, 48);
+      const earthMat = new THREE.MeshStandardMaterial({
+        map: earthTex,
+        roughness: 0.75,
+        metalness: 0.05
+      });
+      earthMesh = new THREE.Mesh(earthGeo, earthMat);
+      // 北極の小さなピン（向きをわかりやすくする）
+      const northPin = new THREE.Mesh(
+        new THREE.ConeGeometry(0.16, 0.5, 16),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+      );
+      northPin.position.y = EARTH_RADIUS + 0.25;
+      earthMesh.add(northPin);
+      spaceScene.add(earthMesh);
+
+      // 中央のタブレット端末（モデル実験モード用：地球の代わりに表示）
+      labTabletGroup = createLabTablet();
+      labTabletGroup.visible = false;
+      spaceScene.add(labTabletGroup);
+
+      // 実験机（モデル実験モード用）
+      const tableGeo = new THREE.BoxGeometry(28, 0.6, 22);
+      const tableMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.9 });
+      labTableMesh = new THREE.Mesh(tableGeo, tableMat);
+      labTableMesh.position.y = -3.1;
+      labTableMesh.visible = false;
+      spaceScene.add(labTableMesh);
+
+      // 公転軌道のリング
+      const orbitRingGeo = new THREE.RingGeometry(ORBIT_RADIUS - 0.06, ORBIT_RADIUS + 0.06, 128);
+      const orbitRingMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.55
+      });
+      const orbitRing = new THREE.Mesh(orbitRingGeo, orbitRingMat);
+      orbitRing.rotation.x = -Math.PI / 2;
+      spaceScene.add(orbitRing);
+
+      // 軌道上の8位置マーカー（あ〜く）
+      createOrbitMarkers();
+
+      // 月本体（メインシーン）
+      const moonGeo = new THREE.SphereGeometry(MOON_RADIUS, 48, 48);
+      spaceMoonMesh = new THREE.Mesh(moonGeo, moonSpaceMat);
+      spaceScene.add(spaceMoonMesh);
+
+      // モデル実験用の竹ぐし＋ねんど台座（月に追従）
+      labStandGroup = createLabMoonStand();
+      labStandGroup.visible = false;
+      spaceScene.add(labStandGroup);
+
+      // 右側（+X）の太陽オブジェクト ＆ 懐中電灯表現
+      sunGroup = createSunObject();
+      spaceScene.add(sunGroup);
+
+      // 太陽からの平行光線の矢印ガイド
+      sunRaysGroup = createSunRaysGuide();
+      spaceScene.add(sunRaysGroup);
+
+      // 地球からの視線ライン ＆ 地球から見える範囲（手前半分）を示す境界リング
+      sightGroup = createSightGuide();
+      spaceScene.add(sightGroup);
+
+      // =====================================================
+      // B. サブシーン（地球からの視点ワイプ）
+      // =====================================================
+      earthScene = new THREE.Scene();
+      earthScene.background = new THREE.Color(0x030712);
+
+      const earthContainer = document.getElementById('earth-canvas-container');
+      // 視野角を狭めにして、月が画面いっぱいに見やすく映るようにする
+      earthCamera = new THREE.PerspectiveCamera(26, 1, 0.1, 100);
+      earthCamera.position.set(0, 0, 0);
+
+      earthRenderer = new THREE.WebGLRenderer({ antialias: true });
+      earthRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      earthRenderer.setSize(earthContainer.clientWidth || 200, earthContainer.clientHeight || 200);
+      earthContainer.appendChild(earthRenderer.domElement);
+
+      // サブシーンの太陽光（メインと完全に同じ +X からの平行光）
+      const earthViewSunLight = new THREE.DirectionalLight(0xfffbeb, 2.3);
+      earthViewSunLight.position.set(50, 0, 0);
+      earthScene.add(earthViewSunLight);
+
+      // 新月のときにも「そこに丸い月がある」ことがほんのりわかる地球照レベルの環境光
+      const earthViewAmbient = new THREE.AmbientLight(0x475569, 0.14);
+      earthScene.add(earthViewAmbient);
+
+      // サブシーンの月
+      earthViewMoonMesh = new THREE.Mesh(
+        new THREE.SphereGeometry(MOON_RADIUS, 48, 48),
+        moonSpaceMat
+      );
+      earthScene.add(earthViewMoonMesh);
+
+      // サブシーンにもうっすら星を配置
+      createStarField(earthScene, 220, 45);
+    }
+
+    // 星空パーティクル生成
+    function createStarField(targetScene, count = 700, spread = 140) {
+      const positions = new Float32Array(count * 3);
+      for (let i = 0; i < count; i++) {
+        // 球殻状に分布させて中心付近を避ける
+        const r = spread * (0.55 + Math.random() * 0.45);
+        const theta = Math.random() * Math.PI * 2;
+        const phi = Math.acos(2 * Math.random() - 1);
+        positions[i * 3]     = r * Math.sin(phi) * Math.cos(theta);
+        positions[i * 3 + 1] = r * Math.cos(phi);
+        positions[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+      }
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      const mat = new THREE.PointsMaterial({
+        color: 0xe2e8f0,
+        size: 0.45,
+        transparent: true,
+        opacity: 0.75
+      });
+      const stars = new THREE.Points(geo, mat);
+      targetScene.add(stars);
+      if (targetScene === spaceScene) starField = stars;
+    }
+
+    // モデル実験用：中央のタブレット
+    function createLabTablet() {
+      const group = new THREE.Group();
+      // 本体フレーム
+      const body = new THREE.Mesh(
+        new THREE.BoxGeometry(0.18, 2.2, 3.0),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.4 })
+      );
+      // 画面（月の方を向く面）
+      const screen = new THREE.Mesh(
+        new THREE.PlaneGeometry(2.6, 1.8),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8 })
+      );
+      screen.rotation.y = Math.PI / 2;
+      screen.position.x = 0.1;
+      // カメラレンズ（正面）
+      const lens = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.18, 0.18, 0.08, 16),
+        new THREE.MeshBasicMaterial({ color: 0x10b981 })
+      );
+      lens.rotation.z = Math.PI / 2;
+      lens.position.set(0.1, 0.75, 0);
+      // スタンド台座
+      const stand = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.9, 1.1, 0.35, 24),
+        new THREE.MeshStandardMaterial({ color: 0x475569 })
+      );
+      stand.position.y = -2.6;
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.12, 0.12, 1.6, 12),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8 })
+      );
+      pole.position.y = -1.8;
+
+      group.add(body, screen, lens, stand, pole);
+      return group;
+    }
+
+    // モデル実験用：月の下の竹ぐしとねんど台座
+    function createLabMoonStand() {
+      const group = new THREE.Group();
+      // 竹ぐし
+      const stick = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.06, 1.4, 10),
+        new THREE.MeshStandardMaterial({ color: 0xd9b382 })
+      );
+      stick.position.y = -MOON_RADIUS - 0.55;
+      // ねんど（教科書と同じ青緑色）
+      const clay = new THREE.Mesh(
+        new THREE.BoxGeometry(1.1, 0.9, 1.1),
+        new THREE.MeshStandardMaterial({ color: 0x2dd4bf, roughness: 0.9 })
+      );
+      clay.position.y = -MOON_RADIUS - 1.3;
+      group.add(stick, clay);
+      return group;
+    }
+
+    // 右側(+X)に配置する太陽とコロナの表現
+    function createSunObject() {
+      const group = new THREE.Group();
+      // 太陽本体（少し離して大きく配置）
+      const sunSphere = new THREE.Mesh(
+        new THREE.SphereGeometry(5.5, 40, 40),
+        new THREE.MeshBasicMaterial({ color: 0xfde047 })
+      );
+      // 外側のやわらかい輝き
+      const sunGlow = new THREE.Mesh(
+        new THREE.SphereGeometry(6.3, 40, 40),
+        new THREE.MeshBasicMaterial({
+          color: 0xf59e0b,
+          transparent: true,
+          opacity: 0.28
+        })
+      );
+      group.add(sunSphere, sunGlow);
+      group.position.set(22.5, 0, 0);
+      return group;
+    }
+
+    // 太陽からの平行光線（矢印ガイド）
+    function createSunRaysGuide() {
+      const group = new THREE.Group();
+      const zOffsets = [-7.5, -3.75, 0, 3.75, 7.5];
+      const arrowMat = new THREE.MeshBasicMaterial({
+        color: 0xfbbf24,
+        transparent: true,
+        opacity: 0.85
+      });
+
+      zOffsets.forEach(z => {
+        const ray = new THREE.Group();
+        // 矢印の棒
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 3.0, 8), arrowMat);
+        shaft.rotation.z = Math.PI / 2;
+        shaft.position.x = 1.5;
+        // 矢印の先端（左向き -X）
+        const head = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.7, 12), arrowMat);
+        head.rotation.z = Math.PI / 2;
+        head.position.x = -0.25;
+        ray.add(shaft, head);
+        ray.position.set(12.2, 0, z);
+        group.add(ray);
+      });
+      return group;
+    }
+
+    // 地球からの視線ライン ＋ 地球から見える側（手前半分）の境界リング
+    function createSightGuide() {
+      const group = new THREE.Group();
+
+      // 1. 地球の中心から月へ向かう視線（破線風ライン）
+      const lineGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(0, 0, 0),
+        new THREE.Vector3(ORBIT_RADIUS - MOON_RADIUS - 0.1, 0, 0)
+      ]);
+      const lineMat = new THREE.LineDashedMaterial({
+        color: 0x34d399,
+        dashSize: 0.45,
+        gapSize: 0.25,
+        transparent: true,
+        opacity: 0.9
+      });
+      const sightLine = new THREE.Line(lineGeo, lineMat);
+      sightLine.computeLineDistances();
+      sightLine.name = 'sightLine';
+      group.add(sightLine);
+
+      // 2. 月を囲む「地球から見える半分／見えない半分」の境界リング
+      const boundaryGeo = new THREE.TorusGeometry(MOON_RADIUS + 0.14, 0.045, 12, 64);
+      const boundaryMat = new THREE.MeshBasicMaterial({
+        color: 0x34d399,
+        transparent: true,
+        opacity: 0.9
+      });
+      const boundaryRing = new THREE.Mesh(boundaryGeo, boundaryMat);
+      boundaryRing.rotation.y = Math.PI / 2;
+      boundaryRing.position.x = ORBIT_RADIUS;
+      boundaryRing.name = 'boundaryRing';
+      group.add(boundaryRing);
+
+      // 3. 地球側に向けた小さな「見る向き」矢印
+      const lookArrow = new THREE.Mesh(
+        new THREE.ConeGeometry(0.22, 0.55, 12),
+        new THREE.MeshBasicMaterial({ color: 0x34d399 })
+      );
+      lookArrow.rotation.z = -Math.PI / 2;
+      lookArrow.position.set(EARTH_RADIUS + 1.3, 0, 0);
+      group.add(lookArrow);
+
+      return group;
+    }
+
+    // 軌道上の8位置マーカー＆クリック可能なHTMLラベル作成
+    function createOrbitMarkers() {
+      const labelsLayer = document.getElementById('orbit-labels-layer');
+      labelsLayer.innerHTML = '';
+      orbitMarkerMeshes = [];
+      orbitLabelElements = [];
+
+      POSITIONS.forEach(pos => {
+        const rad = THREE.MathUtils.degToRad(pos.deg);
+        const x = ORBIT_RADIUS * Math.cos(rad);
+        const z = -ORBIT_RADIUS * Math.sin(rad);
+
+        // 3D空間上の小さなドット
+        const dot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.22, 16, 16),
+          new THREE.MeshBasicMaterial({ color: 0x7dd3fc })
+        );
+        dot.position.set(x, 0, z);
+        spaceScene.add(dot);
+        orbitMarkerMeshes.push({ mesh: dot, pos });
+
+        // 投影用HTMLラベル（タップでその位置にジャンプ可能）
+        const el = document.createElement('button');
+        el.className = 'orbit-label px-2 py-0.5 rounded-full bg-slate-900/85 border border-sky-400/60 text-sky-200 text-xs font-black shadow-md';
+        el.textContent = `(${pos.id})`;
+        el.title = `(${pos.id}) ${pos.shortName}へ移動`;
+        el.addEventListener('click', (e) => {
+          e.stopPropagation();
+          jumpToDegree(pos.deg);
+        });
+        labelsLayer.appendChild(el);
+        orbitLabelElements.push({ el, pos, x, z });
+      });
+    }
+
+    // =========================================================================
+    // 4. 月の位置と見え方のリアルタイム更新
+    // =========================================================================
+    function updateMoonPosition() {
+      // 角度を 0〜360 に正規化
+      state.orbitDeg = ((state.orbitDeg % 360) + 360) % 360;
+      const rad = THREE.MathUtils.degToRad(state.orbitDeg);
+
+      // 北極(+Y)から見て反時計回り:
+      // 0°=(+R, 0, 0) 右=(あ)新月, 90°=(0, 0, -R) 上=(う)上弦, 180°=(-R, 0, 0) 左=(お)満月, 270°=(0, 0, +R) 下=(き)下弦
+      const x = ORBIT_RADIUS * Math.cos(rad);
+      const z = -ORBIT_RADIUS * Math.sin(rad);
+
+      // メインシーンの月と実験用スタンドを更新
+      spaceMoonMesh.position.set(x, 0, z);
+      labStandGroup.position.set(x, 0, z);
+
+      // 月は常に同じ面を地球に向ける（同期自転）
+      spaceMoonMesh.rotation.y = rad + Math.PI;
+      earthViewMoonMesh.position.set(x, 0, z);
+      earthViewMoonMesh.rotation.y = rad + Math.PI;
+
+      // モデル実験のタブレットも月の方へ回転させる
+      labTabletGroup.rotation.y = rad;
+
+      // 地球からの視線ガイドを月の角度に合わせる
+      sightGroup.rotation.y = rad;
+
+      // 地球視点カメラ（ワイプ）は常に原点から月を見つめる（北極が上）
+      earthCamera.up.set(0, 1, 0);
+      earthCamera.lookAt(x, 0, z);
+
+      // UIテキスト・スライダーの更新
+      updateUIInfo();
+    }
+
+    function updateUIInfo() {
+      const deg = state.orbitDeg;
+      const day = (deg / 360) * 29.5;
+
+      // スライダー同期
+      const slider = document.getElementById('orbit-slider');
+      if (Math.abs(parseFloat(slider.value) - deg) > 0.1) {
+        slider.value = deg;
+      }
+
+      document.getElementById('day-display').textContent = day.toFixed(1);
+      document.getElementById('angle-display').textContent = Math.round(deg);
+
+      // 一番近い位置(あ〜く)を判定
+      let nearest = POSITIONS[0];
+      let minDiff = 999;
+      POSITIONS.forEach(p => {
+        let diff = Math.abs(deg - p.deg);
+        if (diff > 180) diff = 360 - diff;
+        if (diff < minDiff) {
+          minDiff = diff;
+          nearest = p;
+        }
+      });
+
+      const posBadge = document.getElementById('phase-pos-badge');
+      const phaseName = document.getElementById('phase-name');
+
+      // 予想モード中でまだ答えを見ていない場合は、月の名前もヒント隠しにする
+      if (state.quizMode && !state.quizRevealed) {
+        posBadge.textContent = minDiff <= 15 ? `(${nearest.id})` : '移動中';
+        phaseName.innerHTML = '？？？';
+      } else {
+        posBadge.textContent = minDiff <= 15 ? `(${nearest.id})付近` : `(${nearest.id})の近く`;
+        if (minDiff <= 8) posBadge.textContent = `(${nearest.id})`;
+        phaseName.innerHTML = nearest.nameHtml;
+      }
+
+      // 太陽がどの側にあるか（地球から月を見たときの左右）を表示
+      const sunDirText = document.getElementById('sun-dir-text');
+      if (deg < 15 || deg > 345) {
+        sunDirText.textContent = '☀ 太陽は 月のむこう側（見えない）';
+      } else if (deg >= 15 && deg <= 165) {
+        sunDirText.textContent = '☀ 太陽は「右側」にある → 右が光る';
+      } else if (deg > 165 && deg < 195) {
+        sunDirText.textContent = '☀ 太陽は 地球のうしろ側 → ぜんぶ光る';
+      } else {
+        sunDirText.textContent = '☀ 太陽は「左側」にある → 左が光る';
+      }
+
+      // 8位置ボタンのアクティブハイライト
+      document.querySelectorAll('.pos-btn').forEach(btn => {
+        const btnDeg = parseFloat(btn.dataset.deg);
+        let diff = Math.abs(deg - btnDeg);
+        if (diff > 180) diff = 360 - diff;
+        if (diff <= 10) {
+          btn.classList.add('bg-amber-400', 'text-slate-950', 'border-amber-300');
+          btn.classList.remove('bg-slate-800', 'text-white', 'border-slate-600/60');
+        } else {
+          btn.classList.remove('bg-amber-400', 'text-slate-950', 'border-amber-300');
+          btn.classList.add('bg-slate-800', 'text-white', 'border-slate-600/60');
+        }
+      });
+
+      // 3D上の位置ラベルのアクティブ表示
+      orbitLabelElements.forEach(item => {
+        let diff = Math.abs(deg - item.pos.deg);
+        if (diff > 180) diff = 360 - diff;
+        if (diff <= 10) {
+          item.el.classList.add('bg-amber-400', 'text-slate-950', 'border-amber-200', 'scale-110');
+          item.el.classList.remove('bg-slate-900/85', 'text-sky-200', 'border-sky-400/60');
+        } else {
+          item.el.classList.remove('bg-amber-400', 'text-slate-950', 'border-amber-200', 'scale-110');
+          item.el.classList.add('bg-slate-900/85', 'text-sky-200', 'border-sky-400/60');
+        }
+      });
+    }
+
+    // 3D座標から2Dスクリーン座標へ(あ)〜(く)ラベルを投影
+    function updateProjectedLabels() {
+      const layer = document.getElementById('orbit-labels-layer');
+      if (!state.showLabels) {
+        layer.style.display = 'none';
+        return;
+      }
+      layer.style.display = 'block';
+
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      const vec = new THREE.Vector3();
+
+      orbitLabelElements.forEach(item => {
+        // 軌道より少し外側にラベルを配置して月と重なりにくくする
+        const scale = 1.18;
+        vec.set(item.x * scale, 0.3, item.z * scale);
+        vec.project(spaceCamera);
+
+        if (vec.z > 1) {
+          item.el.style.display = 'none';
+        } else {
+          item.el.style.display = 'block';
+          const sx = (vec.x * 0.5 + 0.5) * width;
+          const sy = (-vec.y * 0.5 + 0.5) * height;
+          item.el.style.left = `${sx}px`;
+          item.el.style.top = `${sy}px`;
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. メインカメラ制御（マウス・タッチでの自由回転＆ズーム）
+    // =========================================================================
+    function updateMainCamera() {
+      // 滑らかに目標角度へ補間（イージング）
+      state.camYaw   += (state.targetYaw - state.camYaw) * 0.14;
+      state.camPitch += (state.targetPitch - state.camPitch) * 0.14;
+      state.camDist  += (state.targetDist - state.camDist) * 0.14;
+
+      // 極点でのジンバルロック防止
+      const pitch = Math.max(-Math.PI / 2 + 0.05, Math.min(Math.PI / 2 - 0.03, state.camPitch));
+      const r = state.camDist;
+
+      // カメラ位置計算（camYaw = -PI/2 のとき +Z側＝南から原点を見るので、右が +X＝太陽になる）
+      const cx = r * Math.cos(pitch) * Math.cos(state.camYaw);
+      const cy = r * Math.sin(pitch);
+      const cz = -r * Math.cos(pitch) * Math.sin(state.camYaw);
+
+      spaceCamera.position.set(cx, cy, cz);
+      spaceCamera.lookAt(0, 0, 0);
+    }
+
+    function setupCameraInteraction() {
+      const container = document.getElementById('space-canvas-container');
+      let isDragging = false;
+      let prevX = 0, prevY = 0;
+      let pinchStartDist = 0;
+      let pinchStartCamDist = 23;
+
+      // マウス操作
+      container.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        prevX = e.clientX;
+        prevY = e.clientY;
+        clearActiveCamPreset();
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevX;
+        const dy = e.clientY - prevY;
+        prevX = e.clientX;
+        prevY = e.clientY;
+
+        state.targetYaw   -= dx * 0.007;
+        state.targetPitch = Math.max(-1.2, Math.min(1.52, state.targetPitch + dy * 0.007));
+      });
+
+      window.addEventListener('mouseup', () => {
+        isDragging = false;
+      });
+
+      // ホイールズーム
+      container.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        state.targetDist = Math.max(12, Math.min(42, state.targetDist + e.deltaY * 0.015));
+      }, { passive: false });
+
+      // タッチ操作（1本指ドラッグで回転、2本指ピンチでズーム）
+      container.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          isDragging = true;
+          prevX = e.touches[0].clientX;
+          prevY = e.touches[0].clientY;
+          clearActiveCamPreset();
+        } else if (e.touches.length === 2) {
+          isDragging = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchStartDist = Math.hypot(dx, dy);
+          pinchStartCamDist = state.targetDist;
+        }
+      }, { passive: true });
+
+      container.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1 && isDragging) {
+          const dx = e.touches[0].clientX - prevX;
+          const dy = e.touches[0].clientY - prevY;
+          prevX = e.touches[0].clientX;
+          prevY = e.touches[0].clientY;
+
+          state.targetYaw   -= dx * 0.008;
+          state.targetPitch = Math.max(-1.2, Math.min(1.52, state.targetPitch + dy * 0.008));
+        } else if (e.touches.length === 2) {
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const dist = Math.hypot(dx, dy);
+          if (pinchStartDist > 0) {
+            const ratio = pinchStartDist / dist;
+            state.targetDist = Math.max(12, Math.min(42, pinchStartCamDist * ratio));
+          }
+        }
+      }, { passive: true });
+
+      container.addEventListener('touchend', () => {
+        isDragging = false;
+        pinchStartDist = 0;
+      });
+    }
+
+    function clearActiveCamPreset() {
+      document.querySelectorAll('.cam-btn').forEach(b => {
+        b.classList.remove('bg-sky-500', 'text-slate-950', 'shadow');
+        b.classList.add('text-slate-200');
+      });
+    }
+
+    // =========================================================================
+    // 6. UIボタンとイベントの接続
+    // =========================================================================
+    function jumpToDegree(deg) {
+      state.isPlaying = false;
+      updatePlayButtonUI();
+      state.orbitDeg = deg;
+      // 予想モード中なら、位置を変えたタイミングで再び目隠しする
+      if (state.quizMode) {
+        state.quizRevealed = false;
+        updateQuizCurtain();
+      }
+      updateMoonPosition();
+    }
+
+    function updatePlayButtonUI() {
+      const iconPlay = document.getElementById('icon-play');
+      const iconPause = document.getElementById('icon-pause');
+      const label = document.getElementById('play-label');
+      if (state.isPlaying) {
+        iconPlay.classList.add('hidden');
+        iconPause.classList.remove('hidden');
+        label.innerHTML = '<ruby>止<rt>と</rt></ruby>める';
+      } else {
+        iconPlay.classList.remove('hidden');
+        iconPause.classList.add('hidden');
+        label.innerHTML = '<ruby>動<rt>うご</rt></ruby>かす';
+      }
+    }
+
+    function updateQuizCurtain() {
+      const curtain = document.getElementById('quiz-curtain');
+      const btn = document.getElementById('btn-quiz-toggle');
+      if (state.quizMode) {
+        btn.classList.add('bg-amber-400', 'text-slate-950', 'border-amber-300');
+        btn.classList.remove('bg-amber-500/20', 'text-amber-300');
+        btn.innerHTML = '<ruby>予想<rt>よそう</rt></ruby>中';
+      } else {
+        btn.classList.remove('bg-amber-400', 'text-slate-950', 'border-amber-300');
+        btn.classList.add('bg-amber-500/20', 'text-amber-300');
+        btn.innerHTML = '<ruby>予想<rt>よそう</rt></ruby>モード';
+      }
+
+      if (state.quizMode && !state.quizRevealed) {
+        curtain.classList.remove('hidden-curtain');
+      } else {
+        curtain.classList.add('hidden-curtain');
+      }
+      updateUIInfo();
+    }
+
+    function setVisualMode(mode) {
+      state.mode = mode;
+      const btnSpace = document.getElementById('mode-space');
+      const btnLab = document.getElementById('mode-lab');
+      const wipeTitle = document.getElementById('wipe-title');
+
+      if (mode === 'space') {
+        btnSpace.classList.add('bg-indigo-500', 'text-white', 'shadow');
+        btnSpace.classList.remove('text-slate-200');
+        btnLab.classList.remove('bg-teal-500', 'text-slate-950', 'shadow');
+        btnLab.classList.add('text-slate-200');
+
+        spaceScene.background = new THREE.Color(0x060a17);
+        earthScene.background = new THREE.Color(0x030712);
+        starField.visible = true;
+        earthMesh.visible = true;
+        labTabletGroup.visible = false;
+        labStandGroup.visible = false;
+        labTableMesh.visible = false;
+        spaceMoonMesh.material = moonSpaceMat;
+        earthViewMoonMesh.material = moonSpaceMat;
+        wipeTitle.innerHTML = '<ruby>地球<rt>ちきゅう</rt></ruby>からの<ruby>見<rt>み</rt></ruby>え<ruby>方<rt>かた</rt></ruby>';
+      } else {
+        btnLab.classList.add('bg-teal-500', 'text-slate-950', 'shadow');
+        btnLab.classList.remove('text-slate-200');
+        btnSpace.classList.remove('bg-indigo-500', 'text-white', 'shadow');
+        btnSpace.classList.add('text-slate-200');
+
+        // 暗くした理科室のイメージ
+        spaceScene.background = new THREE.Color(0x111521);
+        earthScene.background = new THREE.Color(0x0c0f17);
+        starField.visible = false;
+        earthMesh.visible = false;
+        labTabletGroup.visible = true;
+        labStandGroup.visible = true;
+        labTableMesh.visible = true;
+        spaceMoonMesh.material = whiteStyrofoamMat;
+        earthViewMoonMesh.material = whiteStyrofoamMat;
+        wipeTitle.innerHTML = 'タブレットに<ruby>映<rt>うつ</rt></ruby>る<ruby>球<rt>たま</rt></ruby>';
+      }
+    }
+
+    function setupUIEvents() {
+      // 視点プリセット切替
+      document.querySelectorAll('.cam-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.cam;
+          clearActiveCamPreset();
+          btn.classList.add('bg-sky-500', 'text-slate-950', 'shadow');
+          btn.classList.remove('text-slate-200');
+
+          if (type === 'angle') {
+            state.targetYaw = -Math.PI / 2;
+            state.targetPitch = 0.72;
+            state.targetDist = 23;
+          } else if (type === 'top') {
+            // 真上（教科書の平面図と同じ構図：右が太陽、上が(う)）
+            state.targetYaw = -Math.PI / 2;
+            state.targetPitch = 1.53;
+            state.targetDist = 25;
+          } else if (type === 'side') {
+            state.targetYaw = -Math.PI / 2;
+            state.targetPitch = 0.08;
+            state.targetDist = 22;
+          }
+        });
+      });
+
+      // 宇宙モード / モデル実験モード切替
+      document.getElementById('mode-space').addEventListener('click', () => setVisualMode('space'));
+      document.getElementById('mode-lab').addEventListener('click', () => setVisualMode('lab'));
+
+      // 再生・一時停止
+      document.getElementById('btn-play').addEventListener('click', () => {
+        state.isPlaying = !state.isPlaying;
+        updatePlayButtonUI();
+      });
+
+      // 1日すすめる / もどす（約12.2度）
+      const oneDayDeg = 360 / 29.5;
+      document.getElementById('btn-step-prev').addEventListener('click', () => {
+        jumpToDegree(state.orbitDeg - oneDayDeg);
+      });
+      document.getElementById('btn-step-next').addEventListener('click', () => {
+        jumpToDegree(state.orbitDeg + oneDayDeg);
+      });
+
+      // スライダー操作
+      const slider = document.getElementById('orbit-slider');
+      slider.addEventListener('input', (e) => {
+        state.isPlaying = false;
+        updatePlayButtonUI();
+        state.orbitDeg = parseFloat(e.target.value);
+        if (state.quizMode) {
+          state.quizRevealed = false;
+          updateQuizCurtain();
+        }
+        updateMoonPosition();
+      });
+
+      // 8位置ジャンプボタン
+      document.querySelectorAll('.pos-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          jumpToDegree(parseFloat(btn.dataset.deg));
+        });
+      });
+
+      // 予想モード切替
+      document.getElementById('btn-quiz-toggle').addEventListener('click', () => {
+        state.quizMode = !state.quizMode;
+        state.quizRevealed = false;
+        updateQuizCurtain();
+      });
+
+      // 予想モードのカーテンをタップでめくる（答え合わせ）
+      document.getElementById('quiz-curtain').addEventListener('click', () => {
+        state.quizRevealed = true;
+        updateQuizCurtain();
+      });
+
+      // 補助ガイドのON/OFF
+      const toggleBtnStyle = (btn, active, activeClasses) => {
+        if (active) {
+          btn.classList.add(...activeClasses);
+          btn.classList.remove('bg-slate-800/80', 'text-slate-400', 'border-slate-700');
+        } else {
+          btn.classList.remove(...activeClasses);
+          btn.classList.add('bg-slate-800/80', 'text-slate-400', 'border-slate-700');
+        }
+      };
+
+      const btnRays = document.getElementById('toggle-rays');
+      btnRays.addEventListener('click', () => {
+        state.showRays = !state.showRays;
+        sunRaysGroup.visible = state.showRays;
+        toggleBtnStyle(btnRays, state.showRays, ['bg-amber-500/25', 'text-amber-200', 'border-amber-400/60']);
+      });
+
+      const btnSight = document.getElementById('toggle-sight');
+      btnSight.addEventListener('click', () => {
+        state.showSight = !state.showSight;
+        sightGroup.visible = state.showSight;
+        toggleBtnStyle(btnSight, state.showSight, ['bg-emerald-500/25', 'text-emerald-200', 'border-emerald-400/60']);
+      });
+
+      const btnLabels = document.getElementById('toggle-labels');
+      btnLabels.addEventListener('click', () => {
+        state.showLabels = !state.showLabels;
+        toggleBtnStyle(btnLabels, state.showLabels, ['bg-sky-500/25', 'text-sky-200', 'border-sky-400/60']);
+      });
+
+      // スマホ用ドロワー開閉
+      const drawer = document.getElementById('controls-drawer');
+      document.getElementById('btn-toggle-drawer').addEventListener('click', () => {
+        drawer.classList.toggle('hidden');
+      });
+
+      // ヘルプモーダル
+      const helpModal = document.getElementById('help-modal');
+      const openHelp = () => { helpModal.classList.remove('hidden'); helpModal.classList.add('flex'); };
+      const closeHelp = () => { helpModal.classList.add('hidden'); helpModal.classList.remove('flex'); };
+      document.getElementById('btn-help').addEventListener('click', openHelp);
+      document.getElementById('btn-close-help').addEventListener('click', closeHelp);
+      document.getElementById('btn-close-help-bottom').addEventListener('click', closeHelp);
+      helpModal.addEventListener('click', (e) => {
+        if (e.target === helpModal) closeHelp();
+      });
+
+      // ウィンドウリサイズ対応
+      window.addEventListener('resize', handleResize);
+    }
+
+    function handleResize() {
+      const mainContainer = document.getElementById('space-canvas-container');
+      if (spaceCamera && spaceRenderer && mainContainer) {
+        const w = mainContainer.clientWidth;
+        const h = mainContainer.clientHeight;
+        spaceCamera.aspect = w / h;
+        spaceCamera.updateProjectionMatrix();
+        spaceRenderer.setSize(w, h);
+      }
+
+      const earthContainer = document.getElementById('earth-canvas-container');
+      if (earthCamera && earthRenderer && earthContainer) {
+        const ew = earthContainer.clientWidth || 180;
+        const eh = earthContainer.clientHeight || 180;
+        earthCamera.aspect = ew / eh;
+        earthCamera.updateProjectionMatrix();
+        earthRenderer.setSize(ew, eh);
+      }
+    }
+
+    // =========================================================================
+    // 7. メインアニメーションループ
+    // =========================================================================
+    function animate(now) {
+      requestAnimationFrame(animate);
+
+      const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.1) : 0.016;
+      lastTime = now;
+
+      // 自動公転
+      if (state.isPlaying) {
+        state.orbitDeg += state.playSpeed * dt;
+        updateMoonPosition();
+      }
+
+      // 地球のゆるやかな自転（宇宙モードのリアリティ演出）
+      if (earthMesh && earthMesh.visible) {
+        earthMesh.rotation.y += dt * 0.25;
+      }
+
+      // カメラ更新・ラベル投影・レンダリング
+      updateMainCamera();
+      updateProjectedLabels();
+
+      spaceRenderer.render(spaceScene, spaceCamera);
+      earthRenderer.render(earthScene, earthCamera);
+    }
+
+    // ページ読み込み完了後に起動
+    window.onload = function () {
+      try {
+        initScenes();
+        setupCameraInteraction();
+        setupUIEvents();
+        handleResize();
+        updateMoonPosition();
+        requestAnimationFrame(animate);
+      } catch (err) {
+        console.error('3Dシミュレーターの初期化に失敗しました:', err);
+      }
+    };
+  </script>
+</body>
+</html>
