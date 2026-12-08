@@ -181,6 +181,13 @@
   .visits{position:fixed;left:12px;bottom:12px;z-index:30;display:none;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 13px;font-size:11.5px;font-weight:700;color:var(--sub);box-shadow:var(--shadow)}
   .visits b{color:var(--green-d);font-size:13px}
   .visits.on{display:block}
+  .copyn{font-size:13px;color:var(--sub);margin:10px 2px 0}
+  .copyn b{color:var(--green-d);font-size:15px}
+  #welcome{position:fixed;left:50%;bottom:58px;white-space:nowrap;transform:translate(-50%,120px);z-index:60;background:var(--deep);color:#fff;border-radius:999px;padding:9px 12px 9px 18px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.22);transition:transform .4s;max-width:94vw}
+  #welcome.on{transform:translate(-50%,0)}
+  #welcome small{background:var(--yellow);color:var(--deep);border-radius:999px;padding:2px 9px;font-size:11px;margin-right:4px}
+  #welcome b{color:var(--yellow);font-size:17px}
+  #welcome button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:50%;width:26px;height:26px;cursor:pointer;font-size:15px;line-height:1}
 
   .lw{position:absolute;inset:0;z-index:1;overflow:hidden}
   .lw .sl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:12px;padding:22px 12px 32px;color:#fff;font-weight:900;text-align:left;transform:translateX(100%);transition:transform .35s cubic-bezier(.2,.8,.2,1)}
@@ -387,7 +394,7 @@
   </section>
 </main>
 
-<div class="visits" id="visits" title="同じ端末は1人と数えた目安です"></div>
+<div class="visits" id="visits" title="同じ端末は1人と数えた目安です。名前などは記録しません"></div>
 <footer>
   <div class="logo"><span class="box-ic"></span>さらっとアプリ箱</div>
   <p>つくった人：ひろき（小学校教員）　｜　ご感想・ご要望はXのDMへどうぞ</p>
@@ -538,6 +545,7 @@ var APPS = DATA.apps || [];
   }
   function open(id){
     var a = APPS.filter(function(x){ return x.id === id; })[0]; if (!a) return;
+    curId = id;
     $("mSub").textContent = a.grade + "・" + a.subject;
     $("mTitle").textContent = a.name;
     $("mLead").textContent = a.desc;
@@ -547,6 +555,7 @@ var APPS = DATA.apps || [];
         act(a.slideUrl, "", "はじめかたスライド", "画面つきで1枚ずつ") +
         act(a.videoUrl, "", "紹介動画を見る", "どんなアプリか30秒で") +
       '</div>' +
+      (COUNTS.copy[id] ? '<p class="copyn">これまでに <b>' + COUNTS.copy[id] + '</b>人の先生がコピーページへ進みました</p>' : '') +
       '<h4>できること</h4><div class="feat">' + a.features.map(function(f){ return '<div><b>' + esc(f[0]) + '</b>' + esc(f[1]) + '</div>'; }).join("") + '</div>' +
       '<h4>はじめかた（約5分）</h4><ol class="howto">' + a.howto.map(function(h){ return '<li>' + esc(h).replace(/〔/g,'<code>').replace(/〕/g,'</code>') + '</li>'; }).join("") + '</ol>' +
       '<h4>よくある質問</h4><div class="faq">' + a.faq.map(function(f){ return '<details><summary>' + esc(f[0]) + '</summary><p>' + esc(f[1]) + '</p></details>'; }).join("") + '</div>';
@@ -558,19 +567,50 @@ var APPS = DATA.apps || [];
   $("modal").addEventListener("click", function(e){ if (e.target === $("modal")) close(); });
   document.addEventListener("keydown", function(e){ if (e.key === "Escape") close(); });
 
-  // 訪問者数
+  // 来場者数・「○人目」・コピー数（記録用のGASが設定されているときだけ動く）
+  var COUNTER_URL = "https://script.google.com/macros/s/AKfycbwFap_8cGZELJHl5xawCEUfMiezFXKCyfxMIunpI0pVABzk0Qz9eZn2tVTjonPmv1h9/exec";
+  var COUNTS = { copy: {} }, curId = "";
   (function(){
-    var box = $("visits"), vid = "";
-    try { vid = localStorage.getItem("hako_vid") || ""; } catch (e) {}
+    if (!COUNTER_URL) return;
+    var box = $("visits"), vid = "", me = false;
+    try {
+      if (/[?&]me=1/.test(location.search)) localStorage.setItem("hako_me", "1");
+      me = localStorage.getItem("hako_me") === "1";
+      vid = localStorage.getItem("hako_vid") || "";
+    } catch (e) {}
     if (!/^[a-z0-9]{8,40}$/.test(vid)) {
       vid = Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
       try { localStorage.setItem("hako_vid", vid); } catch (e) {}
     }
-    try {
-      if (!(window.google && google.script && google.script.run)) return;
-      google.script.run.withSuccessHandler(function(r){ if (!r) return; box.innerHTML = "きょう <b>" + r.today + "</b>人 ・ これまで <b>" + r.total + "</b>人"; box.className = "visits on"; })
-        .withFailureHandler(function(){}).hit(vid, false);
-    } catch (e) {}
+    var seq = 0;
+    function call(q, done){
+      var cb = "hk" + (++seq) + Date.now().toString(36), sc = document.createElement("script"), fin = false;
+      function end(r){ if (fin) return; fin = true; try { delete window[cb]; } catch (e) { window[cb] = undefined; } if (sc.parentNode) sc.parentNode.removeChild(sc); if (done) done(r); }
+      window[cb] = end;
+      sc.onerror = function(){ end(null); };
+      setTimeout(function(){ end(null); }, 8000);
+      sc.src = COUNTER_URL + (COUNTER_URL.indexOf("?") < 0 ? "?" : "&") + q + "&callback=" + cb;
+      document.head.appendChild(sc);
+    }
+    function show(r){
+      if (!r || !r.ok) return;
+      COUNTS = { copy: r.copy || {} };
+      if (r.total > 0) { box.innerHTML = "今週 <b>" + r.week + "</b>人 ・ 合計 <b>" + r.total + "</b>人"; box.className = "visits on"; }
+      if (r.isNew && r.no > 0) {
+        var w = document.createElement("div"); w.id = "welcome";
+        w.innerHTML = '<span><small>ようこそ</small> あなたは <b>' + r.no + '</b>人目 のお客さんです</span><button type="button" aria-label="閉じる">×</button>';
+        document.body.appendChild(w);
+        var off = function(){ w.classList.remove("on"); setTimeout(function(){ if (w.parentNode) w.parentNode.removeChild(w); }, 400); };
+        w.querySelector("button").addEventListener("click", off);
+        setTimeout(function(){ w.classList.add("on"); }, 60); setTimeout(off, 12000);
+      }
+    }
+    call("a=" + (me ? "peek" : "hit") + "&v=" + vid, show);
+    document.addEventListener("click", function(e){
+      var l = e.target.closest ? e.target.closest("a.act.main") : null;
+      if (!l || !curId || me) return;
+      call("a=copy&app=" + encodeURIComponent(curId) + "&v=" + vid, null);
+    }, true);
   })();
 
   var els = document.querySelectorAll(".reveal");
