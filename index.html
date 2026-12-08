@@ -59,6 +59,19 @@
   .me:hover .me-name{border-color:var(--ink)}
   .eyebrow{display:inline-block;font-size:12.5px;font-weight:700;color:var(--green-d);background:var(--pale);border-radius:999px;padding:3px 14px;margin-bottom:14px}
   h1{font-size:clamp(30px,5vw,50px);font-weight:900;line-height:1.35;letter-spacing:.01em}
+  .fb{border:1.5px solid var(--line);border-radius:14px;padding:14px;background:#fff}
+  .fb p.q{margin:10px 0 6px;font-size:12.5px;font-weight:700}
+  .fb p.q:first-child{margin-top:0}
+  .fbc{display:flex;flex-wrap:wrap;gap:6px}
+  .fbc button{font:inherit;font-size:12.5px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff;cursor:pointer}
+  .fbc button.on{background:var(--green);border-color:var(--green);color:#fff}
+  .fb textarea{width:100%;min-height:70px;margin-top:4px;border:1.5px solid var(--line);border-radius:10px;padding:8px;font:inherit;font-size:13px;resize:vertical}
+  .fb .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+  .fbrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+  .fbrow button{font:inherit;font-size:13px;font-weight:700;padding:9px 16px;border-radius:12px;border:1.5px solid var(--ink);background:#fff;cursor:pointer}
+  .fbrow button.go{background:var(--green);border-color:var(--green);color:#fff}
+  .fb small{display:block;margin-top:8px;color:var(--sub);font-size:11.5px}
+  .fb .st{font-weight:700;font-size:13px;margin-top:8px}
   #mLead{white-space:pre-line}
   .lead{font-size:15.5px;color:var(--sub);max-width:34em;margin:16px auto 0}
   .search{display:flex;align-items:center;gap:10px;max-width:560px;margin:30px auto 0;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:7px 7px 7px 18px;box-shadow:var(--shadow);transition:border-color .2s,box-shadow .2s}
@@ -544,6 +557,17 @@ var APPS = DATA.apps || [];
   function act(url, cls, title, sub){
     return '<a class="act ' + cls + (url ? '' : ' off') + '" href="' + (url ? esc(url) : '#') + '"><b>' + title + '</b><span>' + (url ? sub : '準備中') + '</span></a>';
   }
+  function fbHtml(a){
+    var chips = function(cls, arr){ return '<div class="fbc">' + arr.map(function(t){ return '<button type="button" class="' + cls + '" data-v="' + esc(t) + '">' + esc(t) + '</button>'; }).join("") + '</div>'; };
+    return '<h4>先生の声をおしえてください</h4><div class="fb" data-app="' + esc(a.id) + '">' +
+      '<p class="q">どんな声ですか？</p>' + chips("fbk", ["ここを直してほしい", "こんな機能がほしい", "うまく動かない", "よかった", "その他"]) +
+      '<p class="q">どんな場面で使いましたか？（えらばなくてもOK）</p>' + chips("fbp", ["授業中", "家庭学習", "先生の準備", "まだ使っていない"]) +
+      '<p class="q">ひとこと（なくても送れます）</p><textarea class="fbm" maxlength="200" placeholder="例：2画面の「予想モード」を、もっと大きくしてほしい"></textarea>' +
+      '<input class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+      '<div class="fbrow"><button type="button" class="go fbsend">送る</button><button type="button" class="fbcopy">文章をコピーしてDMで送る</button></div>' +
+      '<div class="st fbst" aria-live="polite"></div>' +
+      '<small>子どもの名前・学校名・お名前は書かないでください。いただいた声は、アプリをよくするためだけに使います。</small></div>';
+  }
   function open(id){
     var a = APPS.filter(function(x){ return x.id === id; })[0]; if (!a) return;
     curId = id;
@@ -559,7 +583,8 @@ var APPS = DATA.apps || [];
       (COUNTS.copy[id] ? '<p class="copyn">これまでに <b>' + COUNTS.copy[id] + '</b>人の先生がコピーページへ進みました</p>' : '') +
       '<h4>できること</h4><div class="feat">' + a.features.map(function(f){ return '<div><b>' + esc(f[0]) + '</b>' + esc(f[1]) + '</div>'; }).join("") + '</div>' +
       '<h4>' + (a.openUrl ? 'つかいかた' : 'はじめかた（約5分）') + '</h4><ol class="howto">' + a.howto.map(function(h){ return '<li>' + esc(h).replace(/〔/g,'<code>').replace(/〕/g,'</code>') + '</li>'; }).join("") + '</ol>' +
-      '<h4>よくある質問</h4><div class="faq">' + a.faq.map(function(f){ return '<details><summary>' + esc(f[0]) + '</summary><p>' + esc(f[1]) + '</p></details>'; }).join("") + '</div>';
+      '<h4>よくある質問</h4><div class="faq">' + a.faq.map(function(f){ return '<details><summary>' + esc(f[0]) + '</summary><p>' + esc(f[1]) + '</p></details>'; }).join("") + '</div>' +
+      fbHtml(a);
     $("modal").classList.add("open"); $("modal").setAttribute("aria-hidden", "false");
   }
   function close(){ $("modal").classList.remove("open"); $("modal").setAttribute("aria-hidden", "true"); }
@@ -593,6 +618,36 @@ var APPS = DATA.apps || [];
       sc.src = COUNTER_URL + (COUNTER_URL.indexOf("?") < 0 ? "?" : "&") + q + "&callback=" + cb;
       document.head.appendChild(sc);
     }
+    // 声を送る（アプリごとの詳細画面の中）
+    function fbMsg(box){
+      var g = function(c){ var e = box.querySelector(c + ".on"); return e ? e.getAttribute("data-v") : ""; };
+      return { app: box.getAttribute("data-app"), kind: g(".fbk"), where: g(".fbp"), msg: (box.querySelector(".fbm").value || "").trim(), hp: box.querySelector(".hp").value };
+    }
+    document.addEventListener("click", function(e){
+      var t = e.target, box = t.closest ? t.closest(".fb") : null; if (!box) return;
+      var st = box.querySelector(".fbst");
+      if (t.classList.contains("fbk") || t.classList.contains("fbp")) {
+        var was = t.classList.contains("on");
+        Array.prototype.forEach.call(box.querySelectorAll("." + (t.classList.contains("fbk") ? "fbk" : "fbp")), function(b){ b.classList.remove("on"); });
+        if (!was) t.classList.add("on");
+      } else if (t.classList.contains("fbsend")) {
+        var m = fbMsg(box);
+        if (!m.kind && !m.msg) { st.textContent = "声の種類をえらぶか、ひとこと書いてください。"; return; }
+        t.disabled = true; st.textContent = "送っています…";
+        var q = "a=fb&v=" + encodeURIComponent(vid) + "&app=" + encodeURIComponent(m.app) + "&kind=" + encodeURIComponent(m.kind) + "&where=" + encodeURIComponent(m.where) + "&msg=" + encodeURIComponent(m.msg.slice(0, 200)) + "&hp=" + encodeURIComponent(m.hp);
+        call(q, function(r){
+          t.disabled = false;
+          if (r && r.ok && r.limit) st.textContent = "今日はたくさん送ってくださってありがとうございます。また明日、お願いします。";
+          else if (r && r.ok) { st.textContent = "ありがとうございます！届きました。更新の参考にします。"; box.querySelector(".fbm").value = ""; }
+          else st.textContent = "うまく送れませんでした。「文章をコピーしてDMで送る」をお使いください。";
+        });
+      } else if (t.classList.contains("fbcopy")) {
+        var n = fbMsg(box), name = (APPS.filter(function(x){ return x.id === n.app; })[0] || {}).name || n.app;
+        var text = "【" + name + "】への声\n種類：" + (n.kind || "（未選択）") + "\n場面：" + (n.where || "（未選択）") + "\n" + (n.msg || "");
+        var done = function(){ st.innerHTML = "コピーしました。<a href=\"https://x.com/nagi_teacher01\">Xのプロフィール</a>からDMで送ってください。"; };
+        try { navigator.clipboard.writeText(text).then(done, function(){ st.textContent = "コピーできませんでした。"; }); } catch (x) { st.textContent = "コピーできませんでした。"; }
+      }
+    });
     function show(r){
       if (!r || !r.ok) return;
       COUNTS = { copy: r.copy || {} };
