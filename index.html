@@ -65,6 +65,12 @@
   .fbc{display:flex;flex-wrap:wrap;gap:6px}
   .fbc button{font:inherit;font-size:12.5px;padding:6px 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff;cursor:pointer}
   .fbc button.on{background:var(--green);border-color:var(--green);color:#fff}
+  .fb input.fbn,.fb input.fbx{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:8px;font:inherit;font-size:13px}
+  .vc{border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff;margin-bottom:10px}
+  .vc .vh{font-size:11.5px;color:var(--sub)}
+  .vc .vm{margin:4px 0 0;font-size:13.5px}
+  .vc .vr{margin:8px 0 0;padding:8px 10px;border-radius:10px;background:#f1f7f3;font-size:13px}
+  .vc .vr b{color:var(--green-d)}
   .fb textarea{width:100%;min-height:70px;margin-top:4px;border:1.5px solid var(--line);border-radius:10px;padding:8px;font:inherit;font-size:13px;resize:vertical}
   .fb .hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
   .fbrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
@@ -557,12 +563,21 @@ var APPS = DATA.apps || [];
   function act(url, cls, title, sub){
     return '<a class="act ' + cls + (url ? '' : ' off') + '" href="' + (url ? esc(url) : '#') + '"><b>' + title + '</b><span>' + (url ? sub : '準備中') + '</span></a>';
   }
+  var VOICES = {};
+  function voicesHtml(a){
+    var L = VOICES[a.id]; if (!L || !L.length) return '';
+    return '<h4>みなさんの声と、先生からの返事</h4>' + L.map(function(v){
+      return '<div class="vc"><div class="vh">' + esc(v.n || "ある先生") + 'さん・' + esc(v.k || "ひとこと") + '・' + esc(v.d) + '</div>' + (v.m ? '<p class="vm">' + esc(v.m) + '</p>' : '') + (v.r ? '<p class="vr"><b>ひろき：</b>' + esc(v.r) + '</p>' : '') + '</div>';
+    }).join("");
+  }
   function fbHtml(a){
     var chips = function(cls, arr){ return '<div class="fbc">' + arr.map(function(t){ return '<button type="button" class="' + cls + '" data-v="' + esc(t) + '">' + esc(t) + '</button>'; }).join("") + '</div>'; };
     return '<h4>先生の声をおしえてください</h4><div class="fb" data-app="' + esc(a.id) + '">' +
       '<p class="q">どんな声ですか？</p>' + chips("fbk", ["ここを直してほしい", "こんな機能がほしい", "うまく動かない", "よかった", "その他"]) +
       '<p class="q">どんな場面で使いましたか？（えらばなくてもOK）</p>' + chips("fbp", ["授業中", "家庭学習", "先生の準備", "まだ使っていない"]) +
       '<p class="q">ひとこと（なくても送れます）</p><textarea class="fbm" maxlength="200" placeholder="例：2画面の「予想モード」を、もっと大きくしてほしい"></textarea>' +
+      '<p class="q">お名前（ニックネームでOK・なくても送れます）</p><input class="fbn" maxlength="20" placeholder="例：理科すきの先生" autocomplete="off">' +
+      '<p class="q">返事がほしい方は、XのIDを書いてください（なくてOK・公開されません）</p><input class="fbx" maxlength="40" placeholder="例：@abc123" autocomplete="off">' +
       '<input class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
       '<div class="fbrow"><button type="button" class="go fbsend">送る</button><button type="button" class="fbcopy">文章をコピーしてDMで送る</button></div>' +
       '<div class="st fbst" aria-live="polite"></div>' +
@@ -584,7 +599,7 @@ var APPS = DATA.apps || [];
       '<h4>できること</h4><div class="feat">' + a.features.map(function(f){ return '<div><b>' + esc(f[0]) + '</b>' + esc(f[1]) + '</div>'; }).join("") + '</div>' +
       '<h4>' + (a.openUrl ? 'つかいかた' : 'はじめかた（約5分）') + '</h4><ol class="howto">' + a.howto.map(function(h){ return '<li>' + esc(h).replace(/〔/g,'<code>').replace(/〕/g,'</code>') + '</li>'; }).join("") + '</ol>' +
       '<h4>よくある質問</h4><div class="faq">' + a.faq.map(function(f){ return '<details><summary>' + esc(f[0]) + '</summary><p>' + esc(f[1]) + '</p></details>'; }).join("") + '</div>' +
-      fbHtml(a);
+      voicesHtml(a) + fbHtml(a);
     $("modal").classList.add("open"); $("modal").setAttribute("aria-hidden", "false");
   }
   function close(){ $("modal").classList.remove("open"); $("modal").setAttribute("aria-hidden", "true"); }
@@ -621,7 +636,7 @@ var APPS = DATA.apps || [];
     // 声を送る（アプリごとの詳細画面の中）
     function fbMsg(box){
       var g = function(c){ var e = box.querySelector(c + ".on"); return e ? e.getAttribute("data-v") : ""; };
-      return { app: box.getAttribute("data-app"), kind: g(".fbk"), where: g(".fbp"), msg: (box.querySelector(".fbm").value || "").trim(), hp: box.querySelector(".hp").value };
+      return { app: box.getAttribute("data-app"), kind: g(".fbk"), where: g(".fbp"), msg: (box.querySelector(".fbm").value || "").trim(), hp: box.querySelector(".hp").value, nick: (box.querySelector(".fbn").value || "").trim(), xid: (box.querySelector(".fbx").value || "").trim() };
     }
     document.addEventListener("click", function(e){
       var t = e.target, box = t.closest ? t.closest(".fb") : null; if (!box) return;
@@ -634,16 +649,16 @@ var APPS = DATA.apps || [];
         var m = fbMsg(box);
         if (!m.kind && !m.msg) { st.textContent = "声の種類をえらぶか、ひとこと書いてください。"; return; }
         t.disabled = true; st.textContent = "送っています…";
-        var q = "a=fb&v=" + encodeURIComponent(vid) + "&app=" + encodeURIComponent(m.app) + "&kind=" + encodeURIComponent(m.kind) + "&where=" + encodeURIComponent(m.where) + "&msg=" + encodeURIComponent(m.msg.slice(0, 200)) + "&hp=" + encodeURIComponent(m.hp);
+        var q = "a=fb&v=" + encodeURIComponent(vid) + "&app=" + encodeURIComponent(m.app) + "&kind=" + encodeURIComponent(m.kind) + "&where=" + encodeURIComponent(m.where) + "&msg=" + encodeURIComponent(m.msg.slice(0, 200)) + "&hp=" + encodeURIComponent(m.hp) + "&nick=" + encodeURIComponent(m.nick.slice(0, 20)) + "&xid=" + encodeURIComponent(m.xid.slice(0, 40));
         call(q, function(r){
           t.disabled = false;
           if (r && r.ok && r.limit) st.textContent = "今日はたくさん送ってくださってありがとうございます。また明日、お願いします。";
-          else if (r && r.ok) { st.textContent = "ありがとうございます！届きました。更新の参考にします。"; box.querySelector(".fbm").value = ""; }
+          else if (r && r.ok) { st.textContent = "ありがとうございます！届きました。更新の参考にします。"; box.querySelector(".fbm").value = ""; box.querySelector(".fbx").value = ""; }
           else st.textContent = "うまく送れませんでした。「文章をコピーしてDMで送る」をお使いください。";
         });
       } else if (t.classList.contains("fbcopy")) {
         var n = fbMsg(box), name = (APPS.filter(function(x){ return x.id === n.app; })[0] || {}).name || n.app;
-        var text = "【" + name + "】への声\n種類：" + (n.kind || "（未選択）") + "\n場面：" + (n.where || "（未選択）") + "\n" + (n.msg || "");
+        var text = "【" + name + "】への声\nお名前：" + (n.nick || "（なし）") + "\n種類：" + (n.kind || "（未選択）") + "\n場面：" + (n.where || "（未選択）") + "\n" + (n.msg || "");
         var done = function(){ st.innerHTML = "コピーしました。<a href=\"https://x.com/nagi_teacher01\">Xのプロフィール</a>からDMで送ってください。"; };
         try { navigator.clipboard.writeText(text).then(done, function(){ st.textContent = "コピーできませんでした。"; }); } catch (x) { st.textContent = "コピーできませんでした。"; }
       }
@@ -662,6 +677,7 @@ var APPS = DATA.apps || [];
       }
     }
     call("a=" + (me ? "peek" : "hit") + "&v=" + vid, show);
+    call("a=voices", function(r){ if (r && r.ok && r.voices) VOICES = r.voices; });
     document.addEventListener("click", function(e){
       var l = e.target.closest ? e.target.closest("a.act.main:not(.web)") : null;
       if (!l || !curId || me) return;
