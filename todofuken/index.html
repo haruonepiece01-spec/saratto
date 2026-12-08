@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>さらっと都道府県 はじめかた</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 配色：深いティール＋付せんの黄色＋差し色の朱。レイアウト：1画面1ポイントの横めくり */
+:root {
+  --ink: #1b2b2d;
+  --sub: #4d6366;
+  --bg: #eef6f4;
+  --paper: #ffffff;
+  --teal: #0b6f86;
+  --teal-deep: #084f61;
+  --teal-soft: #dcefeb;
+  --line: #c3dad6;
+  --sticky: #ffe27a;
+  --sticky-pink: #ffc9c0;
+  --sticky-mint: #bfe8d6;
+  --accent: #e4572e;
+  --font: "Zen Maru Gothic", "Hiragino Maru Gothic ProN", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font);
+  font-weight: 500;
+  line-height: 1.7;
+  display: flex;
+  flex-direction: column;
+  -webkit-text-size-adjust: 100%;
+}
+h1, h2, h3, p { margin: 0; text-wrap: balance; }
+
+/* ---------- デッキ ---------- */
+#deck {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+#deck::-webkit-scrollbar { display: none; }
+.slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  overflow-y: auto;
+  padding: clamp(16px, 4vw, 44px) clamp(16px, 5vw, 64px) 24px;
+  display: flex;
+  justify-content: center;
+}
+.inner {
+  width: 100%;
+  max-width: 980px;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(14px, 2.4vw, 24px);
+  justify-content: center;
+  min-width: 0;
+}
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--teal);
+  font-weight: 900;
+  font-size: clamp(14px, 2.2vw, 18px);
+  letter-spacing: .04em;
+}
+.badge {
+  width: 2.1em; height: 2.1em;
+  border-radius: 50%;
+  background: var(--teal);
+  color: #fff;
+  display: grid; place-items: center;
+  font-weight: 900;
+  box-shadow: 0 3px 0 var(--teal-deep);
+}
+h1 { font-size: clamp(32px, 7vw, 64px); line-height: 1.25; font-weight: 900; color: var(--teal-deep); }
+h2 { font-size: clamp(24px, 4.6vw, 40px); line-height: 1.35; font-weight: 900; }
+.lead { font-size: clamp(16px, 2.6vw, 21px); color: var(--sub); max-width: 34em; }
+.note { font-size: clamp(14px, 2.1vw, 17px); color: var(--sub); }
+b, .em { font-weight: 900; color: var(--teal-deep); }
+.hot { color: var(--accent); font-weight: 900; }
+
+/* ---------- 部品 ---------- */
+.row { display: flex; flex-wrap: wrap; gap: 14px; }
+.grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.card {
+  background: var(--paper);
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  padding: 16px 18px;
+  box-shadow: 0 5px 0 var(--line);
+  min-width: 0;
+}
+.card h3 { font-size: clamp(17px, 2.6vw, 22px); font-weight: 900; color: var(--teal-deep); margin-bottom: 6px; }
+.card p, .card li { font-size: clamp(14px, 2.1vw, 17px); }
+.card ul { margin: 0; padding-left: 1.2em; }
+.chip {
+  display: inline-block;
+  background: var(--teal-soft);
+  color: var(--teal-deep);
+  border-radius: 999px;
+  padding: 2px 14px;
+  font-weight: 900;
+  font-size: clamp(13px, 2vw, 16px);
+}
+.sticky {
+  background: var(--sticky);
+  border-radius: 4px;
+  padding: 14px 16px 16px;
+  box-shadow: 0 8px 14px rgba(27, 43, 45, .18);
+  transform: rotate(-1.6deg);
+  font-weight: 700;
+  font-size: clamp(14px, 2.2vw, 18px);
+  line-height: 1.6;
+  min-width: 0;
+}
+.sticky.pink { background: var(--sticky-pink); transform: rotate(1.4deg); }
+.sticky.mint { background: var(--sticky-mint); transform: rotate(-.8deg); }
+.sticky small { display: block; font-weight: 500; font-size: .82em; color: #5b4b10; margin-top: 2px; }
+.bubble {
+  position: relative;
+  background: var(--paper);
+  border: 2px solid var(--teal);
+  border-radius: 20px;
+  padding: 12px 18px;
+  font-weight: 700;
+  font-size: clamp(15px, 2.3vw, 19px);
+  max-width: 30em;
+}
+.bubble::after {
+  content: "";
+  position: absolute;
+  left: 28px; bottom: -12px;
+  width: 20px; height: 20px;
+  background: var(--paper);
+  border-right: 2px solid var(--teal);
+  border-bottom: 2px solid var(--teal);
+  transform: rotate(45deg);
+}
+.icon { width: 1.3em; height: 1.3em; vertical-align: -.25em; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- 画面のまねっこ（写真ではなく図） ---------- */
+.mock {
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 8px 10px 0 rgba(8, 79, 97, .16);
+  overflow: hidden;
+  min-width: 0;
+}
+.mock .bar {
+  background: var(--ink);
+  color: #fff;
+  font-size: clamp(12px, 1.8vw, 14px);
+  font-weight: 700;
+  padding: 6px 14px;
+  display: flex; gap: 6px; align-items: center;
+}
+.mock .bar i { width: 9px; height: 9px; border-radius: 50%; background: #8aa; display: inline-block; }
+.mock .body { padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.field { border: 2px solid var(--line); border-radius: 10px; padding: 8px 12px; font-weight: 700; font-size: clamp(14px, 2.1vw, 17px); background: #fbfefd; }
+.field span { display: block; font-size: .78em; font-weight: 500; color: var(--sub); }
+.press {
+  display: inline-block;
+  background: var(--teal);
+  color: #fff;
+  border-radius: 10px;
+  padding: 8px 20px;
+  font-weight: 900;
+  font-size: clamp(14px, 2.2vw, 18px);
+  box-shadow: 0 4px 0 var(--teal-deep);
+  outline: 4px solid rgba(228, 87, 46, .45);
+  outline-offset: 3px;
+}
+.menu { display: flex; gap: 0; flex-wrap: wrap; font-size: clamp(13px, 2vw, 16px); font-weight: 700; }
+.menu span { padding: 4px 12px; border-right: 1px solid var(--line); color: var(--sub); }
+.menu span.on { background: var(--teal); color: #fff; border-radius: 6px; outline: 4px solid rgba(228, 87, 46, .45); outline-offset: 2px; }
+.path { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-weight: 900; font-size: clamp(14px, 2.2vw, 18px); }
+.path .st { background: var(--paper); border: 2px solid var(--line); border-radius: 12px; padding: 6px 14px; }
+.path .st.go { border-color: var(--accent); }
+.path .ar { color: var(--teal); }
+
+/* メダル */
+.medals { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.medal { text-align: center; font-size: clamp(11px, 1.8vw, 14px); font-weight: 700; line-height: 1.3; }
+.medal i {
+  display: block; margin: 0 auto 4px;
+  width: clamp(34px, 7vw, 56px); height: clamp(34px, 7vw, 56px);
+  border-radius: 50%;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, .18), inset 0 -4px 0 rgba(0, 0, 0, .1);
+  display: grid; place-items: center;
+  font-style: normal; font-weight: 900; color: #fff; font-size: clamp(13px, 2.4vw, 20px);
+}
+.m1 i { background: #b87333; } .m2 i { background: #9aa5ab; } .m3 i { background: #d4a514; }
+.m4 i { background: #5fb3c4; } .m5 i { background: #7a4bb5; } .m6 i { background: #e4572e; }
+
+/* ---------- 操作バー ---------- */
+nav.ctl {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px clamp(12px, 3vw, 28px) calc(10px + env(safe-area-inset-bottom));
+  background: var(--paper);
+  border-top: 2px solid var(--line);
+}
+nav.ctl button.arrow {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  border: 2px solid var(--teal);
+  background: var(--paper);
+  color: var(--teal);
+  font-size: 22px; font-weight: 900;
+  cursor: pointer;
+  display: grid; place-items: center;
+  flex: 0 0 auto;
+}
+nav.ctl button.arrow:disabled { opacity: .3; cursor: default; }
+nav.ctl button.arrow.next { background: var(--teal); color: #fff; }
+.dots { flex: 1; display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+.dots button {
+  width: 12px; height: 12px; padding: 0;
+  border-radius: 50%;
+  border: 2px solid var(--teal);
+  background: transparent;
+  cursor: pointer;
+}
+.dots button[aria-current="true"] { background: var(--teal); transform: scale(1.25); }
+.count { font-weight: 900; color: var(--sub); font-size: 14px; min-width: 3.6em; text-align: right; font-variant-numeric: tabular-nums; }
+button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+@media (max-width: 640px) {
+  .grid3, .grid2 { grid-template-columns: minmax(0, 1fr); }
+  .dots button { width: 9px; height: 9px; }
+  .dots { gap: 5px; }
+  .count { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+
+/* 本物の画面 */
+figure.shot { margin: 0; min-width: 0; }
+.slide { align-items: safe center; }
+.inner { justify-content: flex-start; }
+figure.shot img {
+  display: block; width: 100%; height: auto; max-height: 56vh; object-fit: contain;
+  background: #fff; border: 2px solid var(--ink); border-radius: 12px;
+  box-shadow: 8px 10px 0 rgba(8, 79, 97, .16);
+}
+figure.shot figcaption { margin-top: 8px; font-size: clamp(13px, 2vw, 16px); font-weight: 700; color: var(--sub); }
+figure.shot.wide img { max-height: none; }
+figure.shot.narrow img { max-height: 62vh; width: auto; max-width: 100%; margin: 0 auto; }
+.sticky.big { font-size: clamp(17px, 2.8vw, 24px); padding: 16px 20px 18px; }
+.shots { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.shots.one { grid-template-columns: minmax(0, 1fr); }
+.shots.one figure.shot img { max-height: none; }
+figure.shot img { cursor: zoom-in; }
+#lb { position: fixed; inset: 0; background: rgba(10, 25, 28, .88); display: none; align-items: center; justify-content: center; z-index: 50; padding: 12px; cursor: zoom-out; }
+#lb.on { display: flex; }
+#lb img { max-width: 100%; max-height: 100%; background: #fff; border-radius: 8px; }
+@media (max-width: 640px) { .shots { grid-template-columns: minmax(0, 1fr); } figure.shot img { max-height: none; } }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M16 7l3 3M14 9l2 2"/></symbol>
+  <symbol id="i-people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2A5 5 0 0 1 21 20"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11A6.5 6.5 0 0 1 18.5 10c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></symbol>
+  <symbol id="i-sheet" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+</svg>
+
+<main id="deck" tabindex="-1">
+
+<section class="slide" id="s1" aria-label="1枚目 はじめに"><div class="inner">
+<div class="kicker"><svg class="icon"><use href="#i-map"/></svg>4年 社会「47都道府県」</div>
+<h1>さらっと都道府県<br>はじめかた</h1>
+<p class="lead">47都道府県と、県名とちがう県庁所在地・特産品を、ひらがな → 漢字の順に書けるようになる練習アプリです。</p>
+<div class="row"><span class="chip">無料</span><span class="chip">子どもは出席番号だけ</span><span class="chip">記録は先生のスプレッドシートに</span></div>
+<div class="row" style="align-items:flex-start"><div class="sticky">先生が1回だけする準備は<br><b>5つのステップ・約10分</b><small>右下の矢印、または 左右キー・スワイプでめくれます。画像は、押すと大きく見えます</small></div></div>
+</div></section>
+
+<section class="slide" id="s2" aria-label="2枚目 アプリの中身"><div class="inner">
+<div class="kicker"><svg class="icon"><use href="#i-map"/></svg>子どもがすること</div>
+<h2>3つのステップで、書けるようになる</h2>
+<div class="grid3">
+<div class="card"><h3>ステップ1　ひらがな</h3><p>えらぶ → ヒントつきで書く → テストのように書く</p></div>
+<div class="card"><h3>ステップ2　漢字</h3><p>えらぶ → 1字をえらぶ → ぜんぶ組み立てる</p></div>
+<div class="card"><h3>ステップ3　地図</h3><p>光った県の名前 → 県名とちがう県庁所在地 → 特産品を「えらぶ」か「書く」</p></div>
+</div>
+<div class="shots"><figure class="shot "><img src="img/question.jpg" alt="光った県の名前を、ひらがなで書く" loading="lazy"><figcaption>光った県の名前を、ひらがなで書く</figcaption></figure><figure class="shot "><img src="img/tokusan.jpg" alt="特産品も、地図を見ながら答える" loading="lazy"><figcaption>特産品も、地図を見ながら答える</figcaption></figure></div>
+</div></section>
+
+<section class="slide" id="s3" aria-label="3枚目 ポイントとメダル"><div class="inner">
+<div class="kicker"><svg class="icon"><use href="#i-map"/></svg>やる気が続くしかけ</div>
+<h2>ポイントがたまると、メダルがふえる</h2>
+<div class="card"><div class="medals">
+<div class="medal m1"><i>銅</i>60点</div><div class="medal m2"><i>銀</i>200点</div><div class="medal m3"><i>金</i>400点</div>
+<div class="medal m4"><i>P</i>プラチナ<br>1000点</div><div class="medal m5"><i>レ</i>レジェンド<br>2000点</div><div class="medal m6"><i>神</i>神様 4000点<br>以降1000点ごとに神様2・3…</div>
+</div></div>
+<div class="shots"><figure class="shot narrow"><img src="img/medal.jpg" alt="銅メダルをとった場面" loading="lazy"><figcaption>銅メダルをとった場面</figcaption></figure><div style="display:flex;flex-direction:column;gap:14px;min-width:0"><div class="sticky"><svg class="icon"><use href="#i-key"/></svg> はじめる前に用意するもの<small>ひな形のリンク ／ Googleアカウント（学校でも個人でも）／ 子どもの端末</small></div><div class="sticky mint">子どもは出席番号だけで使います。名前は入りません。</div></div></div>
+</div></section>
+
+<section class="slide" id="s4" aria-label="4枚目 ステップ1 コピー"><div class="inner">
+<div class="kicker"><span class="badge">1</span>ひな形をコピーする</div><h2>リンクをひらいて「コピーを作成」</h2><figure class="shot narrow"><img src="img/copy.jpg" alt="Xの投稿のリンクをひらくと、この画面が出ます" loading="lazy"><figcaption>Xの投稿のリンクをひらくと、この画面が出ます</figcaption></figure><div class="bubble">これで、自分のドライブに自分用のコピーができます。</div>
+</div></section>
+
+<section class="slide" id="s5" aria-label="5枚目 ステップ2 Apps Script"><div class="inner">
+<div class="kicker"><span class="badge">2</span>Apps Script をひらく</div><h2>コピーしたほうの画面で<br>「拡張機能」→「Apps Script」</h2><div class="shots one"><figure class="shot wide"><img src="img/full_menu.jpg" alt="① 上の「拡張機能」を押す　② 出てきた「Apps Script」を押す" loading="lazy"><figcaption>① 上の「拡張機能」を押す　② 出てきた「Apps Script」を押す</figcaption></figure></div><p class="note">新しい画面（タブ）がひらきます。</p>
+</div></section>
+
+<section class="slide" id="s6" aria-label="6枚目 ステップ3 Apps Script の画面"><div class="inner">
+<div class="kicker"><span class="badge">3</span>デプロイする</div><h2>Apps Script の画面がひらいたら、<br>右上の青い「デプロイ」</h2><div class="shots one"><figure class="shot wide"><img src="img/full_editor.jpg" alt="① 右上の青い「デプロイ」を押す" loading="lazy"><figcaption>① 右上の青い「デプロイ」を押す</figcaption></figure></div><div class="grid2"><div class="sticky">左に4つのファイルが入っています<small>コード.gs ／ server ／ index ／ bunseki</small></div><div class="sticky pink">コードの中は、さわらなくて大丈夫です</div></div>
+</div></section>
+
+<section class="slide" id="s7" aria-label="7枚目 デプロイのメニュー"><div class="inner">
+<div class="kicker"><span class="badge">3</span>デプロイする</div><h2>出てきたメニューで<br>「新しいデプロイ」</h2><div class="shots one"><figure class="shot wide"><img src="img/full_new.jpg" alt="① 一番上の「新しいデプロイ」を押す" loading="lazy"><figcaption>① 一番上の「新しいデプロイ」を押す</figcaption></figure></div><div class="bubble">「デプロイを管理」や「デプロイをテスト」ではありません。</div>
+</div></section>
+
+<section class="slide" id="s8" aria-label="8枚目 新しいデプロイの画面"><div class="inner">
+<div class="kicker"><span class="badge">3</span>デプロイする</div><h2>「新しいデプロイ」の画面が出ます</h2><div class="shots one"><figure class="shot wide"><img src="img/full_dialog_empty.jpg" alt="はじめは、こんな画面です（メールアドレスは灰色でかくしています）" loading="lazy"><figcaption>はじめは、こんな画面です（メールアドレスは灰色でかくしています）</figcaption></figure></div><div class="grid2"><div class="card"><h3>① 種類の選択</h3><p>左に「ウェブアプリ」と出ていればOKです。</p></div><div class="card"><h3>② 説明</h3><p>なんでも大丈夫です。例：「さらっと都道府県」</p></div></div><p class="note">下の「次のユーザーとして実行」と「アクセスできるユーザー」は、次の画面で見ます。</p>
+</div></section>
+
+<section class="slide" id="s9" aria-label="9枚目 デプロイの設定"><div class="inner">
+<div class="kicker"><span class="badge">3</span>デプロイの設定</div><h2>2つの欄を確かめて「デプロイ」</h2><div class="shots one"><figure class="shot wide"><img src="img/full_dialog_set.jpg" alt="① 説明を入れる　② 実行ユーザーは「自分」　③ アクセスは「学校のドメイン内の全員」（なければ「全員」）　④ 右下の「デプロイ」" loading="lazy"><figcaption>① 説明を入れる　② 実行ユーザーは「自分」　③ アクセスは「学校のドメイン内の全員」（なければ「全員」）　④ 右下の「デプロイ」</figcaption></figure></div><div class="grid2"><div class="card"><h3>② 次のユーザーとして実行</h3><p><b>自分</b>のままで大丈夫です。</p></div><div class="card"><h3>③ アクセスできるユーザー</h3><p><b>学校のドメイン内の全員</b>にします。出てこなければ「全員」です。</p></div></div>
+</div></section>
+
+<section class="slide" id="s10" aria-label="10枚目 アクセスを承認"><div class="inner">
+<div class="kicker"><span class="badge">3</span>はじめてのときだけ</div><h2>「アクセスを承認」の画面が出ます</h2><div class="shots one"><figure class="shot wide"><img src="img/authorize2.jpg" alt="① 青い「アクセスを承認」を押す" loading="lazy"><figcaption>① 青い「アクセスを承認」を押す</figcaption></figure></div><p class="note">このあと、赤い警告の画面が出ます。次の2枚で、あわてずに進めましょう。</p>
+</div></section>
+
+<section class="slide" id="s11" aria-label="11枚目 警告が出てもあわてない"><div class="inner">
+<div class="kicker"><span class="badge">3</span>はじめてのときだけ</div><h2>赤い警告が出ても、あわてなくて大丈夫</h2><div class="sticky big">Google が出す<b>いつもの表示</b>です。自分のコピーを動かすための承認なので、安全です。</div><div class="shots one"><figure class="shot narrow"><img src="img/warn1.jpg" alt="① 左下の小さな文字「Advanced」を押す" loading="lazy"><figcaption>① 左下の小さな文字「Advanced」を押す</figcaption></figure></div><div class="sticky pink big">青い大きなボタン「BACK TO SAFETY」は押さないでください。<small>押すと、最初からやりなおしになります</small></div>
+</div></section>
+
+<section class="slide" id="s12" aria-label="12枚目 警告のつづき"><div class="inner">
+<div class="kicker"><span class="badge">3</span>はじめてのときだけ</div><h2>下に出てきた小さな文字を押します</h2><div class="shots one"><figure class="shot narrow"><img src="img/warn2.jpg" alt="② 「Go to 配布用 さらっと都道府県（unsafe）」を押す" loading="lazy"><figcaption>② 「Go to 配布用 さらっと都道府県（unsafe）」を押す</figcaption></figure></div><div class="sticky mint big">「unsafe（安全ではない）」と書いてあっても、あわてなくて大丈夫です。<small>自分のコピーのコードだからです</small></div>
+</div></section>
+
+<section class="slide" id="s13" aria-label="13枚目 許可とURL"><div class="inner">
+<div class="kicker"><span class="badge">3</span>承認のつづき</div><h2>「Continue（許可）」を押すと、URLが出ます</h2><div class="shots"><figure class="shot narrow"><img src="img/cont2.jpg" alt="③ 下の「Continue」を押す（「Cancel」ではありません）" loading="lazy"><figcaption>③ 下の「Continue」を押す（「Cancel」ではありません）</figcaption></figure><figure class="shot narrow"><img src="img/done.jpg" alt="「ウェブアプリ」のURLが、子どもに配るアドレスです（URLは灰色でかくしています）" loading="lazy"><figcaption>「ウェブアプリ」のURLが、子どもに配るアドレスです（URLは灰色でかくしています）</figcaption></figure></div><p class="note">この画面は英語で出ることがあります。そのときは「Continue」が許可のボタンです。</p>
+</div></section>
+
+<section class="slide" id="s14" aria-label="14枚目 ステップ4 設定"><div class="inner">
+<div class="kicker"><span class="badge">4</span>URLをひらいて、はじめの設定</div><h2>3つ決めて「ほぞんする」</h2><div class="shots"><figure class="shot narrow"><img src="img/setting.jpg" alt="人数・合言葉（2回）・分析のパスコードを入れます" loading="lazy"><figcaption>人数・合言葉（2回）・分析のパスコードを入れます</figcaption></figure><div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+<div class="sticky"><svg class="icon"><use href="#i-key"/></svg> 合言葉（4けたの数字）<small>番号をかえる・先生のおためし・ポイントふっかつ・フリック入力に使います</small></div>
+<div class="sticky pink"><svg class="icon"><use href="#i-lock"/></svg> 分析のパスコード（6文字以上）<small>合言葉とはちがうものに。子どもの前では打たないでください</small></div>
+<div class="sticky mint">上の青い帯は、Googleが出す通常の表示です</div></div></div>
+</div></section>
+
+<section class="slide" id="s15" aria-label="15枚目 ステップ5 配る"><div class="inner">
+<div class="kicker"><span class="badge">5</span>子どもに配る</div><h2>「設定できました」と出たら、URLを配ります</h2><div class="shots"><figure class="shot narrow"><img src="img/saved.jpg" alt="このあと、ページのURLを子どもに配ります" loading="lazy"><figcaption>このあと、ページのURLを子どもに配ります</figcaption></figure><figure class="shot "><img src="img/home.jpg" alt="子どもの最初の画面。出席番号を選びます" loading="lazy"><figcaption>子どもの最初の画面。出席番号を選びます</figcaption></figure></div>
+<div class="grid2">
+<div class="card"><h3>配りかた</h3><ul><li>URLを、Google Classroom などで配ります</li><li>iPad は「ホーム画面に追加」にしておくと便利です</li></ul></div>
+<div class="card"><h3>入力のしかた</h3><ul><li>「キーボード（ローマ字）」と「50音表」</li><li>「フリック」は先生の合言葉で使えます</li></ul></div>
+</div>
+<p class="note">記録は先生のスプレッドシートの「記録」「ログ」「iPadの確認」「設定」に入ります。「記録」の合計ポイントを直接書きかえると、アプリにも反映されます。</p>
+</div></section>
+
+<section class="slide" id="s16" aria-label="16枚目 先生用"><div class="inner">
+<div class="kicker"><svg class="icon"><use href="#i-lock"/></svg>先生だけが使うところ</div><h2>画面の下の「先生用」</h2><div class="shots"><figure class="shot narrow"><img src="img/tmenu.jpg" alt="合言葉を入れると、この画面が出ます" loading="lazy"><figcaption>合言葉を入れると、この画面が出ます</figcaption></figure><figure class="shot narrow"><img src="img/tset.jpg" alt="「設定をかえる」で、人数・合言葉・パスコードをかえられます" loading="lazy"><figcaption>「設定をかえる」で、人数・合言葉・パスコードをかえられます</figcaption></figure></div>
+<div class="grid3"><div class="card"><h3>先生としてためす</h3><p>記録には入りません</p></div><div class="card"><h3>ポイントふっかつ</h3><p>消えたポイントを、番号ごとにもどせます</p></div><div class="card"><h3>設定をかえる</h3><p>変えない欄は、空のままで大丈夫です</p></div></div>
+</div></section>
+
+<section class="slide" id="s17" aria-label="17枚目 分析ページ"><div class="inner">
+<div class="kicker"><svg class="icon"><use href="#i-lock"/></svg>先生だけが使うところ</div><h2>分析ページをひらく</h2><p class="lead">アプリのURLのうしろに <span class="chip">?page=bunseki</span> をつけてひらき、分析のパスコードを入れます。</p><div class="shots one"><figure class="shot "><img src="img/bpass.jpg" alt="パスコードを入れます" loading="lazy"><figcaption>パスコードを入れます</figcaption></figure><figure class="shot "><img src="img/real_hitome.jpg" alt="「ひと目で」：クラスの地図で、できた県が見えます" loading="lazy"><figcaption>「ひと目で」：クラスの地図で、できた県が見えます</figcaption></figure></div><div class="sticky pink" style="align-self:flex-start">分析ページは、子どもには教えないでください</div><p class="note">右は、実際のクラス（14人・1107回分）の記録です。一人ずつのカードは、ここでは省いています。</p>
+</div></section>
+
+<section class="slide" id="s18" aria-label="18枚目 分析のみかた"><div class="inner">
+<div class="kicker"><svg class="icon"><use href="#i-lock"/></svg>分析ページのつかいかた</div><h2>クラスの「いま」が、ひと目でわかる</h2><div class="shots one"><figure class="shot "><img src="img/real_class.jpg" alt="「クラス全体」：やったレベルと、日ごとの回数" loading="lazy"><figcaption>「クラス全体」：やったレベルと、日ごとの回数</figcaption></figure><figure class="shot "><img src="img/real_ken.jpg" alt="「県ごと」：クラスのにがて県" loading="lazy"><figcaption>「県ごと」：クラスのにがて県</figcaption></figure><figure class="shot "><img src="img/real_miss.jpg" alt="「記録の一覧」：まちがえた問題の多い順" loading="lazy"><figcaption>「記録の一覧」：まちがえた問題の多い順</figcaption></figure></div><p class="note">どこでつまずいているかが見えるので、次の授業でふれる県や、くり返す問題を決められます。</p>
+</div></section>
+
+<section class="slide" id="s19" aria-label="19枚目 おわりに"><div class="inner">
+<div class="kicker"><svg class="icon"><use href="#i-map"/></svg>おわりに</div><h2>これで準備はおしまいです</h2>
+<div class="grid2">
+<div class="card"><h3>地図の出典</h3><p>国土地理院「地球地図日本」を加工して作成しています。このアプリは無料で配るものです。商用で使うときは、元データの利用条件を確認してください。</p></div>
+<div class="card"><h3>つくった人</h3><p>ひろき（X ＠nagi_teacher01）＋ Claude</p><p class="note" style="margin-top:6px">動作の保証はできませんが、気づいたことがあれば教えてください。</p></div>
+</div>
+<div class="sticky mint" style="align-self:flex-start">子どもたちが、47都道府県を楽しく覚えられますように。</div>
+<p class="note">この手順書の画面のうち、メールアドレスやURLなどは灰色でかくしています。</p>
+</div></section>
+
+</main><div id="lb" aria-hidden="true"><img alt=""></div><script>(function(){var lb=document.getElementById("lb"),im=lb.querySelector("img");document.addEventListener("click",function(e){var t=e.target;if(t&&t.tagName==="IMG"&&t.closest("figure.shot")){im.src=t.src;lb.className="on";e.stopPropagation();}else if(lb.className==="on"){lb.className="";}},true);document.addEventListener("keydown",function(e){if(e.key==="Escape")lb.className="";},true);})();</script>
+
+<nav class="ctl" aria-label="スライドの操作">
+  <button class="arrow prev" id="prev" aria-label="まえのスライド">‹</button>
+  <div class="dots" id="dots"></div>
+  
+  <button class="arrow next" id="next" aria-label="つぎのスライド">›</button>
+</nav>
+
+<script>
+(function () {
+  var deck = document.getElementById('deck');
+  var slides = Array.prototype.slice.call(deck.children);
+  var dots = document.getElementById('dots');
+  var prev = document.getElementById('prev');
+  var next = document.getElementById('next');
+  var count = { textContent: '' };
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var cur = 0;
+
+  slides.forEach(function (s, i) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('aria-label', (i + 1) + '枚目へ');
+    b.addEventListener('click', function () { go(i); });
+    dots.appendChild(b);
+  });
+
+  function render(i) {
+    cur = i;
+    Array.prototype.forEach.call(dots.children, function (d, k) {
+      if (k === i) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current');
+    });
+    prev.disabled = i === 0;
+    next.disabled = i === slides.length - 1;
+    count.textContent = (i + 1) + ' / ' + slides.length;
+    try { history.replaceState(null, '', '#s' + (i + 1)); } catch (e) {}
+  }
+
+  function go(i, instant) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    try {
+      slides[i].scrollIntoView({ behavior: (reduce || instant) ? 'auto' : 'smooth', inline: 'start', block: 'nearest' });
+    } catch (e) { deck.scrollLeft = i * deck.clientWidth; }
+    render(i);
+  }
+
+  var timer = null;
+  deck.addEventListener('scroll', function () {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      var i = Math.round(deck.scrollLeft / Math.max(1, deck.clientWidth));
+      if (i !== cur) render(i);
+    }, 60);
+  });
+
+  prev.addEventListener('click', function () { go(cur - 1); });
+  next.addEventListener('click', function () { go(cur + 1); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight' || e.key === 'PageDown') { go(cur + 1); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { go(cur - 1); e.preventDefault(); }
+    else if (e.key === 'Home') { go(0); }
+    else if (e.key === 'End') { go(slides.length - 1); }
+  });
+
+  var m = /^#s(\d+)$/.exec(location.hash || '');
+  var start = m ? Math.min(slides.length, Math.max(1, parseInt(m[1], 10))) - 1 : 0;
+  render(start);
+  if (start > 0) { requestAnimationFrame(function () { go(start, true); }); }
+})();
+</script>
+</body>
+</html>
