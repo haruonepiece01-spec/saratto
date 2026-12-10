@@ -1,0 +1,2916 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>さらっと作曲 - おんかいと がっきで じぶんの曲をつくろう</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Tone.js CDN (ブラウザ上で楽器の音を合成するためのライブラリ) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+  <!-- Google Fonts: 小学生にも読みやすい丸みのある日本語フォント -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800&family=Noto+Sans+JP:wght@400;500;700;800&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" />
+
+  <script>
+    // Tailwind のテーマ設定（参考アプリの温かみのある配色を定義）
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans JP"', '"Hiragino Kaku Gothic ProN"', '"BIZ UDPGothic"', 'Inter', 'sans-serif'],
+            maru: ['"Zen Maru Gothic"', '"Noto Sans JP"', 'sans-serif'],
+          },
+          colors: {
+            cream: '#F7F5EE',
+            cardBorder: '#E5E2D8',
+            softGreenBg: '#EEF8F0',
+            softGreenBorder: '#BCE2C4',
+            brandBlue: '#2574D8',
+            brandBlueSoft: '#EBF4FF',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* 全体のベーススタイル（参考アプリ「さらっと都道府県」の雰囲気を再現） */
+    body {
+      background-color: #F7F5EE;
+      color: #2D3138;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    /* テキスト入力欄では選択できるようにする */
+    input, textarea {
+      user-select: text;
+    }
+
+    /* カード共通スタイル */
+    .saratto-card {
+      background-color: #FFFFFF;
+      border: 1px solid #E5E2D8;
+      border-radius: 1rem;
+      box-shadow: 0 2px 6px rgba(60, 55, 40, 0.04);
+    }
+
+    /* 選択ピルボタン（参考画像の「はんいをえらぼう」風） */
+    .pill-btn {
+      background-color: #FFFFFF;
+      border: 1.5px solid #D8D5CB;
+      border-radius: 9999px;
+      color: #374151;
+      transition: all 0.16s ease;
+    }
+    .pill-btn:hover {
+      border-color: #93C5FD;
+      background-color: #F8FBFF;
+    }
+    .pill-btn.active {
+      background-color: #EBF4FF;
+      border-color: #2574D8;
+      color: #1D4ED8;
+      font-weight: 700;
+      box-shadow: 0 0 0 1px rgba(37, 116, 216, 0.15);
+    }
+
+    /* 白い立体感のあるボタン（参考画像の「さいしょから」風） */
+    .soft-action-btn {
+      background-color: #FFFFFF;
+      border: 1px solid #D8D5CB;
+      border-radius: 0.75rem;
+      box-shadow: 0 2px 0 #E5E2D8;
+      transition: all 0.12s ease;
+    }
+    .soft-action-btn:hover {
+      background-color: #FCFCFA;
+      transform: translateY(-1px);
+      box-shadow: 0 3px 0 #DDD9CD;
+    }
+    .soft-action-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 #DDD9CD;
+    }
+
+    /* 再生中のステップハイライトアニメーション */
+    @keyframes notePop {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.14); }
+      100% { transform: scale(1); }
+    }
+    .note-playing {
+      animation: notePop 0.28s ease-out;
+      box-shadow: 0 0 0 3px rgba(37, 116, 216, 0.35);
+    }
+
+    /* マス目セルのスムーズな反応 */
+    .grid-cell {
+      transition: transform 0.1s ease, background-color 0.12s ease, box-shadow 0.12s ease;
+    }
+    .grid-cell:active {
+      transform: scale(0.92);
+    }
+
+    /* 線のアイコン */
+    .ic {
+      display: inline-block;
+      width: 1.15em;
+      height: 1.15em;
+      flex-shrink: 0;
+      vertical-align: -0.2em;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* メダル表示用 */
+    .medal-earned {
+      filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.12));
+    }
+
+    /* スクロールバーをやさしく表示（スマホ時の横スクロール用） */
+    .custom-scroll::-webkit-scrollbar {
+      height: 8px;
+      width: 8px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #F3F1EA;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #D1CDC0;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen flex flex-col font-sans antialiased">
+
+  <!-- ==================== 線のアイコン（まとめて定義） ==================== -->
+  <svg xmlns="http://www.w3.org/2000/svg" style="display:none">
+    <symbol id="i-help" viewBox="0 0 24 24"><path d="M9 9a3 3 0 1 1 4.5 2.6c-1 .6-1.5 1.2-1.5 2.4"/><path d="M12 18h.01"/></symbol>
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l2 6.5L20.5 12 14 14.5 12 21l-2-6.5L3.5 12 10 9.500z"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1-5.4-3-5.4 3 1.1-6.1-4.5-4.3 6.1-.8z"/></symbol>
+    <symbol id="i-keys" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M9 13v6M15 13v6M8 5v8h2V5M14 5v8h2V5"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.5-4.5L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.5 4.5L20 16"/><path d="M20 21v-5h-5"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></symbol>
+    <symbol id="i-magnet" viewBox="0 0 24 24"><path d="M5 3h4v9a3 3 0 0 0 6 0V3h4v9a7 7 0 0 1-14 0z"/><path d="M5 7h4M15 7h4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="1"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></symbol>
+    <symbol id="i-save" viewBox="0 0 24 24"><path d="M5 3h11l5 5v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M7 3v5h8V3M7 21v-7h10v7"/></symbol>
+    <symbol id="i-memo" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h6"/></symbol>
+    <symbol id="i-pencil" viewBox="0 0 24 24"><path d="M4 20l1-4L16.5 4.500a2.1 2.1 0 0 1 3 3L8 19z"/><path d="M14.5 6.500l3 3"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 21h4"/><path d="M8.500 15C7 13.800 6 12 6 10a6 6 0 0 1 12 0c0 2-1 3.800-2.500 5z"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+    <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6C9.500 4 6 4 3 5v14c3-1 6.500-1 9 1 2.500-2 6-2 9-1V5c-3-1-6.500-1-9 1z"/><path d="M12 6v14"/></symbol>
+    <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.500 6.500a4 4 0 0 0-5.300 5.200L3 18l3 3 6.300-6.200a4 4 0 0 0 5.200-5.300l-3 3-3-3z"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.500l5 5L20 6.500"/></symbol>
+    <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.500 8.500a5 5 0 0 1 0 7M19 6a9 9 0 0 1 0 12"/></symbol>
+    <symbol id="i-medal" viewBox="0 0 24 24"><circle cx="12" cy="15" r="6"/><path d="M8.500 10L6 3h4l2 5 2-5h4l-2.500 7"/></symbol>
+    <symbol id="i-xylophone" viewBox="0 0 24 24"><path d="M4 6h3v12H4zM10.500 7.500h3v9h-3zM17 9h3v6h-3z"/><path d="M2 10h20M2 14h20" /></symbol>
+    <symbol id="i-glocken" viewBox="0 0 24 24"><path d="M3 11h3v10H3zM9 13h3v8H9zM15 15h3v6h-3z"/><path d="M17 3l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/></symbol>
+    <symbol id="i-recorder" viewBox="0 0 24 24"><path d="M18 3l3 3L8 19l-4 2-1-1 2-4z"/><path d="M14.500 9.500h.01M12 12h.01M9.500 14.500h.01"/></symbol>
+    <symbol id="i-melodica" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="9" rx="2"/><path d="M7.500 11v5M12 11v5M16.500 11v5"/><path d="M6 11V8a3 3 0 0 1 3-3h9"/></symbol>
+    <symbol id="i-musicbox" viewBox="0 0 24 24"><rect x="3" y="11" width="15" height="9" rx="2"/><path d="M18 15h3v-4"/><path d="M9 8V3l5 1"/><circle cx="7.500" cy="8" r="1.500"/></symbol>
+  </svg>
+
+  <!-- ==================== トップヘッダー ==================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-cardBorder">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <!-- 左側：タイトルとサブタイトル -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-brandBlueSoft border border-blue-200 flex items-center justify-center shrink-0 text-brandBlue">
+          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-lg sm:text-xl font-extrabold text-gray-900 leading-tight font-maru tracking-tight">
+            さらっと作曲
+          </h1>
+          <p class="text-[11px] sm:text-xs text-gray-500 truncate">
+            おんかいと がっきを えらんで じぶんだけの曲を つくろう
+          </p>
+        </div>
+      </div>
+
+      <!-- 右側：ポイント表示バッジ & ヘルプボタン -->
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="headerPointsBadge"
+          type="button"
+          class="px-3 py-1.5 rounded-full bg-brandBlueSoft text-brandBlue text-xs sm:text-sm font-bold border border-blue-200 hover:bg-blue-100 transition cursor-pointer"
+          title="ためた作曲ポイントを見る"
+        >
+          <span id="headerPointsValue">0</span> 点
+        </button>
+        <button
+          id="btnHelpModal"
+          type="button"
+          class="w-9 h-9 rounded-full bg-gray-100 hover:bg-gray-200 border border-gray-300 text-gray-600 font-bold text-sm flex items-center justify-center transition cursor-pointer"
+          aria-label="つかいかた"
+          title="つかいかた・先生向けガイド"
+        >
+          <svg class="ic text-xl" aria-hidden="true"><use href="#i-help"></use></svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== メインコンテンツ ==================== -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-5 py-5 space-y-5">
+
+    <!-- 1. お知らせ＆基本アクションバナー -->
+    <section class="rounded-2xl bg-softGreenBg border border-softGreenBorder p-4 sm:p-5">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <p class="text-sm sm:text-[15px] font-medium text-gray-800">
+            音楽のじゅぎょう用アプリです。つくった曲や記録は、このタブレットの中だけにのこります。
+          </p>
+          <p class="text-xs text-emerald-800/80 mt-0.5">
+            まずは下の「おんかい」と「がっき」をえらんで、音をならしてみよう！
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+          <button id="btnResetSong" type="button" class="soft-action-btn px-4 py-2 text-sm font-bold text-gray-700 cursor-pointer">
+            さいしょから
+          </button>
+          <button id="btnOpenSaved" type="button" class="soft-action-btn px-4 py-2 text-sm font-bold text-brandBlue cursor-pointer flex items-center gap-1.5">
+            <span>ほぞんした曲</span>
+            <span id="savedCountPill" class="px-2 py-0.5 text-xs rounded-full bg-brandBlueSoft text-brandBlue">0</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 音階（つかえる音）＆ 楽器をえらぼうカード -->
+    <section class="saratto-card p-4 sm:p-6 space-y-5">
+      <!-- 2-1. つかえる音階をえらぼう -->
+      <div>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-brandBlue text-white text-xs font-bold">せってい 1</span>
+            <h2 class="text-base sm:text-lg font-extrabold text-gray-800 font-maru">つかえる音階（おんかい）をえらぼう</h2>
+          </div>
+          <span id="scaleDescText" class="text-xs sm:text-sm text-gray-500 bg-cream px-3 py-1 rounded-full border border-cardBorder">
+            どの音をならべても きれいにひびく 5つの音
+          </span>
+        </div>
+
+        <!-- 音階プリセットピル一覧 -->
+        <div id="scalePresetList" class="flex flex-wrap gap-2">
+          <!-- JSで生成 -->
+        </div>
+
+        <!-- 個別の音ON/OFFバー（先生・児童による音階制限カスタマイズ） -->
+        <div class="mt-3.5 pt-3.5 border-t border-dashed border-cardBorder">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <p class="text-xs font-bold text-gray-600">
+              つかえる音のスイッチ（タップで 1音ずつ せいげん できます）：
+            </p>
+            <label class="inline-flex items-center gap-1.5 text-xs text-gray-600 cursor-pointer select-none">
+              <input id="toggleHideLocked" type="checkbox" class="rounded border-gray-300 text-brandBlue focus:ring-brandBlue w-4 h-4 cursor-pointer" />
+              <span>つかえない音をかくす</span>
+            </label>
+          </div>
+          <div id="noteLockButtons" class="flex flex-wrap gap-1.5 sm:gap-2">
+            <!-- JSで生成 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 2-2. がっきをえらぼう -->
+      <div class="pt-4 border-t border-cardBorder">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-xs font-bold">せってい 2</span>
+            <h2 class="text-base sm:text-lg font-extrabold text-gray-800 font-maru">がっきをえらぼう</h2>
+          </div>
+          <button id="btnTestInstrument" type="button" class="text-xs font-bold text-brandBlue hover:underline cursor-pointer flex items-center gap-1">
+            <svg class="ic" aria-hidden="true"><use href="#i-note"></use></svg><span>この楽器の音階をきいてみる</span>
+          </button>
+        </div>
+
+        <div id="instrumentList" class="flex flex-wrap gap-2">
+          <!-- JSで生成 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 作曲モード切替＆メイン作曲エリア -->
+    <section class="saratto-card p-4 sm:p-6 space-y-5">
+      <!-- モード選択タブ -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-cardBorder">
+        <div class="flex items-center gap-2">
+          <span id="modeStepBadge" class="px-3 py-1 rounded-full bg-brandBlue text-white text-xs font-bold">ステップ 1</span>
+          <h2 id="modeStepTitle" class="text-base sm:text-lg font-extrabold text-gray-800 font-maru">
+            れいから えらんで 曲をつくろう
+          </h2>
+        </div>
+
+        <div class="inline-flex bg-cream p-1 rounded-xl border border-cardBorder self-start sm:self-auto">
+          <button
+            id="tabGuidedMode"
+            type="button"
+            class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 bg-white text-brandBlue shadow-sm border border-blue-200"
+          >
+            <svg class="ic" aria-hidden="true"><use href="#i-sparkle"></use></svg><span>えらんでつくる</span>
+            <span class="hidden sm:inline text-[10px] px-1.5 py-0.5 rounded bg-brandBlueSoft text-brandBlue">おすすめ</span>
+          </button>
+          <button
+            id="tabFreeMode"
+            type="button"
+            class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 text-gray-600 hover:text-gray-900"
+          >
+            <svg class="ic" aria-hidden="true"><use href="#i-keys"></use></svg><span>じゆうにつくる</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- ========== モードA：えらんでつくる（例示・ステップ作曲モード） ========== -->
+      <div id="guidedModePanel" class="space-y-5">
+        <div class="bg-cream/80 rounded-2xl p-3 sm:p-4 border border-cardBorder">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <p class="text-xs sm:text-sm font-bold text-gray-700">
+              1しょうせつ ずつ メロディをえらんで、4しょうせつの曲を かんせい させよう！
+            </p>
+            <button id="btnShuffleExamples" type="button" class="soft-action-btn px-3 py-1.5 text-xs font-bold text-gray-700 cursor-pointer flex items-center gap-1">
+              <svg class="ic" aria-hidden="true"><use href="#i-refresh"></use></svg><span>べつの れいを みる</span>
+            </button>
+          </div>
+
+          <div id="measureSelectorRow" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <!-- JSで生成 -->
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-2.5">
+            <h3 id="currentMeasurePrompt" class="text-sm sm:text-base font-bold text-gray-800">
+              1しょうせつ目（はじまり）の メロディを えらぼう
+            </h3>
+            <span class="text-xs text-gray-500">「きいてみる」で ためしぎき できるよ</span>
+          </div>
+
+          <div id="exampleCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- JSで4枚のメロディ候補カードを生成 -->
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-brandBlueSoft/50 border border-blue-200/80 p-3.5 sm:p-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <span class="text-xs sm:text-sm font-bold text-blue-900"><svg class="ic" aria-hidden="true"><use href="#i-note"></use></svg> いま できている じぶんの曲（4しょうせつ）</span>
+            <button id="btnGoEditFree" type="button" class="text-xs font-bold text-brandBlue hover:underline cursor-pointer">
+              マス目で すこし なおしてみる <svg class="ic" aria-hidden="true"><use href="#i-arrow"></use></svg>
+            </button>
+          </div>
+          <div id="guidedSongOverview" class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <!-- JSで4小節の音の流れを表示 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== モードB：じゆうにつくる（マス目シーケンサー） ========== -->
+      <div id="freeModePanel" class="hidden space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-cream/80 px-3.5 py-2.5 rounded-xl border border-cardBorder">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-bold text-gray-600">おたすけ：</span>
+            <button id="btnAutoCompose" type="button" class="soft-action-btn px-3 py-1.5 text-xs font-bold text-brandBlue cursor-pointer">
+              <svg class="ic" aria-hidden="true"><use href="#i-sparkle"></use></svg> おまかせ作曲
+            </button>
+            <button id="btnSnapToScale" type="button" class="soft-action-btn px-3 py-1.5 text-xs font-bold text-gray-700 cursor-pointer" title="制限された音階の外にある音を、使える音にそろえます">
+              <svg class="ic" aria-hidden="true"><use href="#i-magnet"></use></svg> 音階にそろえる
+            </button>
+            <button id="btnClearGrid" type="button" class="soft-action-btn px-3 py-1.5 text-xs font-bold text-rose-600 cursor-pointer">
+              <svg class="ic" aria-hidden="true"><use href="#i-trash"></use></svg> ぜんぶ消す
+            </button>
+          </div>
+
+          <label class="inline-flex items-center gap-1.5 text-xs font-bold text-gray-700 cursor-pointer select-none">
+            <input id="toggleChordMode" type="checkbox" class="rounded border-gray-300 text-brandBlue focus:ring-brandBlue w-4 h-4 cursor-pointer" />
+            <span>わおん（かさねて鳴らす）OK</span>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-between text-xs text-gray-500 px-1">
+          <span>マスをタップして音符をおこう（左のドレミを押すと音がきけるよ）</span>
+          <span id="liveNoteIndicator" class="font-bold text-brandBlue bg-brandBlueSoft px-2.5 py-0.5 rounded-full opacity-0 transition-opacity">
+            <svg class="ic" aria-hidden="true"><use href="#i-note"></use></svg> --
+          </span>
+        </div>
+
+        <div class="overflow-x-auto custom-scroll pb-2 rounded-xl border border-cardBorder bg-white">
+          <div id="sequencerContainer" class="min-w-[660px]">
+            <!-- JSで小節ヘッダー＋音階行＋16マスを生成 -->
+          </div>
+        </div>
+      </div>
+
+      <!-- ========== 共通の再生・伴奏・保存コントロールバー ========== -->
+      <div class="pt-4 border-t border-cardBorder space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button
+              id="btnPlayStop"
+              type="button"
+              class="px-6 py-3 rounded-full bg-brandBlue hover:bg-blue-700 active:scale-95 text-white font-extrabold text-sm sm:text-base shadow-md shadow-blue-200 transition cursor-pointer flex items-center gap-2 min-w-[160px] justify-center"
+            >
+              <span id="playBtnIcon"><svg class="ic" aria-hidden="true"><use href="#i-play"></use></svg></span>
+              <span id="playBtnLabel">えんそうする</span>
+            </button>
+
+            <button
+              id="btnLoopToggle"
+              type="button"
+              class="pill-btn active px-3.5 py-2.5 text-xs sm:text-sm cursor-pointer flex items-center gap-1.5"
+              title="くりかえし再生のオン・オフ"
+            >
+              <svg class="ic" aria-hidden="true"><use href="#i-loop"></use></svg>
+              <span>くりかえし</span>
+            </button>
+
+            <button
+              id="btnSaveSong"
+              type="button"
+              class="soft-action-btn px-4 py-2.5 text-xs sm:text-sm font-bold text-emerald-700 border-emerald-200 bg-emerald-50/70 hover:bg-emerald-50 cursor-pointer flex items-center gap-1.5"
+            >
+              <svg class="ic" aria-hidden="true"><use href="#i-save"></use></svg>
+              <span>きょくを保存</span>
+            </button>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-3 sm:gap-4 bg-cream/90 px-3.5 py-2.5 rounded-2xl border border-cardBorder">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-gray-600 whitespace-nowrap">はやさ</span>
+              <input
+                id="tempoSlider"
+                type="range"
+                min="65"
+                max="155"
+                value="108"
+                class="w-24 sm:w-28 accent-brandBlue cursor-pointer"
+              />
+              <span id="tempoValue" class="text-xs font-extrabold text-brandBlue w-10 text-right tabular-nums">108</span>
+            </div>
+
+            <div class="hidden sm:block w-px h-5 bg-cardBorder"></div>
+
+            <div class="flex items-center gap-1.5">
+              <span class="text-xs font-bold text-gray-600 whitespace-nowrap">リズム</span>
+              <select
+                id="rhythmSelect"
+                class="text-xs font-bold bg-white border border-cardBorder rounded-full px-2.5 py-1 text-gray-700 focus:outline-none focus:border-brandBlue cursor-pointer"
+              >
+                <option value="none">なし</option>
+                <option value="clap">てびょうし</option>
+                <option value="wood">カスタネット</option>
+                <option value="march">マーチ</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- この曲のしょうかい（ふりかえり）ミニ表示バー -->
+        <div id="currentIntroBanner" class="hidden rounded-2xl bg-amber-50/80 border border-amber-200 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="min-w-0 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-extrabold text-amber-800"><svg class="ic" aria-hidden="true"><use href="#i-memo"></use></svg> この曲のしょうかい</span>
+              <span id="currentIntroTitleBadge" class="text-xs font-extrabold text-gray-900 bg-white px-2.5 py-0.5 rounded-full border border-amber-200"></span>
+              <span id="currentIntroTypeBadge" class="text-[11px] font-bold px-2 py-0.5 rounded-full"></span>
+            </div>
+            <p id="currentIntroTextDisplay" class="text-xs sm:text-sm text-gray-700 whitespace-pre-wrap leading-relaxed"></p>
+          </div>
+          <button id="btnEditCurrentIntro" type="button" class="soft-action-btn px-3 py-1.5 text-xs font-bold text-amber-800 shrink-0 cursor-pointer self-start sm:self-center">
+            <svg class="ic" aria-hidden="true"><use href="#i-pencil"></use></svg> なおす
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. ためた作曲ポイント＆メダルカード -->
+    <section id="pointsSection" class="saratto-card p-5 sm:p-6">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4">
+        <div>
+          <p class="text-xs font-bold text-gray-500">ためた 作曲ポイント</p>
+          <div class="flex items-baseline gap-1.5 mt-0.5">
+            <span id="totalPointsBig" class="text-3xl sm:text-4xl font-extrabold text-gray-900 tabular-nums">0</span>
+            <span class="text-sm font-bold text-gray-600">ポイント</span>
+          </div>
+        </div>
+        <p id="nextMedalText" class="text-xs sm:text-sm font-bold text-gray-700">
+          銅メダルまで、あと <span class="text-rose-600 text-base">15</span> ポイント
+        </p>
+      </div>
+
+      <div id="medalsRow" class="grid grid-cols-5 gap-2 sm:gap-4 my-4">
+        <!-- JSでメダルSVGを生成 -->
+      </div>
+
+      <p id="dailyLimitText" class="text-xs sm:text-sm font-bold text-emerald-700 mb-2">
+        今日ポイントがもらえるのは あと 3曲
+      </p>
+
+      <div class="w-full h-3 bg-gray-200/80 rounded-full overflow-hidden">
+        <div id="pointsProgressBar" class="h-full bg-gradient-to-r from-blue-400 to-brandBlue rounded-full transition-all duration-500" style="width: 0%;"></div>
+      </div>
+
+      <p class="text-[11px] sm:text-xs text-gray-500 mt-3 leading-relaxed">
+        れいからえらんで完成・保存：+5点 ／ じぶんだけで作曲して完成・保存：+15点 ／ 曲のしょうかい（イメージ・くふう）を書く：+10点 ／ ポイントがつくのは 1日3曲まで
+      </p>
+    </section>
+
+  </main>
+
+  <!-- ==================== フッター ==================== -->
+  <footer class="max-w-5xl w-full mx-auto px-4 py-6 text-center text-xs text-gray-400">
+    さらっと作曲（かんたん版） ― 小学校 音楽科「音楽づくり」支援アプリ<br>
+    <a href="../" class="inline-block mt-2 px-3 py-2 font-bold text-brandBlue underline">さらっとアプリ箱へ</a>
+  </footer>
+
+  <!-- ==================== トースト通知（alertの代わり） ==================== -->
+  <div
+    id="toastMessage"
+    class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full bg-gray-900/90 text-white text-xs sm:text-sm font-bold shadow-lg opacity-0 pointer-events-none transition-all duration-300 translate-y-2 max-w-[92vw] text-center"
+  >
+    メッセージ
+  </div>
+
+  <!-- ==================== モーダル1：曲を保存＆しょうかい文を書く ==================== -->
+  <div id="saveModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-[2px] p-3 sm:p-4">
+    <div class="saratto-card w-full max-w-xl p-5 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between gap-2">
+        <div>
+          <h3 class="text-lg font-extrabold text-gray-900 font-maru"><svg class="ic" aria-hidden="true"><use href="#i-save"></use></svg> 曲をかんせい・ほぞんしよう</h3>
+          <p class="text-xs text-gray-500 mt-0.5">タイトルと「曲のしょうかい」をかくと、もっとポイントがもらえるよ！</p>
+        </div>
+        <button type="button" data-close-modal="saveModal" class="w-8 h-8 rounded-full hover:bg-gray-100 text-gray-500 font-bold cursor-pointer shrink-0" aria-label="とじる"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </div>
+
+      <!-- 今回の作曲スタイル＆獲得予定ポイントプレビュー -->
+      <div id="savePointsPreviewBox" class="rounded-2xl bg-brandBlueSoft/70 border border-blue-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="space-y-1">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span id="saveModeBadge" class="text-xs font-extrabold px-2.5 py-0.5 rounded-full bg-brandBlue text-white"><svg class="ic" aria-hidden="true"><use href="#i-star"></use></svg> じぶんで作曲</span>
+            <span id="saveIntroBonusBadge" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-gray-500 border border-cardBorder"><svg class="ic" aria-hidden="true"><use href="#i-memo"></use></svg> しょうかい文：まだ (+10点)</span>
+          </div>
+          <p id="saveModeExplain" class="text-[11px] text-blue-900/80">
+            れいを使わずに じぶんの力だけで 作曲したね！
+          </p>
+        </div>
+        <div class="text-left sm:text-right shrink-0">
+          <span class="text-[11px] font-bold text-gray-600 block">もらえるポイント</span>
+          <span id="saveExpectedPoints" class="text-xl font-extrabold text-brandBlue tabular-nums">+15 点</span>
+        </div>
+      </div>
+
+      <!-- 1. 曲のタイトル入力 -->
+      <div class="space-y-2">
+        <label for="songTitleInput" class="block text-xs font-extrabold text-gray-700">① 曲のなまえ（タイトル）</label>
+        <input
+          id="songTitleInput"
+          type="text"
+          maxlength="24"
+          placeholder="例：たのしい あさ"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-cardBorder bg-cream/40 focus:bg-white focus:outline-none focus:border-brandBlue text-sm font-bold"
+        />
+        <div class="flex flex-wrap gap-1.5 pt-0.5">
+          <span class="text-[11px] text-gray-400 self-center">ヒント：</span>
+          <button type="button" class="title-suggestion px-2.5 py-1 text-xs rounded-full bg-cream border border-cardBorder hover:border-brandBlue text-gray-700 cursor-pointer">たのしいあさ</button>
+          <button type="button" class="title-suggestion px-2.5 py-1 text-xs rounded-full bg-cream border border-cardBorder hover:border-brandBlue text-gray-700 cursor-pointer">おまつり</button>
+          <button type="button" class="title-suggestion px-2.5 py-1 text-xs rounded-full bg-cream border border-cardBorder hover:border-brandBlue text-gray-700 cursor-pointer">ほしぞらのうた</button>
+          <button type="button" class="title-suggestion px-2.5 py-1 text-xs rounded-full bg-cream border border-cardBorder hover:border-brandBlue text-gray-700 cursor-pointer">うみのかぜ</button>
+        </div>
+      </div>
+
+      <!-- 2. 曲のしょうかい・ふりかえり（工夫・イメージ・タイトルの理由） -->
+      <div class="space-y-2.5 pt-1 border-t border-dashed border-cardBorder">
+        <div class="flex flex-wrap items-center justify-between gap-1">
+          <label for="songIntroInput" class="block text-xs font-extrabold text-gray-700">
+            ② 曲のしょうかい・ふりかえり <span class="text-emerald-600">（5文字以上で +10点！）</span>
+          </label>
+          <button id="btnClearIntro" type="button" class="text-[11px] font-bold text-gray-400 hover:text-rose-500 cursor-pointer">
+            ぶんを消す
+          </button>
+        </div>
+
+        <textarea
+          id="songIntroInput"
+          rows="4"
+          maxlength="240"
+          placeholder="どんなイメージでつくったか、くふうしたところ、タイトルにした理由などを書いてみよう！（下のボタンをポチッとしても入れられるよ）"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-cardBorder bg-cream/40 focus:bg-white focus:outline-none focus:border-brandBlue text-sm leading-relaxed resize-y"
+        ></textarea>
+
+        <!-- ポチッと文章反映おたすけパネル（途中挿入＆〇〇自動置換対応） -->
+        <div class="rounded-2xl bg-cream/90 border border-cardBorder p-3 space-y-2.5">
+          <p class="text-[11px] font-bold text-gray-600">
+            <svg class="ic" aria-hidden="true"><use href="#i-bulb"></use></svg> ボタンをおすと、いまカーソルがある場所（文章のとちゅうでも！）に入るよ。「〇〇」があると そこに自動で入ります。
+          </p>
+
+          <div class="space-y-1">
+            <p class="text-[11px] font-extrabold text-brandBlue">かきだし（文のはじめ）</p>
+            <div id="introStarterChips" class="flex flex-wrap gap-1.5">
+              <!-- JSで生成 -->
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <p class="text-[11px] font-extrabold text-emerald-700">イメージのことば</p>
+            <div id="introImageChips" class="flex flex-wrap gap-1.5">
+              <!-- JSで生成 -->
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <p class="text-[11px] font-extrabold text-amber-700">くふうしたこと</p>
+            <div id="introMusicChips" class="flex flex-wrap gap-1.5">
+              <!-- JSで生成 -->
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2 border-t border-cardBorder">
+        <button type="button" data-close-modal="saveModal" class="soft-action-btn px-4 py-2 text-sm font-bold text-gray-600 cursor-pointer">やめる</button>
+        <button id="btnConfirmSave" type="button" class="px-5 py-2.5 rounded-xl bg-brandBlue hover:bg-blue-700 text-white text-sm font-extrabold shadow-sm cursor-pointer">この内容で ほぞんする</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル2：保存した曲リスト ==================== -->
+  <div id="savedListModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-[2px] p-4">
+    <div class="saratto-card w-full max-w-lg p-5 sm:p-6 space-y-4 max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-gray-900 font-maru"><svg class="ic" aria-hidden="true"><use href="#i-folder"></use></svg> ほぞんした曲</h3>
+        <button type="button" data-close-modal="savedListModal" class="w-8 h-8 rounded-full hover:bg-gray-100 text-gray-500 font-bold cursor-pointer" aria-label="とじる"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </div>
+
+      <div id="savedSongsContainer" class="flex-1 overflow-y-auto custom-scroll space-y-2.5 pr-1">
+        <!-- JSで保存済み曲一覧を生成 -->
+      </div>
+
+      <div class="flex justify-end pt-2 border-t border-cardBorder">
+        <button type="button" data-close-modal="savedListModal" class="soft-action-btn px-4 py-2 text-sm font-bold text-gray-700 cursor-pointer">とじる</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル3：つかいかた・先生向けガイド ==================== -->
+  <div id="helpModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-[2px] p-4">
+    <div class="saratto-card w-full max-w-lg p-5 sm:p-6 space-y-4 max-h-[85vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-gray-900 font-maru"><svg class="ic" aria-hidden="true"><use href="#i-book"></use></svg> つかいかた ＆ 先生向けガイド</h3>
+        <button type="button" data-close-modal="helpModal" class="w-8 h-8 rounded-full hover:bg-gray-100 text-gray-500 font-bold cursor-pointer" aria-label="とじる"><svg class="ic" aria-hidden="true"><use href="#i-close"></use></svg></button>
+      </div>
+
+      <div class="space-y-3 text-sm text-gray-700 leading-relaxed">
+        <div class="p-3.5 rounded-xl bg-cream border border-cardBorder">
+          <p class="font-bold text-gray-900 mb-1">1. つかえる音階を制限できます</p>
+          <p class="text-xs sm:text-sm">
+            「わらべうた（ミ・ソ・ラ）」「明るい5音（ドレミソラ）」「おきなわ（琉球音階）」「日本の和風（都節音階）」など、小学校の学習指導要領に合わせた音階を選べます。1音ずつON/OFFして、授業のねらいに合わせて音数を制限することも可能です。
+          </p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-brandBlueSoft/60 border border-blue-200">
+          <p class="font-bold text-blue-900 mb-1">2. 「えらんでつくる」で全員が作曲を楽しめる！</p>
+          <p class="text-xs sm:text-sm">
+            白紙から音符を置くのがむずかしい児童も、1小節ごとに提示される4つのメロディ例を聴き比べて選ぶだけで、音楽的なまとまりのある1曲を完成させられます。そのあと「じゆうにつくる」で音をアレンジすることもできます。
+          </p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-softGreenBg border border-softGreenBorder">
+          <p class="font-bold text-emerald-900 mb-1">3. ポイントと ふりかえり（曲のしょうかい）</p>
+          <p class="text-xs sm:text-sm">
+            曲を完成して保存するとポイントがたまります（れいからえらんで作曲：5点／じぶんだけで作曲：15点）。さらに「イメージ」や「くふうしたこと」を文章で書くと +10点！書き出しボタンや単語ボタンを使って、文章の途中にもことばを足しながら楽しく振り返りができます。ポイントがつくのは1日3曲までです。4曲目からも保存はでき、別の日にひらいて保存し直すとポイントがつきます。
+          </p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-gray-50 border border-cardBorder">
+          <p class="font-bold text-gray-800 mb-1">4. 音のトラブルについて</p>
+          <p class="text-xs sm:text-sm">
+            タブレットの消音（マナーモード）がオンになっていると音が出ない場合があります。音が出ないときは本体の音量とマナーモードをご確認ください。
+          </p>
+        </div>
+      </div>
+
+      <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-sm text-gray-700 leading-relaxed">
+        <p class="font-bold text-amber-900 mb-1">5. この「かんたん版」でできないこと</p>
+        <ul class="list-disc pl-5 text-xs sm:text-sm space-y-0.5">
+          <li>子どもの曲やポイントを、先生の端末でまとめて見ることはできません。</li>
+          <li>曲とポイントは、このタブレットの中だけに残ります。iPadの更新やデータの消去などで、消えることがあります。</li>
+          <li>先生がまとめて見るには「どっぷり版」が必要です。ただいま準備中です。少々お待ちください。</li>
+          <li>かんたん版でためた曲は、どっぷり版ができても自動では移りません。</li>
+        </ul>
+      </div>
+
+      <div class="flex justify-end pt-2">
+        <button type="button" data-close-modal="helpModal" class="px-5 py-2 rounded-xl bg-brandBlue text-white text-sm font-bold cursor-pointer">わかった！</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== モーダル4：確認ダイアログ（confirmの代わり） ==================== -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-[2px] p-4">
+    <div class="saratto-card w-full max-w-sm p-5 space-y-4">
+      <h3 id="confirmModalTitle" class="text-base font-extrabold text-gray-900 font-maru">かくにん</h3>
+      <p id="confirmModalMessage" class="text-sm text-gray-600 leading-relaxed">よろしいですか？</p>
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="btnConfirmCancel" type="button" class="soft-action-btn px-4 py-2 text-sm font-bold text-gray-600 cursor-pointer">やめる</button>
+        <button id="btnConfirmOk" type="button" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-sm font-bold cursor-pointer">はい</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== アプリケーションロジック（JavaScript） ==================== -->
+  <script>
+    /**
+     * =========================================================================
+     * さらっと作曲 - 小学校音楽科向け 作曲・演奏ウェブアプリ
+     * =========================================================================
+     * 主な構成：
+     * 1. 音楽データ・定数定義（8音階・音階制限プリセット・楽器・メダル・ふりかえり単語）
+     * 2. アプリケーション状態管理
+     * 3. Tone.js 楽器シンセサイザー＆リズム伴奏エンジン
+     * 4. 再生・停止・試し聴きシーケンサー制御
+     * 5. 例示モード用 音階連動メロディ生成エンジン
+     * 6. UI描画関数群（音階・楽器・例示モード・マス目・メダル・保存リスト）
+     * 7. ユーザー操作ロジック（音階変更・作曲・文章途中挿入）
+     * 8. ポイント加算＆ローカルストレージ保存・読み込み
+     * 9. モーダル＆トースト UI ヘルパー
+     * 10. イベントリスナー初期化＆起動処理
+     */
+
+    // =========================================================================
+    // 1. 音楽データ・定数定義
+    // =========================================================================
+
+    /** 線のアイコンを返す */
+    function icon(name, extraClass = '') {
+      return `<svg class="ic ${extraClass}" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+    }
+
+    const TOTAL_STEPS = 16; // 4小節 × 4拍
+    const DAILY_SONG_LIMIT = 3; // ポイントがつくのは 1日3曲まで
+    const STORAGE_KEY_DAILY = 'saratto_sakkyoku_daily_v1';
+    const STORAGE_KEY_POINTS = 'saratto_sakkyoku_points_v2';
+    const STORAGE_KEY_SONGS = 'saratto_sakkyoku_songs_v2';
+
+    // 扱う音階：ド(C4) 〜 たかいド(C5) の8音（小学校の鍵盤・鉄琴になじみのある色分け）
+    const NOTES = [
+      { index: 0, pitch: 'C4', label: 'ド',       short: 'ド',  color: '#EF4444', softBg: '#FEE2E2', border: '#FCA5A5', text: '#B91C1C' },
+      { index: 1, pitch: 'D4', label: 'レ',       short: 'レ',  color: '#F97316', softBg: '#FFEDD5', border: '#FDBA74', text: '#C2410C' },
+      { index: 2, pitch: 'E4', label: 'ミ',       short: 'ミ',  color: '#EAB308', softBg: '#FEF9C3', border: '#FDE047', text: '#A16207' },
+      { index: 3, pitch: 'F4', label: 'ファ',     short: 'ファ', color: '#22C55E', softBg: '#DCFCE7', border: '#86EFAC', text: '#15803D' },
+      { index: 4, pitch: 'G4', label: 'ソ',       short: 'ソ',  color: '#0EA5E9', softBg: '#E0F2FE', border: '#7DD3FC', text: '#0369A1' },
+      { index: 5, pitch: 'A4', label: 'ラ',       short: 'ラ',  color: '#3B82F6', softBg: '#DBEAFE', border: '#93C5FD', text: '#1D4ED8' },
+      { index: 6, pitch: 'B4', label: 'シ',       short: 'シ',  color: '#8B5CF6', softBg: '#EDE9FE', border: '#C4B5FD', text: '#6D28D9' },
+      { index: 7, pitch: 'C5', label: 'たかいド', short: 'ド↑', color: '#EC4899', softBg: '#FCE7F3', border: '#F9A8D4', text: '#BE185D' }
+    ];
+
+    // 使える音階プリセット（小学校の音楽づくりでよく扱う音階）
+    const SCALE_PRESETS = [
+      {
+        id: 'pentatonic',
+        name: 'ドレミソラ（明るい5音）',
+        dots: ['#EF4444', '#EAB308', '#0EA5E9'],
+        allowed: [0, 1, 2, 4, 5, 7],
+        tonic: 0,
+        desc: 'どの音をならべても きれいにひびく 人気の音階（ヨナ抜き長音階）'
+      },
+      {
+        id: 'warabeuta',
+        name: 'わらべうた（3音）',
+        dots: ['#EAB308', '#0EA5E9', '#3B82F6'],
+        allowed: [2, 4, 5],
+        tonic: 2,
+        desc: 'ミ・ソ・ラの 3つだけ！ 1・2年生でも かんたんに作れるよ'
+      },
+      {
+        id: 'ryukyu',
+        name: 'おきなわ（琉球音階）',
+        dots: ['#0EA5E9', '#22C55E', '#8B5CF6'],
+        allowed: [0, 2, 3, 4, 6, 7],
+        tonic: 0,
+        desc: 'ド・ミ・ファ・ソ・シ・ド！ 沖縄のたのしいメロディになるよ'
+      },
+      {
+        id: 'miyako',
+        name: 'にほんの和風（都節）',
+        dots: ['#EC4899', '#8B5CF6'],
+        allowed: [2, 3, 5, 6, 7],
+        tonic: 2,
+        desc: 'ミ・ファ・ラ・シ・ド！ 「さくらさくら」のような 日本の音階'
+      },
+      {
+        id: 'four',
+        name: 'はじめての4音',
+        dots: ['#EF4444', '#F97316'],
+        allowed: [0, 1, 2, 4],
+        tonic: 0,
+        desc: 'ド・レ・ミ・ソの 4つで すっきりしたメロディをつくろう'
+      },
+      {
+        id: 'all',
+        name: 'ぜんぶの音（ド〜ド）',
+        dots: ['#EF4444', '#22C55E', '#8B5CF6'],
+        allowed: [0, 1, 2, 3, 4, 5, 6, 7],
+        tonic: 0,
+        desc: 'ドレミファソラシドの 8つぜんぶ つかえるよ'
+      }
+    ];
+
+    // 選択できる楽器一覧
+    const INSTRUMENTS = [
+      { id: 'piano',     name: 'ピアノ',             icon: 'keys' },
+      { id: 'xylophone', name: 'もっきん',           icon: 'xylophone' },
+      { id: 'glocken',   name: 'てっきん',           icon: 'glocken' },
+      { id: 'recorder',  name: 'リコーダー',         icon: 'recorder' },
+      { id: 'melodica',  name: 'けんばんハーモニカ', icon: 'melodica' },
+      { id: 'musicbox',  name: 'オルゴール',         icon: 'musicbox' }
+    ];
+
+    // メダル設定（1曲保存 5〜25点 に合わせた5段階）
+    const MEDALS = [
+      { id: 'bronze',   short: '銅', label: '銅',       points: 15,  fill: '#D98A4E', stroke: '#B46930', ribbon: '#C97B3F' },
+      { id: 'silver',   short: '銀', label: '銀',       points: 45,  fill: '#CBD5E1', stroke: '#94A3B8', ribbon: '#94A3B8' },
+      { id: 'gold',     short: '金', label: '金',       points: 90,  fill: '#FACC15', stroke: '#CA8A04', ribbon: '#EAB308' },
+      { id: 'platinum', short: 'P',  label: 'プラチナ', points: 150, fill: '#38BDF8', stroke: '#0284C7', ribbon: '#0EA5E9' },
+      { id: 'master',   short: '神', label: '音楽の神', points: 250, fill: '#A855F7', stroke: '#7E22CE', ribbon: '#9333EA' }
+    ];
+
+    // 4小節ごとの役割案内（例示モード用）
+    const MEASURE_META = [
+      { title: '1しょうせつ目', role: 'はじまり',   prompt: '1しょうせつ目（はじまり）の メロディを えらぼう' },
+      { title: '2しょうせつ目', role: 'ひろがり',   prompt: '2しょうせつ目（ひろがり）の メロディを えらぼう' },
+      { title: '3しょうせつ目', role: 'もりあがり', prompt: '3しょうせつ目（もりあがり）の メロディを えらぼう' },
+      { title: '4しょうせつ目', role: 'おわり',     prompt: '4しょうせつ目（おわり・まとめ）の メロディを えらぼう' }
+    ];
+
+    // ふりかえり・曲のしょうかい おたすけボタン定義
+    const INTRO_CHIPS = {
+      starters: [
+        'この曲は、〇〇なイメージでつくりました。',
+        'きいてみて、〇〇みたいだと思ったので、このタイトルにしました。',
+        'くふうしたところは、〇〇ところです。',
+        '〇〇の音色にあうように考えました。',
+        'さいごは、〇〇にしてまとめました。'
+      ],
+      images: [
+        'あかるくてたのしい',
+        '元気いっぱい',
+        'やさしい',
+        'しずかでふしぎ',
+        'おまつりのような',
+        'うみやそら',
+        'ほしぞら',
+        'ワクワクする',
+        'にほんらしい'
+      ],
+      music: [
+        'おなじリズムをくりかえした',
+        '音がだんだん高くなるようにした',
+        'さいごをドでおわらせた',
+        'やすみ（うん）をいれた',
+        '高い音と低い音をつかった',
+        'はやさをくふうした',
+        'リズムばんそうをあわせた'
+      ]
+    };
+
+    // =========================================================================
+    // 2. アプリケーション状態管理
+    // =========================================================================
+
+    const state = {
+      activeScaleId: 'pentatonic',
+      allowedNotes: new Set([0, 1, 2, 4, 5, 7]),
+      hideLockedRows: false,
+      instrument: 'piano',
+      mode: 'guided', // 'guided' | 'free'
+      chordMode: false,
+
+      // 16ステップの曲データ（各要素は鳴らす noteIndex の配列）
+      steps: Array.from({ length: TOTAL_STEPS }, () => []),
+
+      // 例示モード用状態
+      activeMeasure: 0,
+      exampleSeed: 0,
+      selectedExampleIds: [null, null, null, null],
+
+      // 再生状態
+      isPlaying: false,
+      currentPlayStep: -1,
+      loop: true,
+      tempo: 108,
+      rhythm: 'none',
+
+      // ドラッグ塗り用
+      isPointerDown: false,
+      pointerAction: 'add',
+
+      // ポイント・保存・作曲履歴状態
+      points: 0,
+      savedSongs: [],
+      daily: { date: '', ids: [] }, // 今日ポイントがついた曲
+      usedGuidedHelper: false, // 例示やおまかせを使ったら true（+5点）、純粋な自作なら false（+15点）
+      currentSongId: null,
+      currentSongTitle: '',
+      currentSongIntro: '',
+
+      // テキストエリアの直前カーソル位置（ボタン押下時の途中挿入用）
+      lastIntroCursorStart: null,
+      lastIntroCursorEnd: null
+    };
+
+    // =========================================================================
+    // 3. Tone.js 楽器シンセサイザー＆リズム伴奏エンジン
+    // =========================================================================
+
+    let audioInitialized = false;
+    let masterGain = null;
+    let mainSynth = null;
+    let clapSynth = null;
+    let woodSynth = null;
+    let kickSynth = null;
+    let snareSynth = null;
+
+    async function ensureAudioReady() {
+      try {
+        if (typeof Tone === 'undefined') {
+          showToast('おとの じゅんびが できませんでした（ネットワークをかくにんしてね）');
+          return false;
+        }
+        if (Tone.context.state !== 'running') {
+          await Tone.start();
+        }
+        if (!audioInitialized) {
+          masterGain = new Tone.Gain(0.85).toDestination();
+          buildInstrumentSynth(state.instrument);
+          buildRhythmSynths();
+          audioInitialized = true;
+        }
+        return true;
+      } catch (err) {
+        console.error('Audio initialization error:', err);
+        return false;
+      }
+    }
+
+    /**
+     * 選択された楽器に合わせてブラウザ内シンセを構築する
+     */
+    function buildInstrumentSynth(instrumentId) {
+      if (!masterGain) return;
+      if (mainSynth) {
+        try {
+          mainSynth.releaseAll();
+          mainSynth.dispose();
+        } catch (e) {
+          // 既に破棄済みの場合は無視
+        }
+        mainSynth = null;
+      }
+
+      try {
+        switch (instrumentId) {
+          case 'xylophone': // もっきん：木質の軽やかな短い音
+            mainSynth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'sine' },
+              envelope: { attack: 0.005, decay: 0.16, sustain: 0.02, release: 0.14 }
+            }).connect(masterGain);
+            mainSynth.volume.value = -2;
+            break;
+
+          case 'glocken': // てっきん：澄んだキラキラした金属音
+            mainSynth = new Tone.PolySynth(Tone.FMSynth, {
+              harmonicity: 3.5,
+              modulationIndex: 4,
+              oscillator: { type: 'sine' },
+              modulation: { type: 'sine' },
+              envelope: { attack: 0.004, decay: 0.7, sustain: 0.04, release: 0.9 },
+              modulationEnvelope: { attack: 0.004, decay: 0.18, sustain: 0, release: 0.2 }
+            }).connect(masterGain);
+            mainSynth.volume.value = -7;
+            break;
+
+          case 'recorder': // リコーダー：息のやわらかい純音
+            mainSynth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'sine' },
+              envelope: { attack: 0.055, decay: 0.12, sustain: 0.72, release: 0.22 }
+            }).connect(masterGain);
+            mainSynth.volume.value = -5;
+            break;
+
+          case 'melodica': // けんばんハーモニカ：あたたかいリード系
+            mainSynth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'triangle' },
+              envelope: { attack: 0.035, decay: 0.14, sustain: 0.65, release: 0.2 }
+            }).connect(masterGain);
+            mainSynth.volume.value = -4;
+            break;
+
+          case 'musicbox': // オルゴール：かわいらしいベル系
+            mainSynth = new Tone.PolySynth(Tone.FMSynth, {
+              harmonicity: 2.5,
+              modulationIndex: 2.5,
+              oscillator: { type: 'sine' },
+              modulation: { type: 'triangle' },
+              envelope: { attack: 0.003, decay: 0.9, sustain: 0.01, release: 1.1 },
+              modulationEnvelope: { attack: 0.003, decay: 0.15, sustain: 0, release: 0.2 }
+            }).connect(masterGain);
+            mainSynth.volume.value = -6;
+            break;
+
+          case 'piano':
+          default: // ピアノ：明るく弾力のある標準音色
+            mainSynth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'triangle' },
+              envelope: { attack: 0.008, decay: 0.35, sustain: 0.18, release: 0.65 }
+            }).connect(masterGain);
+            mainSynth.volume.value = -4;
+            break;
+        }
+      } catch (err) {
+        console.error('Failed to build synth:', err);
+      }
+    }
+
+    /**
+     * リズム伴奏用パーカッション音源を構築する
+     */
+    function buildRhythmSynths() {
+      try {
+        const clapFilter = new Tone.Filter(1250, 'bandpass').connect(masterGain);
+        clapSynth = new Tone.NoiseSynth({
+          noise: { type: 'white' },
+          envelope: { attack: 0.004, decay: 0.08, sustain: 0, release: 0.04 }
+        }).connect(clapFilter);
+        clapSynth.volume.value = -10;
+
+        woodSynth = new Tone.MembraneSynth({
+          pitchDecay: 0.01,
+          octaves: 2,
+          oscillator: { type: 'sine' },
+          envelope: { attack: 0.002, decay: 0.06, sustain: 0, release: 0.04 }
+        }).connect(masterGain);
+        woodSynth.volume.value = -8;
+
+        kickSynth = new Tone.MembraneSynth({
+          pitchDecay: 0.04,
+          octaves: 4,
+          envelope: { attack: 0.004, decay: 0.18, sustain: 0, release: 0.08 }
+        }).connect(masterGain);
+        kickSynth.volume.value = -8;
+
+        const snareFilter = new Tone.Filter(1800, 'highpass').connect(masterGain);
+        snareSynth = new Tone.NoiseSynth({
+          noise: { type: 'pink' },
+          envelope: { attack: 0.003, decay: 0.1, sustain: 0, release: 0.05 }
+        }).connect(snareFilter);
+        snareSynth.volume.value = -12;
+      } catch (err) {
+        console.error('Failed to build rhythm synths:', err);
+      }
+    }
+
+    /**
+     * 指定した音階番号の配列をすぐに鳴らす
+     */
+    async function playNotesNow(noteIndices, duration = '8n') {
+      if (!noteIndices || noteIndices.length === 0) return;
+      const ok = await ensureAudioReady();
+      if (!ok || !mainSynth) return;
+
+      const pitches = noteIndices
+        .filter(i => NOTES[i])
+        .map(i => NOTES[i].pitch);
+
+      if (pitches.length === 0) return;
+
+      try {
+        mainSynth.triggerAttackRelease(pitches, duration);
+        flashLiveNoteIndicator(noteIndices);
+      } catch (err) {
+        console.error('Error playing notes:', err);
+      }
+    }
+
+    /**
+     * 拍番号に応じたリズム伴奏を鳴らす
+     */
+    function triggerRhythmBeat(stepIdx) {
+      if (!audioInitialized || state.rhythm === 'none') return;
+      const beatInMeasure = stepIdx % 4; // 0, 1, 2, 3
+      try {
+        if (state.rhythm === 'clap') {
+          if (beatInMeasure === 1 || beatInMeasure === 3) {
+            clapSynth && clapSynth.triggerAttackRelease('16n');
+          } else if (beatInMeasure === 0) {
+            woodSynth && woodSynth.triggerAttackRelease('C5', '32n');
+          }
+        } else if (state.rhythm === 'wood') {
+          const pitch = beatInMeasure === 0 ? 'G5' : 'D5';
+          woodSynth && woodSynth.triggerAttackRelease(pitch, '32n');
+        } else if (state.rhythm === 'march') {
+          if (beatInMeasure === 0 || beatInMeasure === 2) {
+            kickSynth && kickSynth.triggerAttackRelease('C2', '8n');
+          } else {
+            snareSynth && snareSynth.triggerAttackRelease('16n');
+          }
+        }
+      } catch (err) {
+        console.error('Rhythm beat error:', err);
+      }
+    }
+
+    let liveIndicatorTimer = null;
+    function flashLiveNoteIndicator(noteIndices) {
+      const el = document.getElementById('liveNoteIndicator');
+      if (!el) return;
+      const text = noteIndices.map(i => NOTES[i]?.label || '').filter(Boolean).join(' + ');
+      el.innerHTML = `${icon('note')} ${text}`;
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      if (liveIndicatorTimer) clearTimeout(liveIndicatorTimer);
+      liveIndicatorTimer = setTimeout(() => {
+        el.classList.remove('opacity-100');
+        el.classList.add('opacity-0');
+      }, 650);
+    }
+
+    // =========================================================================
+    // 4. 再生・停止・試し聴きシーケンサー制御
+    // =========================================================================
+
+    let playbackInterval = null;
+    let previewTimers = [];
+
+    function clearPreviewTimers() {
+      previewTimers.forEach(id => clearTimeout(id));
+      previewTimers = [];
+    }
+
+    function getStepDurationMs() {
+      // 1ステップ = 4分音符相当（テンポ 65〜155 BPM）
+      return Math.round(60000 / state.tempo);
+    }
+
+    async function startPlayback() {
+      const hasAnyNote = state.steps.some(s => s.length > 0);
+      if (!hasAnyNote && state.rhythm === 'none') {
+        showToast('まずは 音符を おくか、れいから えらんでみよう！');
+        return;
+      }
+
+      const ok = await ensureAudioReady();
+      if (!ok) return;
+
+      clearPreviewTimers();
+      stopPlayback(false);
+
+      state.isPlaying = true;
+      state.currentPlayStep = -1;
+      updatePlayButtonUI();
+
+      // 最初の拍を即座に鳴らしてからインターバルを開始
+      tickPlaybackStep();
+      playbackInterval = setInterval(tickPlaybackStep, getStepDurationMs());
+    }
+
+    function tickPlaybackStep() {
+      if (!state.isPlaying) return;
+
+      let nextStep = state.currentPlayStep + 1;
+      if (nextStep >= TOTAL_STEPS) {
+        if (state.loop) {
+          nextStep = 0;
+        } else {
+          stopPlayback();
+          return;
+        }
+      }
+
+      state.currentPlayStep = nextStep;
+      const notes = state.steps[nextStep];
+      if (notes && notes.length > 0) {
+        playNotesNow(notes, '4n');
+      }
+      triggerRhythmBeat(nextStep);
+      highlightPlayingStep(nextStep);
+    }
+
+    function stopPlayback(updateUI = true) {
+      if (playbackInterval) {
+        clearInterval(playbackInterval);
+        playbackInterval = null;
+      }
+      state.isPlaying = false;
+      state.currentPlayStep = -1;
+      highlightPlayingStep(-1);
+      if (updateUI) {
+        updatePlayButtonUI();
+      }
+    }
+
+    function restartIntervalIfPlaying() {
+      if (!state.isPlaying) return;
+      if (playbackInterval) clearInterval(playbackInterval);
+      playbackInterval = setInterval(tickPlaybackStep, getStepDurationMs());
+    }
+
+    function updatePlayButtonUI() {
+      const btn = document.getElementById('btnPlayStop');
+      const iconEl = document.getElementById('playBtnIcon');
+      const label = document.getElementById('playBtnLabel');
+      if (!btn || !iconEl || !label) return;
+
+      if (state.isPlaying) {
+        iconEl.innerHTML = icon('stop');
+        label.textContent = 'とめる';
+        btn.classList.remove('bg-brandBlue', 'hover:bg-blue-700', 'shadow-blue-200');
+        btn.classList.add('bg-rose-500', 'hover:bg-rose-600', 'shadow-rose-200');
+      } else {
+        iconEl.innerHTML = icon('play');
+        label.textContent = 'えんそうする';
+        btn.classList.remove('bg-rose-500', 'hover:bg-rose-600', 'shadow-rose-200');
+        btn.classList.add('bg-brandBlue', 'hover:bg-blue-700', 'shadow-blue-200');
+      }
+    }
+
+    function highlightPlayingStep(stepIdx) {
+      // マス目シーケンサーのハイライト更新
+      document.querySelectorAll('[data-step-col]').forEach(el => {
+        const col = Number(el.getAttribute('data-step-col'));
+        if (col === stepIdx) {
+          el.classList.add('bg-brandBlueSoft/70');
+          if (el.getAttribute('data-has-note') === 'true') {
+            el.classList.add('note-playing');
+          }
+        } else {
+          el.classList.remove('bg-brandBlueSoft/70', 'note-playing');
+        }
+      });
+
+      // 例示モードの小節概要ハイライト
+      const activeMeasureIdx = stepIdx >= 0 ? Math.floor(stepIdx / 4) : -1;
+      document.querySelectorAll('[data-overview-measure]').forEach(el => {
+        const m = Number(el.getAttribute('data-overview-measure'));
+        if (m === activeMeasureIdx) {
+          el.classList.add('ring-2', 'ring-brandBlue', 'bg-white');
+        } else {
+          el.classList.remove('ring-2', 'ring-brandBlue', 'bg-white');
+        }
+      });
+    }
+
+    /**
+     * 選択中の楽器で、現在の使える音階を順番に試聴する
+     */
+    async function playScalePreview() {
+      const ok = await ensureAudioReady();
+      if (!ok) return;
+      stopPlayback();
+      clearPreviewTimers();
+
+      const allowed = getSortedAllowedNotes();
+      allowed.forEach((noteIdx, i) => {
+        const t = setTimeout(() => {
+          playNotesNow([noteIdx], '8n');
+        }, i * 240);
+        previewTimers.push(t);
+      });
+    }
+
+    /**
+     * 例示カードの1小節フレーズ（4拍）を試聴する
+     */
+    async function previewExamplePhrase(phraseSteps, cardEl) {
+      const ok = await ensureAudioReady();
+      if (!ok) return;
+      stopPlayback();
+      clearPreviewTimers();
+
+      const stepMs = Math.max(260, Math.round(getStepDurationMs() * 0.85));
+      if (cardEl) {
+        cardEl.classList.add('ring-2', 'ring-brandBlue');
+      }
+
+      phraseSteps.forEach((notes, i) => {
+        const t = setTimeout(() => {
+          if (notes.length > 0) {
+            playNotesNow(notes, '8n');
+          }
+        }, i * stepMs);
+        previewTimers.push(t);
+      });
+
+      const endTimer = setTimeout(() => {
+        if (cardEl) cardEl.classList.remove('ring-2', 'ring-brandBlue');
+      }, phraseSteps.length * stepMs + 150);
+      previewTimers.push(endTimer);
+    }
+
+    // =========================================================================
+    // 5. 例示モード用・音階連動メロディ自動生成エンジン
+    // =========================================================================
+
+    function getSortedAllowedNotes() {
+      const arr = Array.from(state.allowedNotes).sort((a, b) => a - b);
+      return arr.length > 0 ? arr : [0];
+    }
+
+    function getTonicNote(allowed) {
+      const preset = SCALE_PRESETS.find(p => p.id === state.activeScaleId);
+      if (preset && allowed.includes(preset.tonic)) {
+        return preset.tonic;
+      }
+      return allowed[0];
+    }
+
+    /**
+     * 現在の音階制限・小節番号・シード値に応じて、音楽的に自然な4つのメロディ例を生成する
+     */
+    function generateMeasureExamples(measureIdx, seedOffset) {
+      const allowed = getSortedAllowedNotes();
+      const len = allowed.length;
+      const tonic = getTonicNote(allowed);
+      const tonicPos = Math.max(0, allowed.indexOf(tonic));
+
+      // 許可音配列から安全にインデックス取得するヘルパー
+      const pick = (pos) => {
+        const clamped = ((pos % len) + len) % len;
+        return allowed[clamped];
+      };
+
+      const shift = (seedOffset + measureIdx) % Math.max(1, len);
+
+      // 小節の役割（はじまり・ひろがり・もりあがり・おわり）に合わせた4パターン
+      if (measureIdx === 0) {
+        return [
+          {
+            id: `m0_a_${seedOffset}`,
+            name: 'のぼるメロディ',
+            badge: 'あかるい',
+            steps: [
+              [pick(tonicPos)],
+              [pick(tonicPos + 1)],
+              [pick(tonicPos + 2)],
+              [pick(tonicPos + 2 + (shift % 2))]
+            ]
+          },
+          {
+            id: `m0_b_${seedOffset}`,
+            name: 'スキップリズム',
+            badge: 'はずむ',
+            steps: [
+              [pick(tonicPos)],
+              [pick(tonicPos + 2)],
+              [pick(tonicPos + 1)],
+              []
+            ]
+          },
+          {
+            id: `m0_c_${seedOffset}`,
+            name: 'トントンおさんぽ',
+            badge: 'やさしい',
+            steps: [
+              [pick(tonicPos + (shift % 2))],
+              [pick(tonicPos + (shift % 2))],
+              [pick(tonicPos + 1 + (shift % 2))],
+              [pick(tonicPos)]
+            ]
+          },
+          {
+            id: `m0_d_${seedOffset}`,
+            name: 'たかい音からスタート',
+            badge: 'げんき',
+            steps: [
+              [pick(len - 1)],
+              [pick(len - 2)],
+              [pick(tonicPos + 1)],
+              [pick(tonicPos + 2)]
+            ]
+          }
+        ];
+      }
+
+      if (measureIdx === 1) {
+        return [
+          {
+            id: `m1_a_${seedOffset}`,
+            name: 'ゆらゆらなみ',
+            badge: 'おだやか',
+            steps: [
+              [pick(tonicPos + 1)],
+              [pick(tonicPos + 2)],
+              [pick(tonicPos + 1)],
+              [pick(tonicPos)]
+            ]
+          },
+          {
+            id: `m1_b_${seedOffset}`,
+            name: 'ステップアップ',
+            badge: 'まえむき',
+            steps: [
+              [pick(tonicPos + 1)],
+              [],
+              [pick(tonicPos + 2)],
+              [pick(tonicPos + 3)]
+            ]
+          },
+          {
+            id: `m1_c_${seedOffset}`,
+            name: 'おなじ音をうたう',
+            badge: 'リズム感',
+            steps: [
+              [pick(tonicPos + 2)],
+              [pick(tonicPos + 2)],
+              [pick(tonicPos + 1 + (shift % 2))],
+              []
+            ]
+          },
+          {
+            id: `m1_d_${seedOffset}`,
+            name: 'ぴょんぴょんジャンプ',
+            badge: 'たのしい',
+            steps: [
+              [pick(tonicPos)],
+              [pick(len - 1)],
+              [pick(tonicPos + 2)],
+              [pick(tonicPos + 1)]
+            ]
+          }
+        ];
+      }
+
+      if (measureIdx === 2) {
+        return [
+          {
+            id: `m2_a_${seedOffset}`,
+            name: 'いちばん高いところへ',
+            badge: 'もりあがり',
+            steps: [
+              [pick(Math.max(0, len - 3))],
+              [pick(Math.max(0, len - 2))],
+              [pick(len - 1)],
+              [pick(Math.max(0, len - 2))]
+            ]
+          },
+          {
+            id: `m2_b_${seedOffset}`,
+            name: 'かがやくくりかえし',
+            badge: 'キラキラ',
+            steps: [
+              [pick(len - 1)],
+              [pick(Math.max(0, len - 2))],
+              [pick(len - 1)],
+              []
+            ]
+          },
+          {
+            id: `m2_c_${seedOffset}`,
+            name: 'おりていく階段',
+            badge: 'ながれる',
+            steps: [
+              [pick(len - 1)],
+              [pick(Math.max(0, len - 2))],
+              [pick(Math.max(0, len - 3))],
+              [pick(tonicPos + 1)]
+            ]
+          },
+          {
+            id: `m2_d_${seedOffset}`,
+            name: 'ひとやすみしてから',
+            badge: 'おもしろい',
+            steps: [
+              [],
+              [pick(tonicPos + 2)],
+              [pick(len - 1)],
+              [pick(tonicPos + 2)]
+            ]
+          }
+        ];
+      }
+
+      // measureIdx === 3（おわり：トニック音で気持ちよく終止するパターン）
+      return [
+        {
+          id: `m3_a_${seedOffset}`,
+          name: 'ぴったりおしまい',
+          badge: 'あんしん',
+          steps: [
+            [pick(tonicPos + 2)],
+            [pick(tonicPos + 1)],
+            [tonic],
+            []
+          ]
+        },
+        {
+          id: `m3_b_${seedOffset}`,
+          name: 'ゆっくり着地',
+          badge: 'おちつく',
+          steps: [
+            [pick(tonicPos + 1)],
+            [],
+            [tonic],
+            [tonic]
+          ]
+        },
+        {
+          id: `m3_c_${seedOffset}`,
+          name: 'たかく上がっておわり',
+          badge: 'ハッピー',
+          steps: [
+            [pick(tonicPos + 1)],
+            [pick(tonicPos + 2)],
+            [pick(len - 1)],
+            []
+          ]
+        },
+        {
+          id: `m3_d_${seedOffset}`,
+          name: 'リズミカルにフィニッシュ',
+          badge: '元気',
+          steps: [
+            [pick(tonicPos + 2)],
+            [tonic],
+            [pick(tonicPos + 1)],
+            [tonic]
+          ]
+        }
+      ];
+    }
+
+    // =========================================================================
+    // 6. UI 描画関数群
+    // =========================================================================
+
+    function renderScaleControls() {
+      const listEl = document.getElementById('scalePresetList');
+      const descEl = document.getElementById('scaleDescText');
+      const lockEl = document.getElementById('noteLockButtons');
+      if (!listEl || !descEl || !lockEl) return;
+
+      // プリセットボタン描画
+      listEl.innerHTML = '';
+      SCALE_PRESETS.forEach(preset => {
+        const isActive = state.activeScaleId === preset.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `pill-btn px-3.5 py-2 text-xs sm:text-sm cursor-pointer flex items-center gap-1.5 ${isActive ? 'active' : ''}`;
+
+        const dotsHtml = preset.dots
+          .map(c => `<span class="w-2.5 h-2.5 rounded-full inline-block" style="background-color:${c};"></span>`)
+          .join('');
+        btn.innerHTML = `<span class="flex items-center gap-0.5">${dotsHtml}</span><span>${escapeHtml(preset.name)}</span>`;
+        btn.addEventListener('click', () => selectScalePreset(preset.id));
+        listEl.appendChild(btn);
+      });
+
+      // カスタム状態の場合はバッジを表示
+      if (state.activeScaleId === 'custom') {
+        const customBadge = document.createElement('span');
+        customBadge.className = 'pill-btn active px-3.5 py-2 text-xs sm:text-sm inline-flex items-center gap-1';
+        customBadge.innerHTML = `${icon('wrench')} カスタム（${state.allowedNotes.size}音）`;
+        listEl.appendChild(customBadge);
+      }
+
+      // 説明文更新
+      const activePreset = SCALE_PRESETS.find(p => p.id === state.activeScaleId);
+      descEl.textContent = activePreset
+        ? activePreset.desc
+        : `自分でえらんだ ${state.allowedNotes.size}つの音 だけをつかえるよ`;
+
+      // 1音ずつON/OFFスイッチ
+      lockEl.innerHTML = '';
+      NOTES.forEach(note => {
+        const allowed = state.allowedNotes.has(note.index);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'px-3 py-1.5 rounded-xl text-xs font-extrabold transition cursor-pointer flex items-center gap-1.5 border';
+
+        if (allowed) {
+          btn.style.backgroundColor = note.softBg;
+          btn.style.borderColor = note.border;
+          btn.style.color = note.text;
+          btn.innerHTML = `<span class="w-2 h-2 rounded-full" style="background-color:${note.color};"></span><span>${note.label}</span>`;
+        } else {
+          btn.className += ' bg-gray-100 border-gray-200 text-gray-400 line-through';
+          btn.innerHTML = `${icon('lock')}<span>${note.label}</span>`;
+        }
+
+        btn.title = allowed ? `${note.label} をつかえないようにする` : `${note.label} をつかえるようにする`;
+        btn.addEventListener('click', () => toggleSingleNoteAllowance(note.index));
+        lockEl.appendChild(btn);
+      });
+    }
+
+    function renderInstrumentControls() {
+      const listEl = document.getElementById('instrumentList');
+      if (!listEl) return;
+      listEl.innerHTML = '';
+
+      INSTRUMENTS.forEach(inst => {
+        const isActive = state.instrument === inst.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `pill-btn px-3.5 py-2 text-xs sm:text-sm cursor-pointer flex items-center gap-1.5 ${isActive ? 'active' : ''}`;
+        btn.innerHTML = `${icon(inst.icon)}<span>${inst.name}</span>`;
+        btn.addEventListener('click', async () => {
+          state.instrument = inst.id;
+          renderInstrumentControls();
+          const ok = await ensureAudioReady();
+          if (ok) {
+            buildInstrumentSynth(inst.id);
+            const allowed = getSortedAllowedNotes();
+            playNotesNow([allowed[0]], '4n');
+          }
+          showToast(`${inst.name} にかえたよ！`, inst.icon);
+        });
+        listEl.appendChild(btn);
+      });
+    }
+
+    function renderGuidedMode() {
+      const selectorRow = document.getElementById('measureSelectorRow');
+      const promptEl = document.getElementById('currentMeasurePrompt');
+      const cardsGrid = document.getElementById('exampleCardsGrid');
+      if (!selectorRow || !promptEl || !cardsGrid) return;
+
+      // 1. 4小節セレクター描画
+      selectorRow.innerHTML = '';
+      MEASURE_META.forEach((meta, mIdx) => {
+        const isCurrent = state.activeMeasure === mIdx;
+        const hasNotes = state.steps.slice(mIdx * 4, mIdx * 4 + 4).some(s => s.length > 0);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = `p-2.5 rounded-xl border text-left transition cursor-pointer ${
+          isCurrent
+            ? 'bg-white border-brandBlue ring-2 ring-brandBlue/20 shadow-sm'
+            : hasNotes
+              ? 'bg-softGreenBg/70 border-softGreenBorder hover:bg-white'
+              : 'bg-white/70 border-cardBorder hover:bg-white'
+        }`;
+
+        btn.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold ${isCurrent ? 'text-brandBlue' : 'text-gray-700'}">${meta.title}</span>
+            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full ${
+              hasNotes ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-500'
+            }">${hasNotes ? icon('check') + ' できた' : 'まだ'}</span>
+          </div>
+          <p class="text-[11px] text-gray-500 mt-0.5">${meta.role}</p>
+        `;
+        btn.addEventListener('click', () => {
+          state.activeMeasure = mIdx;
+          renderGuidedMode();
+        });
+        selectorRow.appendChild(btn);
+      });
+
+      // 2. 現在の小節の見出し
+      promptEl.textContent = MEASURE_META[state.activeMeasure].prompt;
+
+      // 3. 4つのメロディ例カードを描画
+      const examples = generateMeasureExamples(state.activeMeasure, state.exampleSeed);
+      cardsGrid.innerHTML = '';
+
+      examples.forEach(ex => {
+        const isSelected = state.selectedExampleIds[state.activeMeasure] === ex.id;
+        const card = document.createElement('div');
+        card.className = `rounded-2xl border p-3.5 transition flex flex-col justify-between gap-3 ${
+          isSelected
+            ? 'bg-brandBlueSoft/60 border-brandBlue shadow-sm'
+            : 'bg-white border-cardBorder hover:border-blue-300'
+        }`;
+
+        // 4拍分の音符バッジを視覚化
+        const stepsPreviewHtml = ex.steps.map(stepNotes => {
+          if (!stepNotes || stepNotes.length === 0) {
+            return `<div class="h-10 rounded-xl bg-cream border border-dashed border-cardBorder flex items-center justify-center text-[11px] text-gray-400 font-bold">うん</div>`;
+          }
+          const n = NOTES[stepNotes[0]];
+          return `
+            <div class="h-10 rounded-xl border flex flex-col items-center justify-center font-extrabold text-xs shadow-xs"
+                 style="background-color:${n.softBg}; border-color:${n.border}; color:${n.text};">
+              <span>${n.short}</span>
+            </div>
+          `;
+        }).join('');
+
+        card.innerHTML = `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 min-w-0">
+                <span class="text-sm font-extrabold text-gray-800 truncate">${escapeHtml(ex.name)}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-cream border border-cardBorder text-gray-600 shrink-0">${escapeHtml(ex.badge)}</span>
+              </div>
+              ${isSelected ? `<span class="text-xs font-extrabold text-brandBlue shrink-0">${icon('check')} えらび中</span>` : ''}
+            </div>
+            <div class="grid grid-cols-4 gap-1.5">
+              ${stepsPreviewHtml}
+            </div>
+          </div>
+          <div class="flex items-center gap-2 pt-1">
+            <button type="button" class="btn-preview-ex soft-action-btn flex-1 py-2 text-xs font-bold text-gray-700 cursor-pointer">
+              ${icon('speaker')} きいてみる
+            </button>
+            <button type="button" class="btn-pick-ex flex-1 py-2 rounded-xl text-xs font-extrabold cursor-pointer transition ${
+              isSelected
+                ? 'bg-brandBlue text-white'
+                : 'bg-brandBlueSoft text-brandBlue hover:bg-brandBlue hover:text-white border border-blue-200'
+            }">
+              ${isSelected ? icon('check') + ' これにした！' : icon('sparkle') + ' これにする'}
+            </button>
+          </div>
+        `;
+
+        card.querySelector('.btn-preview-ex').addEventListener('click', () => {
+          previewExamplePhrase(ex.steps, card);
+        });
+        card.querySelector('.btn-pick-ex').addEventListener('click', () => {
+          applyExampleToMeasure(state.activeMeasure, ex);
+        });
+
+        cardsGrid.appendChild(card);
+      });
+
+      renderGuidedOverview();
+    }
+
+    function renderGuidedOverview() {
+      const overviewEl = document.getElementById('guidedSongOverview');
+      if (!overviewEl) return;
+      overviewEl.innerHTML = '';
+
+      for (let m = 0; m < 4; m++) {
+        const measureSteps = state.steps.slice(m * 4, m * 4 + 4);
+        const box = document.createElement('div');
+        box.setAttribute('data-overview-measure', String(m));
+        box.className = 'rounded-xl bg-white/85 border border-blue-100 p-2 cursor-pointer hover:border-brandBlue transition';
+        box.addEventListener('click', () => {
+          state.activeMeasure = m;
+          renderGuidedMode();
+        });
+
+        const miniNotesHtml = measureSteps.map(sn => {
+          if (!sn || sn.length === 0) {
+            return `<span class="h-6 rounded-md bg-gray-100 text-gray-400 text-[10px] font-bold flex items-center justify-center">・</span>`;
+          }
+          const n = NOTES[sn[0]];
+          return `<span class="h-6 rounded-md text-[10px] font-extrabold flex items-center justify-center text-white" style="background-color:${n.color};">${n.short}</span>`;
+        }).join('');
+
+        box.innerHTML = `
+          <div class="text-[10px] font-bold text-blue-900/70 mb-1">${m + 1}しょうせつ</div>
+          <div class="grid grid-cols-4 gap-1">${miniNotesHtml}</div>
+        `;
+        overviewEl.appendChild(box);
+      }
+    }
+
+    /**
+     * 自由作曲モードの 16ステップ マス目シーケンサーを描画する
+     */
+    function renderSequencerGrid() {
+      const container = document.getElementById('sequencerContainer');
+      if (!container) return;
+      container.innerHTML = '';
+
+      // 1. 小節ヘッダー行
+      const headerRow = document.createElement('div');
+      headerRow.className = 'grid grid-cols-[84px_repeat(16,minmax(0,1fr))] bg-cream/90 border-b border-cardBorder text-[11px] font-bold text-gray-500';
+
+      const corner = document.createElement('div');
+      corner.className = 'sticky left-0 z-10 bg-cream px-2 py-2 border-r border-cardBorder text-center';
+      corner.textContent = 'おんかい';
+      headerRow.appendChild(corner);
+
+      for (let s = 0; s < TOTAL_STEPS; s++) {
+        const beatInMeasure = (s % 4) + 1;
+        const measureNum = Math.floor(s / 4) + 1;
+        const cell = document.createElement('div');
+        cell.setAttribute('data-step-col', String(s));
+        cell.className = `py-2 text-center select-none ${
+          beatInMeasure === 1 && s > 0 ? 'border-l-2 border-cardBorder' : 'border-l border-gray-100'
+        }`;
+        cell.innerHTML = beatInMeasure === 1
+          ? `<span class="text-brandBlue font-extrabold">${measureNum}小節</span>`
+          : `<span class="text-gray-400">${beatInMeasure}</span>`;
+        headerRow.appendChild(cell);
+      }
+      container.appendChild(headerRow);
+
+      // 2. 高いド(7) 〜 ド(0) の順に行を描画
+      const displayNotes = [...NOTES].reverse();
+
+      displayNotes.forEach(note => {
+        const isAllowed = state.allowedNotes.has(note.index);
+        if (!isAllowed && state.hideLockedRows) return;
+
+        const row = document.createElement('div');
+        row.className = `grid grid-cols-[84px_repeat(16,minmax(0,1fr))] border-b border-gray-100 last:border-b-0 ${
+          isAllowed ? 'bg-white' : 'bg-gray-50/90'
+        }`;
+
+        // 左固定ラベルボタン（押すと音階試聴）
+        const labelBtn = document.createElement('button');
+        labelBtn.type = 'button';
+        labelBtn.className = 'sticky left-0 z-10 px-2 py-2.5 border-r border-cardBorder flex items-center justify-center gap-1 text-xs font-extrabold cursor-pointer transition';
+
+        if (isAllowed) {
+          labelBtn.style.backgroundColor = note.softBg;
+          labelBtn.style.color = note.text;
+          labelBtn.innerHTML = `<span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color:${note.color};"></span><span>${note.label}</span>`;
+        } else {
+          labelBtn.className += ' bg-gray-100 text-gray-400';
+          labelBtn.innerHTML = `${icon('lock')}<span>${note.short}</span>`;
+        }
+
+        labelBtn.addEventListener('click', () => {
+          if (!isAllowed) {
+            showToast(`${note.label} は いまおやすみ中（上のスイッチで使えるよ）`);
+            return;
+          }
+          playNotesNow([note.index], '8n');
+        });
+        row.appendChild(labelBtn);
+
+        // 16拍分のマス目
+        for (let s = 0; s < TOTAL_STEPS; s++) {
+          const hasNote = state.steps[s].includes(note.index);
+          const isMeasureStart = s % 4 === 0 && s > 0;
+          const cellWrap = document.createElement('div');
+          cellWrap.setAttribute('data-step-col', String(s));
+          cellWrap.setAttribute('data-has-note', hasNote ? 'true' : 'false');
+          cellWrap.className = `p-1 flex items-center justify-center ${
+            isMeasureStart ? 'border-l-2 border-cardBorder' : 'border-l border-gray-100'
+          } ${Math.floor(s / 4) % 2 === 1 ? 'bg-cream/30' : ''}`;
+
+          const cellBtn = document.createElement('button');
+          cellBtn.type = 'button';
+          cellBtn.className = 'grid-cell w-full h-9 rounded-lg flex items-center justify-center text-[11px] font-extrabold cursor-pointer border';
+
+          if (hasNote) {
+            cellBtn.style.backgroundColor = isAllowed ? note.color : '#9CA3AF';
+            cellBtn.style.borderColor = isAllowed ? note.color : '#6B7280';
+            cellBtn.style.color = '#FFFFFF';
+            cellBtn.textContent = note.short;
+          } else if (isAllowed) {
+            cellBtn.className += ' bg-white hover:bg-brandBlueSoft/60 border-gray-200/80 text-transparent';
+            cellBtn.textContent = '・';
+          } else {
+            cellBtn.className += ' bg-gray-100/80 border-gray-200/60 text-gray-300 cursor-not-allowed';
+            cellBtn.textContent = '×';
+          }
+
+          // ポインター操作（タップ＆ドラッグ塗り対応）
+          let tapByTouch = false;
+          cellBtn.addEventListener('click', () => {
+            if (!tapByTouch) return;
+            tapByTouch = false;
+            if (!isAllowed && !hasNote) {
+              showToast(`${note.label} は 今つかえない音階だよ`);
+              return;
+            }
+            setCellNote(note.index, s, hasNote ? 'remove' : 'add');
+          });
+          cellBtn.addEventListener('pointerdown', (e) => {
+            // 指・ペンは click で処理する（スクロール中は click が起きない）
+            tapByTouch = e.pointerType !== 'mouse';
+            if (tapByTouch) return;
+            e.preventDefault();
+            if (!isAllowed && !hasNote) {
+              showToast(`${note.label} は 今つかえない音階だよ`);
+              return;
+            }
+            state.isPointerDown = true;
+            state.pointerAction = hasNote ? 'remove' : 'add';
+            setCellNote(note.index, s, state.pointerAction);
+          });
+
+          cellBtn.addEventListener('pointerenter', () => {
+            if (!state.isPointerDown) return;
+            if (!isAllowed && state.pointerAction === 'add') return;
+            setCellNote(note.index, s, state.pointerAction);
+          });
+
+          cellWrap.appendChild(cellBtn);
+          row.appendChild(cellWrap);
+        }
+
+        container.appendChild(row);
+      });
+
+      if (state.isPlaying && state.currentPlayStep >= 0) {
+        highlightPlayingStep(state.currentPlayStep);
+      }
+    }
+
+    /**
+     * ポイントと5段階メダルを描画する
+     */
+    function renderPointsAndMedals() {
+      const pts = state.points;
+      const headerVal = document.getElementById('headerPointsValue');
+      const bigVal = document.getElementById('totalPointsBig');
+      const nextText = document.getElementById('nextMedalText');
+      const medalsRow = document.getElementById('medalsRow');
+      const bar = document.getElementById('pointsProgressBar');
+      if (!headerVal || !bigVal || !nextText || !medalsRow || !bar) return;
+
+      renderDailyLimit();
+      headerVal.textContent = pts;
+      bigVal.textContent = pts;
+
+      // 次のメダルまでの残り計算
+      const nextMedal = MEDALS.find(m => pts < m.points);
+      if (nextMedal) {
+        const remain = nextMedal.points - pts;
+        nextText.innerHTML = `${nextMedal.label}メダルまで、あと <span class="text-rose-600 text-base">${remain}</span> ポイント`;
+      } else {
+        nextText.innerHTML = `<span class="text-purple-700">${icon('medal')} すべてのメダルをコンプリート！ 音楽の神！</span>`;
+      }
+
+      // プログレスバー計算
+      const maxPts = MEDALS[MEDALS.length - 1].points;
+      const pct = Math.min(100, Math.round((pts / maxPts) * 100));
+      bar.style.width = `${pct}%`;
+
+      // メダルSVG描画
+      medalsRow.innerHTML = '';
+      MEDALS.forEach(medal => {
+        const earned = pts >= medal.points;
+        const fill = earned ? medal.fill : '#E2E4E8';
+        const stroke = earned ? medal.stroke : '#CBD0D8';
+        const ribbon = earned ? medal.ribbon : '#D5D8DE';
+        const textColor = earned ? '#FFFFFF' : '#9CA3AF';
+
+        const item = document.createElement('div');
+        item.className = 'flex flex-col items-center text-center';
+        item.innerHTML = `
+          <div class="w-12 h-14 sm:w-14 sm:h-16 flex items-center justify-center ${earned ? 'medal-earned' : 'opacity-80'}">
+            <svg viewBox="0 0 64 76" class="w-full h-full">
+              <polygon points="18,4 30,4 34,26 24,26" fill="${ribbon}" opacity="0.85"></polygon>
+              <polygon points="46,4 34,4 30,26 40,26" fill="${ribbon}"></polygon>
+              <circle cx="32" cy="46" r="22" fill="${fill}" stroke="${stroke}" stroke-width="3"></circle>
+              <circle cx="32" cy="46" r="17" fill="none" stroke="rgba(255,255,255,0.45)" stroke-width="1.5"></circle>
+              <text x="32" y="52" text-anchor="middle" font-size="17" font-weight="800" fill="${textColor}">${medal.short}</text>
+            </svg>
+          </div>
+          <span class="text-[11px] font-extrabold ${earned ? 'text-gray-800' : 'text-gray-400'} tabular-nums">${medal.points}</span>
+          <span class="text-[10px] sm:text-xs font-bold ${earned ? 'text-gray-700' : 'text-gray-400'}">${medal.label}</span>
+        `;
+        medalsRow.appendChild(item);
+      });
+    }
+
+    /**
+     * 現在の曲の「しょうかい文」ミニバナーをメイン画面に表示する
+     */
+    function renderCurrentIntroBanner() {
+      const banner = document.getElementById('currentIntroBanner');
+      const titleBadge = document.getElementById('currentIntroTitleBadge');
+      const typeBadge = document.getElementById('currentIntroTypeBadge');
+      const textDisplay = document.getElementById('currentIntroTextDisplay');
+      if (!banner || !titleBadge || !typeBadge || !textDisplay) return;
+
+      const hasTitleOrIntro = Boolean(state.currentSongTitle || state.currentSongIntro);
+      if (!hasTitleOrIntro) {
+        banner.classList.add('hidden');
+        return;
+      }
+
+      banner.classList.remove('hidden');
+      titleBadge.textContent = state.currentSongTitle || 'なまえのない曲';
+
+      if (!state.usedGuidedHelper) {
+        typeBadge.innerHTML = `${icon('star')} じぶんで作曲`;
+        typeBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-brandBlueSoft text-brandBlue border border-blue-200';
+      } else {
+        typeBadge.innerHTML = `${icon('sparkle')} えらんで作曲`;
+        typeBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+      }
+
+      textDisplay.textContent = state.currentSongIntro
+        ? state.currentSongIntro
+        : 'まだ しょうかい文がかかれていません。「なおす」からイメージやくふうを書いてみよう！（+10点）';
+    }
+
+    /**
+     * ふりかえり・しょうかい文のおたすけボタン群を描画する
+     */
+    function renderIntroHelperChips() {
+      const starterWrap = document.getElementById('introStarterChips');
+      const imageWrap = document.getElementById('introImageChips');
+      const musicWrap = document.getElementById('introMusicChips');
+      if (!starterWrap || !imageWrap || !musicWrap) return;
+
+      const buildChips = (container, list, colorClass, isStarter) => {
+        container.innerHTML = '';
+        list.forEach(phrase => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `px-2.5 py-1.5 rounded-xl text-xs font-bold border transition cursor-pointer active:scale-95 ${colorClass}`;
+          btn.textContent = phrase;
+          // textarea のフォーカスを奪ってカーソル位置が消えるのを防ぐ
+          btn.addEventListener('mousedown', (e) => e.preventDefault());
+          btn.addEventListener('click', () => insertTextIntoIntro(phrase, isStarter));
+          container.appendChild(btn);
+        });
+      };
+
+      buildChips(
+        starterWrap,
+        INTRO_CHIPS.starters,
+        'bg-white border-blue-200 text-brandBlue hover:bg-brandBlueSoft',
+        true
+      );
+      buildChips(
+        imageWrap,
+        INTRO_CHIPS.images,
+        'bg-white border-emerald-200 text-emerald-800 hover:bg-emerald-50',
+        false
+      );
+      buildChips(
+        musicWrap,
+        INTRO_CHIPS.music,
+        'bg-white border-amber-200 text-amber-800 hover:bg-amber-50',
+        false
+      );
+    }
+
+    /**
+     * 保存モーダル内の獲得予定ポイント表示をリアルタイム更新する
+     */
+    function updateSavePointsPreview() {
+      const modeBadge = document.getElementById('saveModeBadge');
+      const introBadge = document.getElementById('saveIntroBonusBadge');
+      const explainEl = document.getElementById('saveModeExplain');
+      const expectedEl = document.getElementById('saveExpectedPoints');
+      const introInput = document.getElementById('songIntroInput');
+      if (!modeBadge || !introBadge || !explainEl || !expectedEl || !introInput) return;
+
+      const isSelfMade = !state.usedGuidedHelper;
+      const introLen = introInput.value.trim().length;
+      const hasValidIntro = introLen >= 5;
+
+      const existing = state.currentSongId
+        ? state.savedSongs.find(s => s.id === state.currentSongId)
+        : null;
+
+      // 作曲ポイントを受け取りずみの曲か
+      const paid = Boolean(existing && existing.awardedCompose !== false);
+      const introPaid = Boolean(existing && existing.awardedIntro);
+      let composePts = paid ? 0 : (isSelfMade ? 15 : 5);
+      let introPts = hasValidIntro && !introPaid ? 10 : 0;
+
+      // 1日3曲をこえるときは、ポイントがつかない
+      const limited = !canAwardSong(existing ? existing.id : null) && !(paid && introPaid);
+
+      const label = isSelfMade ? 'じぶんで作曲' : 'えらんで作曲';
+      const suffix = paid ? '（うわがき）' : ` (+${isSelfMade ? 15 : 5}点)`;
+      modeBadge.innerHTML = `${icon(isSelfMade ? 'star' : 'sparkle')} ${label}${limited ? '' : suffix}`;
+      modeBadge.className = `text-xs font-extrabold px-2.5 py-0.5 rounded-full text-white ${isSelfMade ? 'bg-brandBlue' : 'bg-emerald-600'}`;
+
+      if (limited) {
+        explainEl.textContent = '今日ポイントがもらえる 3曲は もう保存したよ。この曲も保存できるよ。べつの日に ひらいて保存すると ポイントがもらえるよ！';
+      } else if (paid) {
+        explainEl.textContent = 'この曲は保存ずみです。しょうかい文をまだ書いていないときは +10点 もらえるよ！';
+      } else if (isSelfMade) {
+        explainEl.textContent = 'れいを使わずに じぶんの力だけで 作曲したね！すごい！';
+      } else {
+        explainEl.textContent = 'れいを組み合わせて すてきな曲を 完成させたね！';
+      }
+
+      if (introPaid) {
+        introBadge.innerHTML = `${icon('memo')} しょうかい文：ゲットずみ ${icon('check')}`;
+        introBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200';
+      } else if (hasValidIntro) {
+        introBadge.innerHTML = `${icon('memo')} しょうかい文：OK${limited ? '' : ' (+10点)'}`;
+        introBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 border border-emerald-200';
+      } else {
+        const left = 5 - introLen;
+        introBadge.innerHTML = `${icon('memo')} しょうかい文：あと${left}文字${limited ? '' : ' (+10点)'}`;
+        introBadge.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-white text-gray-500 border border-cardBorder';
+      }
+
+      const total = limited ? 0 : composePts + introPts;
+      expectedEl.textContent = total > 0 ? `+${total} 点` : (limited ? '今日は 0 点' : 'うわがき保存');
+    }
+
+    /**
+     * 保存した曲リストを描画する
+     */
+    function renderSavedSongsList() {
+      const container = document.getElementById('savedSongsContainer');
+      const countPill = document.getElementById('savedCountPill');
+      if (countPill) countPill.textContent = state.savedSongs.length;
+      if (!container) return;
+
+      if (state.savedSongs.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-8 text-gray-400 text-sm">
+            まだ 保存した曲はありません。<br/>
+            曲ができたら「きょくを保存」をおしてみよう！
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = '';
+      state.savedSongs.forEach(song => {
+        const inst = INSTRUMENTS.find(i => i.id === song.instrument) || INSTRUMENTS[0];
+        const isSelf = song.composeType === 'self';
+
+        const card = document.createElement('div');
+        card.className = 'p-3.5 rounded-2xl bg-cream/60 border border-cardBorder space-y-2.5';
+
+        const introBlock = song.intro
+          ? `<p class="text-xs text-gray-700 bg-white/90 rounded-xl p-2.5 border border-cardBorder/80 whitespace-pre-wrap leading-relaxed">${icon('memo')} ${escapeHtml(song.intro)}</p>`
+          : `<p class="text-[11px] text-gray-400 italic">（曲のしょうかいは まだ書かれていません）</p>`;
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <h4 class="text-sm font-extrabold text-gray-900 truncate">${escapeHtml(song.title)}</h4>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                  isSelf ? 'bg-brandBlueSoft text-brandBlue' : 'bg-emerald-50 text-emerald-700'
+                }">${isSelf ? icon('star') + ' じぶんで作曲' : icon('sparkle') + ' えらんで作曲'}</span>
+                ${song.awardedCompose === false ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200">ポイントはまだ</span>' : ''}
+              </div>
+              <p class="text-[11px] text-gray-500 mt-0.5">
+                ${icon(inst.icon)} ${inst.name} ／ はやさ ${song.tempo} ／ ${escapeHtml(song.date || '')}
+              </p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" class="btn-load-song px-3 py-1.5 rounded-xl bg-brandBlue text-white text-xs font-bold hover:bg-blue-700 cursor-pointer">
+                ひらく
+              </button>
+              <button type="button" class="btn-delete-song w-8 h-8 rounded-xl bg-white border border-cardBorder text-rose-500 hover:bg-rose-50 text-xs font-bold cursor-pointer" title="けす">
+                ${icon('trash')}
+              </button>
+            </div>
+          </div>
+          ${introBlock}
+        `;
+
+        card.querySelector('.btn-load-song').addEventListener('click', () => {
+          loadSavedSong(song);
+          closeModal('savedListModal');
+        });
+
+        card.querySelector('.btn-delete-song').addEventListener('click', () => {
+          openConfirmModal(
+            'この曲を消しますか？',
+            `「${song.title}」をリストから消します。（たまったポイントは減りません）`,
+            () => {
+              state.savedSongs = state.savedSongs.filter(s => s.id !== song.id);
+              if (state.currentSongId === song.id) {
+                state.currentSongId = null;
+              }
+              persistSavedSongs();
+              renderSavedSongsList();
+              showToast('曲を消したよ');
+            }
+          );
+        });
+
+        container.appendChild(card);
+      });
+    }
+
+    // =========================================================================
+    // 7. ユーザー操作ロジック（音階変更・作曲・文章途中挿入）
+    // =========================================================================
+
+    function selectScalePreset(presetId) {
+      const preset = SCALE_PRESETS.find(p => p.id === presetId);
+      if (!preset) return;
+
+      state.activeScaleId = preset.id;
+      state.allowedNotes = new Set(preset.allowed);
+      state.selectedExampleIds = [null, null, null, null];
+
+      renderScaleControls();
+      renderGuidedMode();
+      renderSequencerGrid();
+      showToast(`音階を「${preset.name}」にしたよ！`);
+    }
+
+    /**
+     * 1音ずつ使える・使えないを切り替える（先生・児童のカスタム制限用）
+     */
+    function toggleSingleNoteAllowance(noteIndex) {
+      if (state.allowedNotes.has(noteIndex)) {
+        if (state.allowedNotes.size <= 1) {
+          showToast('すくなくとも 1つの音は のこしてね！');
+          return;
+        }
+        state.allowedNotes.delete(noteIndex);
+      } else {
+        state.allowedNotes.add(noteIndex);
+        playNotesNow([noteIndex], '8n');
+      }
+
+      const sortedCurrent = getSortedAllowedNotes();
+      const matched = SCALE_PRESETS.find(p =>
+        p.allowed.length === sortedCurrent.length &&
+        p.allowed.every((n, idx) => n === sortedCurrent[idx])
+      );
+      state.activeScaleId = matched ? matched.id : 'custom';
+      state.selectedExampleIds = [null, null, null, null];
+
+      renderScaleControls();
+      renderGuidedMode();
+      renderSequencerGrid();
+    }
+
+    /**
+     * 例示カードで選んだメロディを該当小節に反映する
+     */
+    function applyExampleToMeasure(measureIdx, example) {
+      const startStep = measureIdx * 4;
+      for (let i = 0; i < 4; i++) {
+        state.steps[startStep + i] = [...example.steps[i]];
+      }
+      state.selectedExampleIds[measureIdx] = example.id;
+      state.usedGuidedHelper = true; // 例示を使ったことを記録（完成時 +5点コース）
+
+      previewExamplePhrase(example.steps, null);
+
+      const nextMeasure = measureIdx + 1;
+      if (nextMeasure < 4) {
+        const nextEmpty = state.steps.slice(nextMeasure * 4, nextMeasure * 4 + 4).every(s => s.length === 0);
+        if (nextEmpty) {
+          setTimeout(() => {
+            state.activeMeasure = nextMeasure;
+            renderGuidedMode();
+          }, 380);
+        }
+      } else {
+        showToast('4しょうせつ 完成！「えんそうする」できいて、できたら「きょくを保存」しよう！');
+      }
+
+      renderGuidedMode();
+      renderSequencerGrid();
+      renderCurrentIntroBanner();
+    }
+
+    /**
+     * マス目の音符を追加／削除する
+     */
+    function setCellNote(noteIndex, stepIdx, action) {
+      const current = state.steps[stepIdx];
+      if (action === 'add') {
+        if (!current.includes(noteIndex)) {
+          if (state.chordMode) {
+            state.steps[stepIdx] = [...current, noteIndex].sort((a, b) => a - b);
+          } else {
+            state.steps[stepIdx] = [noteIndex];
+          }
+          playNotesNow([noteIndex], '8n');
+        }
+      } else {
+        state.steps[stepIdx] = current.filter(n => n !== noteIndex);
+      }
+
+      // もし全マスが空になったら例示使用フラグもリセットする
+      const hasAny = state.steps.some(s => s.length > 0);
+      if (!hasAny) {
+        state.usedGuidedHelper = false;
+      }
+
+      state.selectedExampleIds[Math.floor(stepIdx / 4)] = null;
+
+      renderSequencerGrid();
+      renderGuidedOverview();
+      renderCurrentIntroBanner();
+    }
+
+    /**
+     * おたすけボタンの文章・単語を、カーソル位置（文章の途中）または「〇〇」に反映する
+     */
+    function insertTextIntoIntro(text, isStarter) {
+      const textarea = document.getElementById('songIntroInput');
+      if (!textarea) return;
+
+      const currentVal = textarea.value;
+      const placeholder = '〇〇';
+
+      // 単語ボタン押下時に文中に「〇〇」がある場合は、最初の「〇〇」に自動で当てはめる
+      if (!isStarter && currentVal.includes(placeholder)) {
+        const idx = currentVal.indexOf(placeholder);
+        const updated = currentVal.slice(0, idx) + text + currentVal.slice(idx + placeholder.length);
+        textarea.value = updated.slice(0, 240);
+        const newPos = Math.min(textarea.value.length, idx + text.length);
+        textarea.focus();
+        textarea.setSelectionRange(newPos, newPos);
+        state.lastIntroCursorStart = newPos;
+        state.lastIntroCursorEnd = newPos;
+        updateSavePointsPreview();
+        return;
+      }
+
+      // カーソル位置（途中挿入対応）を取得
+      let start = typeof textarea.selectionStart === 'number' ? textarea.selectionStart : currentVal.length;
+      let end = typeof textarea.selectionEnd === 'number' ? textarea.selectionEnd : currentVal.length;
+
+      if (document.activeElement !== textarea && state.lastIntroCursorStart !== null) {
+        start = Math.min(state.lastIntroCursorStart, currentVal.length);
+        end = Math.min(state.lastIntroCursorEnd, currentVal.length);
+      }
+
+      // 書き出しボタンで、前の文章の末尾に続けて入れる場合は見やすく改行または空白を挟む
+      let insertStr = text;
+      if (isStarter && start > 0 && currentVal[start - 1] !== '\n' && currentVal[start - 1] !== ' ') {
+        insertStr = '\n' + text;
+      }
+
+      const updated = currentVal.slice(0, start) + insertStr + currentVal.slice(end);
+      textarea.value = updated.slice(0, 240);
+
+      const newPos = Math.min(textarea.value.length, start + insertStr.length);
+      textarea.focus();
+      textarea.setSelectionRange(newPos, newPos);
+      state.lastIntroCursorStart = newPos;
+      state.lastIntroCursorEnd = newPos;
+      updateSavePointsPreview();
+    }
+
+    /**
+     * モード切替（えらんでつくる ⇔ じゆうにつくる）
+     */
+    function switchMode(newMode) {
+      state.mode = newMode;
+      const guidedPanel = document.getElementById('guidedModePanel');
+      const freePanel = document.getElementById('freeModePanel');
+      const tabGuided = document.getElementById('tabGuidedMode');
+      const tabFree = document.getElementById('tabFreeMode');
+      const badge = document.getElementById('modeStepBadge');
+      const title = document.getElementById('modeStepTitle');
+
+      if (newMode === 'guided') {
+        guidedPanel.classList.remove('hidden');
+        freePanel.classList.add('hidden');
+        tabGuided.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 bg-white text-brandBlue shadow-sm border border-blue-200';
+        tabFree.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 text-gray-600 hover:text-gray-900';
+        badge.textContent = 'ステップ 1';
+        title.textContent = 'れいから えらんで 曲をつくろう';
+        renderGuidedMode();
+      } else {
+        guidedPanel.classList.add('hidden');
+        freePanel.classList.remove('hidden');
+        tabFree.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 bg-white text-brandBlue shadow-sm border border-blue-200';
+        tabGuided.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-bold transition cursor-pointer flex items-center gap-1.5 text-gray-600 hover:text-gray-900';
+        badge.textContent = 'ステップ 2';
+        title.textContent = 'マス目をタップして じゆうに 曲をつくろう';
+        renderSequencerGrid();
+      }
+    }
+
+    /**
+     * 現在の音階で1曲まるごと「おまかせ作曲」する
+     */
+    function autoComposeSong() {
+      stopPlayback();
+      const seed = Math.floor(Math.random() * 100);
+      for (let m = 0; m < 4; m++) {
+        const examples = generateMeasureExamples(m, seed + m);
+        const picked = examples[Math.floor(Math.random() * examples.length)];
+        for (let i = 0; i < 4; i++) {
+          state.steps[m * 4 + i] = [...picked.steps[i]];
+        }
+        state.selectedExampleIds[m] = null;
+      }
+      state.usedGuidedHelper = true; // おまかせ使用として記録
+      renderSequencerGrid();
+      renderGuidedMode();
+      renderCurrentIntroBanner();
+      showToast('いまの音階で メロディをつくったよ！すきな所を なおしてみてね');
+      startPlayback();
+    }
+
+    /**
+     * 音階制限の外にある音を、一番近い使える音にスナップする
+     */
+    function snapSongToCurrentScale() {
+      const allowed = getSortedAllowedNotes();
+      let changedCount = 0;
+
+      state.steps = state.steps.map(stepNotes => {
+        const mapped = stepNotes.map(n => {
+          if (state.allowedNotes.has(n)) return n;
+          changedCount++;
+          let closest = allowed[0];
+          let minDist = Math.abs(n - closest);
+          allowed.forEach(a => {
+            const d = Math.abs(n - a);
+            if (d < minDist) {
+              minDist = d;
+              closest = a;
+            }
+          });
+          return closest;
+        });
+        return Array.from(new Set(mapped)).sort((a, b) => a - b);
+      });
+
+      renderSequencerGrid();
+      renderGuidedMode();
+      if (changedCount > 0) {
+        showToast(`${changedCount}この音を、いまの音階に そろえたよ！`);
+      } else {
+        showToast('すべての音が いまの音階に あっているよ！');
+      }
+    }
+
+    /**
+     * 曲データをリセットする
+     */
+    function clearSongData() {
+      stopPlayback();
+      state.steps = Array.from({ length: TOTAL_STEPS }, () => []);
+      state.selectedExampleIds = [null, null, null, null];
+      state.activeMeasure = 0;
+      state.usedGuidedHelper = false;
+      state.currentSongId = null;
+      state.currentSongTitle = '';
+      state.currentSongIntro = '';
+      renderGuidedMode();
+      renderSequencerGrid();
+      renderCurrentIntroBanner();
+    }
+
+    // =========================================================================
+    // 8. ポイント加算 ＆ ローカルストレージ保存・読み込み
+    // =========================================================================
+
+    function loadPersistedData() {
+      try {
+        const savedPts = localStorage.getItem(STORAGE_KEY_POINTS);
+        if (savedPts !== null) {
+          const parsed = parseInt(savedPts, 10);
+          if (!Number.isNaN(parsed) && parsed >= 0) {
+            state.points = parsed;
+          }
+        }
+        const savedList = localStorage.getItem(STORAGE_KEY_SONGS);
+        if (savedList) {
+          const parsedSongs = JSON.parse(savedList);
+          if (Array.isArray(parsedSongs)) {
+            state.savedSongs = parsedSongs;
+          }
+        }
+        const savedDaily = localStorage.getItem(STORAGE_KEY_DAILY);
+        if (savedDaily) {
+          const parsedDaily = JSON.parse(savedDaily);
+          if (parsedDaily && Array.isArray(parsedDaily.ids)) {
+            state.daily = parsedDaily;
+          }
+        }
+      } catch (err) {
+        console.error('Failed to load persisted data:', err);
+      }
+    }
+
+    /** 今日の日付（端末の時刻） */
+    function getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    /** 今日の記録を返す。日付が変わっていたら 0曲から */
+    function getDaily() {
+      const today = getTodayKey();
+      if (state.daily.date !== today) {
+        state.daily = { date: today, ids: [] };
+      }
+      return state.daily;
+    }
+
+    /** この曲にポイントをつけてよいか（今日すでに数えた曲は、数え直さない） */
+    function canAwardSong(songId) {
+      const daily = getDaily();
+      return daily.ids.includes(songId) || daily.ids.length < DAILY_SONG_LIMIT;
+    }
+
+    function markSongAwarded(songId) {
+      const daily = getDaily();
+      if (!daily.ids.includes(songId)) daily.ids.push(songId);
+      try {
+        localStorage.setItem(STORAGE_KEY_DAILY, JSON.stringify(daily));
+      } catch (err) {
+        console.error('Failed to save daily record:', err);
+      }
+    }
+
+    function renderDailyLimit() {
+      const el = document.getElementById('dailyLimitText');
+      if (!el) return;
+      const left = Math.max(0, DAILY_SONG_LIMIT - getDaily().ids.length);
+      el.textContent = left > 0
+        ? `今日ポイントがもらえるのは あと ${left}曲`
+        : '今日のポイントは 3曲ぶん ゲットしたよ！ また あした';
+    }
+
+    function persistSavedSongs() {
+      try {
+        localStorage.setItem(STORAGE_KEY_SONGS, JSON.stringify(state.savedSongs));
+      } catch (err) {
+        console.error('Failed to save songs:', err);
+      }
+    }
+
+    function addPoints(amount, reasonText) {
+      if (!amount || amount <= 0) return;
+      const prevEarnedCount = MEDALS.filter(m => state.points >= m.points).length;
+      state.points += amount;
+      const nextEarnedCount = MEDALS.filter(m => state.points >= m.points).length;
+
+      try {
+        localStorage.setItem(STORAGE_KEY_POINTS, String(state.points));
+      } catch (err) {
+        console.error('Failed to save points:', err);
+      }
+
+      renderPointsAndMedals();
+
+      if (nextEarnedCount > prevEarnedCount) {
+        const unlocked = MEDALS[nextEarnedCount - 1];
+        showToast(`${unlocked.label}メダルをゲット！ ${reasonText || `+${amount}点`}`, 'medal');
+      } else {
+        showToast(reasonText || `+${amount}ポイント ゲット！`, 'sparkle');
+      }
+    }
+
+    function saveCurrentSong(title, introText) {
+      const hasAnyNote = state.steps.some(s => s.length > 0);
+      if (!hasAnyNote) {
+        showToast('音符を 1つ以上 おいてから 保存してね！');
+        return;
+      }
+
+      const cleanTitle = title.trim() || 'わたしの曲';
+      const cleanIntro = (introText || '').trim();
+      const hasValidIntro = cleanIntro.length >= 5;
+      const isSelfMade = !state.usedGuidedHelper;
+      const composeType = isSelfMade ? 'self' : 'guided';
+
+      const now = new Date();
+      const dateStr = `${now.getMonth() + 1}/${now.getDate()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+
+      const existingIdx = state.currentSongId
+        ? state.savedSongs.findIndex(s => s.id === state.currentSongId)
+        : -1;
+
+      let earnPoints = 0;
+      let limited = false;
+      const reasons = [];
+      const composePts = isSelfMade ? 15 : 5;
+      const composeReason = isSelfMade ? 'じぶんで作曲 +15点' : 'えらんで作曲 +5点';
+      const songId = existingIdx !== -1 ? state.savedSongs[existingIdx].id : 'song_' + Date.now();
+      const canAward = canAwardSong(songId);
+      const prev = existingIdx !== -1 ? state.savedSongs[existingIdx] : null;
+
+      // まだ受け取っていないポイント
+      const needCompose = !prev || prev.awardedCompose === false;
+      const needIntro = hasValidIntro && !(prev && prev.awardedIntro);
+
+      if (canAward) {
+        if (needCompose) {
+          earnPoints += composePts;
+          reasons.push(composeReason);
+        }
+        if (needIntro) {
+          earnPoints += 10;
+          reasons.push('しょうかい文 +10点');
+        }
+      } else {
+        limited = needCompose || needIntro;
+      }
+
+      const songData = {
+        id: songId,
+        title: cleanTitle,
+        intro: cleanIntro,
+        date: dateStr,
+        steps: state.steps.map(s => [...s]),
+        activeScaleId: state.activeScaleId,
+        allowedNotes: Array.from(state.allowedNotes),
+        instrument: state.instrument,
+        tempo: state.tempo,
+        rhythm: state.rhythm,
+        composeType,
+        awardedCompose: !needCompose || canAward,
+        awardedIntro: Boolean(prev && prev.awardedIntro) || (needIntro && canAward)
+      };
+
+      if (prev) {
+        state.savedSongs[existingIdx] = { ...prev, ...songData };
+      } else {
+        state.savedSongs.unshift(songData);
+        state.currentSongId = songId;
+      }
+
+      if (earnPoints > 0) markSongAwarded(songId);
+
+      state.currentSongTitle = cleanTitle;
+      state.currentSongIntro = cleanIntro;
+
+      persistSavedSongs();
+      renderSavedSongsList();
+      renderCurrentIntroBanner();
+
+      if (earnPoints > 0) {
+        addPoints(earnPoints, `「${cleanTitle}」保存！（${reasons.join(' ／ ')}）`);
+      } else if (limited) {
+        showToast(`「${cleanTitle}」を保存したよ！（ポイントは 1日3曲まで）`, 'save');
+      } else {
+        showToast(`「${cleanTitle}」を うわがき保存したよ！`, 'save');
+      }
+    }
+
+    async function loadSavedSong(song) {
+      stopPlayback();
+      state.steps = song.steps.map(s => [...s]);
+      state.activeScaleId = song.activeScaleId || 'custom';
+      state.allowedNotes = new Set(song.allowedNotes || [0, 1, 2, 3, 4, 5, 6, 7]);
+      state.instrument = song.instrument || 'piano';
+      state.tempo = song.tempo || 108;
+      state.rhythm = song.rhythm || 'none';
+      state.selectedExampleIds = [null, null, null, null];
+      state.usedGuidedHelper = song.composeType !== 'self';
+      state.currentSongId = song.id;
+      state.currentSongTitle = song.title || '';
+      state.currentSongIntro = song.intro || '';
+
+      if (audioInitialized) buildInstrumentSynth(state.instrument);
+      document.getElementById('tempoSlider').value = state.tempo;
+      document.getElementById('tempoValue').textContent = state.tempo;
+      document.getElementById('rhythmSelect').value = state.rhythm;
+
+      renderScaleControls();
+      renderInstrumentControls();
+      renderGuidedMode();
+      renderSequencerGrid();
+      renderCurrentIntroBanner();
+      showToast(`「${song.title}」を ひらいたよ！`);
+    }
+
+    // =========================================================================
+    // 9. モーダル＆トースト UI ヘルパー（alert/confirm 不使用）
+    // =========================================================================
+
+    let toastTimer = null;
+    function showToast(message, iconName) {
+      const el = document.getElementById('toastMessage');
+      if (!el) return;
+      el.textContent = message;
+      if (iconName) el.insertAdjacentHTML('afterbegin', icon(iconName, 'mr-1.5'));
+      el.classList.remove('opacity-0', 'translate-y-2');
+      el.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove('opacity-100', 'translate-y-0');
+        el.classList.add('opacity-0', 'translate-y-2');
+      }, 2800);
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    let confirmCallback = null;
+    function openConfirmModal(title, message, onOk) {
+      document.getElementById('confirmModalTitle').textContent = title;
+      document.getElementById('confirmModalMessage').textContent = message;
+      confirmCallback = onOk;
+      openModal('confirmModal');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 10. イベントリスナーの初期化＆起動
+    // =========================================================================
+
+    function bindEvents() {
+      // グローバルポインター解除（ドラッグ塗り終了）
+      window.addEventListener('pointerup', () => {
+        state.isPointerDown = false;
+      });
+      window.addEventListener('pointercancel', () => {
+        state.isPointerDown = false;
+      });
+
+      // ヘッダーのポイントバッジを押したらメダル欄へスクロール
+      document.getElementById('headerPointsBadge').addEventListener('click', () => {
+        const el = document.getElementById('pointsSection');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      });
+
+      // モード切替タブ
+      document.getElementById('tabGuidedMode').addEventListener('click', () => switchMode('guided'));
+      document.getElementById('tabFreeMode').addEventListener('click', () => switchMode('free'));
+      document.getElementById('btnGoEditFree').addEventListener('click', () => switchMode('free'));
+
+      // 音階試聴・制限行表示切替
+      document.getElementById('btnTestInstrument').addEventListener('click', playScalePreview);
+      document.getElementById('toggleHideLocked').addEventListener('change', (e) => {
+        state.hideLockedRows = e.target.checked;
+        renderSequencerGrid();
+      });
+
+      // 例示シャッフル
+      document.getElementById('btnShuffleExamples').addEventListener('click', () => {
+        state.exampleSeed++;
+        renderGuidedMode();
+        showToast('あたらしい メロディの れいを だしたよ！');
+      });
+
+      // 自由作曲のおたすけボタン
+      document.getElementById('btnAutoCompose').addEventListener('click', autoComposeSong);
+      document.getElementById('btnSnapToScale').addEventListener('click', snapSongToCurrentScale);
+      document.getElementById('btnClearGrid').addEventListener('click', () => {
+        openConfirmModal('ぜんぶ消しますか？', 'いま並んでいる音符を ぜんぶ消します。よろしいですか？', () => {
+          clearSongData();
+          showToast('マス目をきれいに消したよ');
+        });
+      });
+      document.getElementById('toggleChordMode').addEventListener('change', (e) => {
+        state.chordMode = e.target.checked;
+        showToast(state.chordMode ? 'わおん（音をかさねる）が できるようになったよ！' : '1拍に1つの音（メロディ）モードにしたよ');
+      });
+
+      // さいしょからボタン
+      document.getElementById('btnResetSong').addEventListener('click', () => {
+        openConfirmModal('さいしょから やりなおしますか？', 'いま作っている曲を消して、あたらしく始めます。', () => {
+          clearSongData();
+          switchMode('guided');
+          showToast('あたらしく始めよう！');
+        });
+      });
+
+      // 再生 / 停止 / ループ / テンポ / リズム
+      document.getElementById('btnPlayStop').addEventListener('click', () => {
+        if (state.isPlaying) {
+          stopPlayback();
+        } else {
+          startPlayback();
+        }
+      });
+
+      document.getElementById('btnLoopToggle').addEventListener('click', (e) => {
+        state.loop = !state.loop;
+        e.currentTarget.classList.toggle('active', state.loop);
+        showToast(state.loop ? 'くりかえし再生 オン' : '1回だけ再生 モードにしたよ', 'loop');
+      });
+
+      document.getElementById('tempoSlider').addEventListener('input', (e) => {
+        state.tempo = Number(e.target.value);
+        document.getElementById('tempoValue').textContent = state.tempo;
+        restartIntervalIfPlaying();
+      });
+
+      document.getElementById('rhythmSelect').addEventListener('change', (e) => {
+        state.rhythm = e.target.value;
+      });
+
+      // 保存モーダルを開く共通処理
+      const openSaveFlow = () => {
+        const hasAnyNote = state.steps.some(s => s.length > 0);
+        if (!hasAnyNote) {
+          showToast('音符を 1つ以上 おいてから 保存してね！');
+          return;
+        }
+        const titleInput = document.getElementById('songTitleInput');
+        const introInput = document.getElementById('songIntroInput');
+        titleInput.value = state.currentSongTitle || '';
+        introInput.value = state.currentSongIntro || '';
+        state.lastIntroCursorStart = introInput.value.length;
+        state.lastIntroCursorEnd = introInput.value.length;
+        updateSavePointsPreview();
+        openModal('saveModal');
+      };
+
+      document.getElementById('btnSaveSong').addEventListener('click', openSaveFlow);
+      document.getElementById('btnEditCurrentIntro').addEventListener('click', openSaveFlow);
+
+      // タイトル候補ボタン
+      document.querySelectorAll('.title-suggestion').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.getElementById('songTitleInput').value = btn.textContent.trim();
+        });
+      });
+
+      // しょうかい文テキストエリアのカーソル位置記憶＆リアルタイムポイント計算
+      const introInput = document.getElementById('songIntroInput');
+      const rememberCursor = () => {
+        state.lastIntroCursorStart = introInput.selectionStart;
+        state.lastIntroCursorEnd = introInput.selectionEnd;
+      };
+      introInput.addEventListener('input', () => {
+        rememberCursor();
+        updateSavePointsPreview();
+      });
+      introInput.addEventListener('click', rememberCursor);
+      introInput.addEventListener('keyup', rememberCursor);
+      introInput.addEventListener('select', rememberCursor);
+
+      document.getElementById('btnClearIntro').addEventListener('click', () => {
+        introInput.value = '';
+        state.lastIntroCursorStart = 0;
+        state.lastIntroCursorEnd = 0;
+        updateSavePointsPreview();
+        introInput.focus();
+      });
+
+      // 保存確定ボタン
+      document.getElementById('btnConfirmSave').addEventListener('click', () => {
+        const titleVal = document.getElementById('songTitleInput').value;
+        const introVal = document.getElementById('songIntroInput').value;
+        saveCurrentSong(titleVal, introVal);
+        closeModal('saveModal');
+      });
+
+      // 保存リスト＆ヘルプモーダル
+      document.getElementById('btnOpenSaved').addEventListener('click', () => {
+        renderSavedSongsList();
+        openModal('savedListModal');
+      });
+      document.getElementById('btnHelpModal').addEventListener('click', () => openModal('helpModal'));
+
+      // モーダル閉じるボタン＆背景クリック
+      document.querySelectorAll('[data-close-modal]').forEach(btn => {
+        btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
+      });
+      ['saveModal', 'savedListModal', 'helpModal', 'confirmModal'].forEach(id => {
+        const modalEl = document.getElementById(id);
+        modalEl.addEventListener('click', (e) => {
+          if (e.target === modalEl) closeModal(id);
+        });
+      });
+
+      // 確認モーダルボタン
+      document.getElementById('btnConfirmCancel').addEventListener('click', () => {
+        confirmCallback = null;
+        closeModal('confirmModal');
+      });
+      document.getElementById('btnConfirmOk').addEventListener('click', () => {
+        const cb = confirmCallback;
+        confirmCallback = null;
+        closeModal('confirmModal');
+        if (typeof cb === 'function') cb();
+      });
+    }
+
+    // ページ読み込み完了後にアプリを初期化
+    window.onload = function () {
+      loadPersistedData();
+      renderScaleControls();
+      renderInstrumentControls();
+      renderIntroHelperChips();
+      renderGuidedMode();
+      renderSequencerGrid();
+      renderPointsAndMedals();
+      renderSavedSongsList();
+      renderCurrentIntroBanner();
+      bindEvents();
+    };
+  </script>
+</body>
+</html>
