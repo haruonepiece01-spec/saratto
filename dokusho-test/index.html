@@ -13,7 +13,9 @@ h1{font-size:22px;margin:0 0 4px;color:#1d6b45}
 p{margin:4px 0 12px}
 button,.btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;margin:10px 0;font:inherit;font-weight:700;font-size:17px;text-align:center;cursor:pointer;background:#1d6b45;color:#fff}
 .sub{background:#fff;color:#1d6b45;border:2px solid #1d6b45}
-video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:cover}
+video{display:block;width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:cover}
+.view{position:relative}
+.frame{position:absolute;left:8%;top:30%;width:84%;height:40%;border:4px solid #e53950;border-radius:10px;pointer-events:none}
 input{width:100%;font:inherit;font-size:18px;padding:12px;border:2px solid #b9d3c3;border-radius:10px;background:#fff;color:inherit}
 label{display:block;font-weight:700;margin-top:10px;font-size:14px}
 .card{background:#fff;border-radius:16px;padding:16px;margin-top:16px;border-left:8px solid #1d6b45}
@@ -25,12 +27,13 @@ label{display:block;font-weight:700;margin-top:10px;font-size:14px}
 </head>
 <body>
 <main>
-<h1>バーコード読み取りの試し</h1>
+<h1>バーコード読み取りの試し <small>②</small></h1>
 <p>本のうらの、<b>978からはじまる方</b>（上のだん）を写します。</p>
 
 <button id="start">カメラで読む</button>
 <div id="cam" hidden>
-  <video id="video" playsinline muted></video>
+  <div class="view"><video id="video" playsinline muted autoplay></video><div class="frame"></div></div>
+  <p><b>赤いわくに、978の方</b>を入れてください。</p>
   <button id="stop" class="sub">カメラをとじる</button>
 </div>
 <label class="btn sub">写真をとって読む<input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
@@ -50,7 +53,7 @@ label{display:block;font-weight:700;margin-top:10px;font-size:14px}
   <b>試した結果</b>
   <ul id="log"><li>まだ何もしていません</li></ul>
 </div>
-<p class="small">しらべるときは、本の番号だけを国立国会図書館サーチに送ります。写真は送りません。記録は残りません。<br>本の情報の出典：国立国会図書館サーチ（https://ndlsearch.ndl.go.jp/）</p>
+<p class="small">しらべるときは、本の番号だけを openBD と国立国会図書館サーチに送ります。写真は送りません。記録は残りません。<br>本の情報の出典：openBD（https://openbd.jp/）、国立国会図書館サーチ（https://ndlsearch.ndl.go.jp/）</p>
 </main>
 <script src="zxing.min.js"></script>
 <script>
@@ -60,18 +63,45 @@ var reader=null,first=true,busy=false;
 function log(t){var u=$('log');if(first){u.textContent='';first=false}var li=document.createElement('li');li.textContent=t;u.appendChild(li)}
 function hints(){var m=new Map();m.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13]);m.set(ZXing.DecodeHintType.TRY_HARDER,true);return m}
 function isIsbn(s){if(!/^97[89]\d{10}$/.test(s))return false;var t=0;for(var i=0;i<13;i++)t+=Number(s[i])*(i%2?3:1);return t%10===0}
-function stop(){if(reader){reader.reset();reader=null}$('cam').hidden=true;$('start').hidden=false}
-
+var stream=null,timer=null,run=0;
+/* 画像の一部を切り出して、978か979の番号をさがす */
+function readArea(src,x,y,w,h,max){
+  var k=Math.min(1,max/w),cv=document.createElement('canvas');
+  cv.width=Math.max(1,Math.round(w*k));cv.height=Math.max(1,Math.round(h*k));
+  cv.getContext('2d').drawImage(src,x,y,w,h,0,0,cv.width,cv.height);
+  try{
+    var bmp=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)));
+    var c=new ZXing.MultiFormatReader().decode(bmp,hints()).getText();
+    return isIsbn(c)?c:null;
+  }catch(e){return null}
+}
+function stop(){run++;clearTimeout(timer);if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}$('video').srcObject=null;$('cam').hidden=true;$('start').hidden=false}
+function scan(id){
+  if(id!==run)return;
+  var v=$('video'),vw=v.videoWidth,vh=v.videoHeight;
+  if(vw&&vh){
+    /* 画面に見えている範囲（4:3）と、赤いわく */
+    var w=Math.min(vw,vh*4/3),h=w*3/4,x=(vw-w)/2,y=(vh-h)/2;
+    var fx=x+w*.08,fy=y+h*.30,fw=w*.84,fh=h*.40;
+    /* 下の段（192）が一緒に写っても読めるように、上半分から順に見る */
+    var areas=[[fx,fy,fw,fh*.55],[fx,fy,fw,fh],[fx,fy+fh*.45,fw,fh*.55],[x,y,w,h*.5],[x,y+h*.2,w,h*.35]];
+    for(var i=0;i<areas.length;i++){
+      var c=readArea(v,areas[i][0],areas[i][1],areas[i][2],areas[i][3],1200);
+      if(c){stop();log('カメラ：読めました');lookup(c);return}
+    }
+  }
+  timer=setTimeout(function(){scan(id)},200);
+}
 $('start').onclick=function(){
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){log('カメラ：この画面では使えません');return}
-  $('cam').hidden=false;$('start').hidden=true;busy=false;
-  reader=new ZXing.BrowserMultiFormatReader(hints(),200);
-  reader.decodeFromConstraints({video:{facingMode:'environment',width:{ideal:1280}}},$('video'),function(r){
-    if(!r||busy)return;
-    var c=r.getText();if(!isIsbn(c))return;
-    busy=true;stop();log('カメラ：読めました');lookup(c);
-  }).then(function(){log('カメラ：ひらけました')})
-    .catch(function(e){log('カメラ：ひらけませんでした（'+e.name+'）');stop()});
+  stop();$('cam').hidden=false;$('start').hidden=true;var id=run;
+  navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}})
+  .then(function(s){
+    if(id!==run){s.getTracks().forEach(function(t){t.stop()});return}
+    stream=s;var v=$('video');v.srcObject=s;
+    return v.play().then(function(){log('カメラ：ひらけました');scan(id)});
+  })
+  .catch(function(e){if(id!==run)return;log('カメラ：ひらけませんでした（'+e.name+'）');stop()});
 };
 $('stop').onclick=stop;
 
@@ -106,28 +136,42 @@ $('go').onclick=function(){
   lookup(c);
 };
 
-function lookup(code){
-  $('result').hidden=false;$('isbn').textContent='ISBN '+code;
-  $('title').value='';$('author').value='';$('pages').value='';height();
-  $('title').placeholder='しらべています…';
-  var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort()},10000);
-  fetch('https://ndlsearch.ndl.go.jp/api/opensearch?isbn='+code,{signal:ctl.signal})
-  .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text()})
-  .then(function(x){
+var current='';
+function getText(url){
+  var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort()},8000);
+  return fetch(url,{signal:ctl.signal}).then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text()})
+    .then(function(t){clearTimeout(tm);return t},function(e){clearTimeout(tm);throw new Error(e.name==='AbortError'?'時間切れ':e.message)});
+}
+function fill(id,v){if(v&&!$(id).value)$(id).value=v}
+/* 題名と書いた人は openBD、ページ数は国立国会図書館サーチ */
+function openbd(code){
+  return getText('https://api.openbd.jp/v1/get?isbn='+code).then(function(t){
+    var d=JSON.parse(t)[0];if(current!==code)return;
+    if(!d){log('openBD：見つかりませんでした');return}
+    fill('title',d.summary.title);fill('author',d.summary.author);log('openBD：題名が出ました');beep();
+  }).catch(function(e){if(current===code)log('openBD：つながりませんでした（'+e.message+'）')});
+}
+function ndl(code,again){
+  return getText('https://ndlsearch.ndl.go.jp/api/opensearch?isbn='+code).then(function(x){
+    if(current!==code)return;
     var doc=new DOMParser().parseFromString(x,'application/xml');
     var items=Array.prototype.slice.call(doc.getElementsByTagName('item'));
-    if(!items.length){log('題名：国会図書館に見つかりませんでした。手で入れてください');return}
+    if(!items.length){log('国会図書館：見つかりませんでした');return}
     function get(it,n){var e=it.getElementsByTagName(n)[0];return e?e.textContent.trim():''}
     var it=items.filter(function(i){return get(i,'dc:extent')})[0]||items[0];
-    $('title').value=get(it,'dc:title')||get(it,'title');
-    $('author').value=get(it,'author')||get(it,'dc:creator');
-    var m=get(it,'dc:extent').match(/(\d+)\s*(p|ページ|頁)/);
-    $('pages').value=m?m[1]:'';
-    log('題名：出ました'+(m?'（ページ数も）':'（ページ数はなし）'));
-    height();beep();
-  })
-  .catch(function(e){log('題名：国会図書館につながりませんでした（'+(e.name==='AbortError'?'時間切れ':e.message)+'）')})
-  .then(function(){clearTimeout(tm);$('title').placeholder=''});
+    fill('title',get(it,'dc:title')||get(it,'title'));fill('author',get(it,'author')||get(it,'dc:creator'));
+    var m=get(it,'dc:extent').match(/(\d+)\s*(p|ページ|頁)/);fill('pages',m?m[1]:'');
+    log('国会図書館：'+(m?'ページ数が出ました':'ページ数はありませんでした'));height();
+  }).catch(function(e){
+    if(current!==code)return;
+    if(!again){log('国会図書館：混んでいるようです。3秒後にもう一度（'+e.message+'）');return new Promise(function(ok){setTimeout(ok,3000)}).then(function(){if(current===code)return ndl(code,true)})}
+    log('国会図書館：つながりませんでした（'+e.message+'）');
+  });
+}
+function lookup(code){
+  current=code;$('result').hidden=false;$('isbn').textContent='ISBN '+code;
+  $('title').value='';$('author').value='';$('pages').value='';height();
+  openbd(code).then(function(){if(current===code)return ndl(code,false)});
 }
 function height(){var p=Number($('pages').value);$('height').textContent=p>0?'積み上げると '+(p/100).toFixed(1)+'cm（100ページ＝1cm）':''}
 $('pages').oninput=height;
