@@ -261,6 +261,12 @@
   .act.main{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 4px 0 var(--green-d)}
   .act.main span{color:rgba(255,255,255,.85)}
   .act.off{opacity:.45;pointer-events:none}
+  .ways{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .way .act{text-align:center}
+  .way ul{list-style:none;margin:12px 0 0;padding:0 4px;font-size:13px;line-height:1.6}
+  .way li{margin-bottom:4px;padding-left:1.3em;text-indent:-1.3em}
+  .way li.ng{color:var(--sub)}
+  .waynote{font-size:13px;color:var(--sub);margin:10px 0 14px;text-align:center}
   .feat{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .feat div{background:#F7F6F2;border-radius:12px;padding:12px 14px;font-size:13px;color:var(--sub)}
   .feat b{display:block;color:var(--ink);font-size:14px}
@@ -293,7 +299,7 @@
     .nav-links{gap:10px;font-size:12.5px}
     .btn-x{padding:6px 11px}
     .hero{padding:44px 0 20px}
-    .grid,.promise,.actions,.feat{grid-template-columns:1fr}
+    .grid,.promise,.actions,.feat,.ways{grid-template-columns:1fr}
     .fbody{padding:22px 20px}
     .fwin .lw{zoom:1.05}
     .maker{grid-template-columns:1fr;text-align:center;justify-items:center;padding:24px 20px}
@@ -434,7 +440,7 @@
 
 <script>
 /* 一覧とリンクは、スプレッドシート「さらっとアプリ箱」から読みこみます（ローダー式）。 */
-var DATA = {"links": {"x": "https://x.com/nagi_teacher01", "instagram": "https://www.instagram.com/hiroki01.est/", "note": "https://note.com/nagi_teacher01"}, "apps": [{"id": "todofuken", "name": "さらっと都道府県", "grade": "4年", "subject": "社会", "big": "47", "bigSmall": "都道府県", "ribbon": "公開中", "desc": "47都道府県と、県名とちがう県庁所在地を、ひらがな→漢字の順に書けるようになる練習アプリ。特産品のステージもあります。", "tags": ["子ども向け", "4年", "社会", "無料"], "copyUrl": "https://docs.google.com/spreadsheets/d/1dsgoKrpj3-zwpqNDSngdu0q-ebh4zUdukeDh4KOklE8/copy", "slideUrl": "todofuken/index.html", "videoUrl": "todofuken/video.html", "features": [["3つのステージ", "県名 → 県庁所在地 → 特産品。子どもの「特産品もやりたい」から生まれました。"], ["ひらがな → 漢字", "ヒントなしのひらがなが書けてから、点数の高い漢字問題へ進みます。"], ["3つの入力方法", "キーボード・50音表・フリック（先生の許可）から選べます。予測変換で答えが出ません。"], ["メダルと光る地図", "銅・銀・金・プラチナ・レジェンド・神様。正答率が上がると県が光ります。"]], "howto": ["上の「ひな形をコピー」を押し、〔コピーを作成〕を押す。", "コピーしたスプレッドシートで〔拡張機能〕→〔Apps Script〕を開く。", "右上の〔デプロイ〕→〔新しいデプロイ〕。種類は〔ウェブアプリ〕、アクセスできるユーザーは学校の設定に合わせて選び、〔デプロイ〕。", "許可を求められたら、先生ご自身のアカウントで〔許可〕。", "出てきたURLを開き、設定画面で4けたの合言葉と人数を入れる。", "「先生」ボタンで1問ためしてから、URLを子どもに配る。"], "faq": [["お金はかかりますか？", "かかりません。Googleアカウントだけで動き、外部のサービスやAIは使っていません。"], ["子どもの記録はどこに残りますか？", "先生がコピーしたスプレッドシートの中です。ほかの人のところへ送られることはありません。"], ["学校のアカウントで動かないときは？", "自治体によってApps Scriptのウェブアプリが止められていることがあります。学校の情報担当の方に相談してみてください。"]]}, {"id": "shukudai", "name": "さらっと宿題チェック", "grade": "先生用", "subject": "学級経営", "big": "5", "bigSmall": "つの画面", "ribbon": "準備中", "desc": "宿題・持ち物・提出物の出しわすれを、出席番号のボタンでさっと記録する先生用アプリ。子どもの名前は入れません。一覧表は、A4横でそのまま印刷できます。", "tags": ["先生用", "宿題", "提出物", "学級経営", "無料"], "copyUrl": "https://docs.google.com/spreadsheets/d/122j5bvVln_Vj6qwTI3l5z4gr7v3_Fxi4L44dk_qBE00/copy", "slideUrl": "hajime.html", "videoUrl": "video.html", "features": [["ボタンでさっと記録", "出席番号を押すだけで○と未を切りかえ。日付も自動で入ります。"], ["提出物の一覧", "提出物ごとに、だれが未提出かが一目でわかります。「報告」ボタンで、そのまま連絡用の文章をコピーできます。"], ["A4横の一覧表", "印刷して教室にはれる表が、ワンボタンで出ます。"], ["ふりかえり", "提出の様子を、あとから見かえせます。"], ["はじめの設定", "学級名・人数・宿題の種類を、最初の画面で決めるだけ。"]], "howto": ["上の「ひな形をコピー」を押し、〔コピーを作成〕を押す。", "コピーしたスプレッドシートで〔拡張機能〕→〔Apps Script〕を開く。", "右上の〔デプロイ〕→〔新しいデプロイ〕。種類は〔ウェブアプリ〕、実行は〔自分〕、アクセスできるユーザーは〔自分のみ〕にして〔デプロイ〕。", "許可を求められたら、先生ご自身のアカウントで〔許可〕。", "出てきたURLをブックマークして開き、黒い画面の中心を長く押す。", "最初に出る設定画面で、学級名・人数・宿題の種類を決める。"], "faq": [["お金はかかりますか？", "かかりません。Googleアカウントだけで動き、外部のサービスやAIは使っていません。"], ["子どもの名前は入れますか？", "入れません。出席番号だけで使います。"], ["記録はどこに残りますか？", "先生がコピーしたスプレッドシートの中だけです。ほかの人には見えません。"]]}, {"id": "tsuki", "name": "3D 月と太陽シミュレーター", "grade": "6年", "subject": "理科", "big": "8", "bigSmall": "つの位置", "ribbon": "お試し版", "desc": "月が地球のまわりを回るようすを、3Dで動かして見られるシミュレーター。月の形が日によって変わって見えるわけを、宇宙からの目と地球からの目で比べられます。ふりがなつき。\n※まだ授業では使っていない、できたてのお試し版です。「ここを直してほしい」「こんな機能がほしい」という声があれば、そのつど教えてください。先生方といっしょに、更新しながらアプリを育てていきたいです。", "tags": ["子ども向け", "6年", "理科", "月", "無料"], "copyUrl": "", "openUrl": "tsuki-taiyo/index.html", "slideUrl": "", "videoUrl": "tsuki-taiyo/video.html", "features": [["宇宙と地球、2つの目", "画面の大きな3Dは宇宙から見たようす。右上の小さな画面は、地球から見た月の形です。"], ["教科書の8つの位置", "(あ)〜(く)のボタンで、月を教科書と同じ位置にすぐ動かせます。"], ["予想モード", "地球からの見え方をかくして、みんなで予想してから答え合わせができます。"], ["モデル実験モード", "理科室の実験と同じ、白いボール・電灯・タブレットの見た目に切りかえられます。"]], "howto": ["上の「ひらいて使う」を押す。", "画面の下の〔動かす〕を押すか、スライダーで月を動かす。", "〔ま上から〕〔よこから〕で見る向きをかえる。画面をドラッグして回すこともできます。", "右上の〔予想モード〕で、地球からの見え方をかくして予想する。"], "faq": [["お金はかかりますか？", "かかりません。ひらくだけで使えて、ログインもいりません。"], ["子どもの記録は残りますか？", "残りません。どこにも送られません。"], ["タブレットでも動きますか？", "動きます。指でなぞって回し、2本の指で大きさをかえられます。"]]}]};
+var DATA = {"links": {"x": "https://x.com/nagi_teacher01", "instagram": "https://www.instagram.com/hiroki01.est/", "note": "https://note.com/nagi_teacher01"}, "apps": [{"id": "todofuken", "name": "さらっと都道府県", "grade": "4年", "subject": "社会", "big": "47", "bigSmall": "都道府県", "ribbon": "公開中", "desc": "47都道府県と、県名とちがう県庁所在地を、ひらがな→漢字の順に書けるようになる練習アプリ。特産品のステージもあります。", "tags": ["子ども向け", "4年", "社会", "無料"], "copyUrl": "https://docs.google.com/spreadsheets/d/1dsgoKrpj3-zwpqNDSngdu0q-ebh4zUdukeDh4KOklE8/copy", "slideUrl": "todofuken/index.html", "videoUrl": "todofuken/video.html", "features": [["3つのステージ", "県名 → 県庁所在地 → 特産品。子どもの「特産品もやりたい」から生まれました。"], ["ひらがな → 漢字", "ヒントなしのひらがなが書けてから、点数の高い漢字問題へ進みます。"], ["3つの入力方法", "キーボード・50音表・フリック（先生の許可）から選べます。予測変換で答えが出ません。"], ["メダルと光る地図", "銅・銀・金・プラチナ・レジェンド・神様。正答率が上がると県が光ります。"]], "howto": ["上の「ひな形をコピー」を押し、〔コピーを作成〕を押す。", "コピーしたスプレッドシートで〔拡張機能〕→〔Apps Script〕を開く。", "右上の〔デプロイ〕→〔新しいデプロイ〕。種類は〔ウェブアプリ〕、アクセスできるユーザーは学校の設定に合わせて選び、〔デプロイ〕。", "許可を求められたら、先生ご自身のアカウントで〔許可〕。", "出てきたURLを開き、設定画面で4けたの合言葉と人数を入れる。", "「先生」ボタンで1問ためしてから、URLを子どもに配る。"], "faq": [["お金はかかりますか？", "かかりません。Googleアカウントだけで動き、外部のサービスやAIは使っていません。"], ["子どもの記録はどこに残りますか？", "先生がコピーしたスプレッドシートの中です。ほかの人のところへ送られることはありません。"], ["学校のアカウントで動かないときは？", "自治体によってApps Scriptのウェブアプリが止められていることがあります。学校の情報担当の方に相談してみてください。"]], "tryUrl": "todofuken/play.html"}, {"id": "shukudai", "name": "さらっと宿題チェック", "grade": "先生用", "subject": "学級経営", "big": "5", "bigSmall": "つの画面", "ribbon": "準備中", "desc": "宿題・持ち物・提出物の出しわすれを、出席番号のボタンでさっと記録する先生用アプリ。子どもの名前は入れません。一覧表は、A4横でそのまま印刷できます。", "tags": ["先生用", "宿題", "提出物", "学級経営", "無料"], "copyUrl": "https://docs.google.com/spreadsheets/d/122j5bvVln_Vj6qwTI3l5z4gr7v3_Fxi4L44dk_qBE00/copy", "slideUrl": "hajime.html", "videoUrl": "video.html", "features": [["ボタンでさっと記録", "出席番号を押すだけで○と未を切りかえ。日付も自動で入ります。"], ["提出物の一覧", "提出物ごとに、だれが未提出かが一目でわかります。「報告」ボタンで、そのまま連絡用の文章をコピーできます。"], ["A4横の一覧表", "印刷して教室にはれる表が、ワンボタンで出ます。"], ["ふりかえり", "提出の様子を、あとから見かえせます。"], ["はじめの設定", "学級名・人数・宿題の種類を、最初の画面で決めるだけ。"]], "howto": ["上の「ひな形をコピー」を押し、〔コピーを作成〕を押す。", "コピーしたスプレッドシートで〔拡張機能〕→〔Apps Script〕を開く。", "右上の〔デプロイ〕→〔新しいデプロイ〕。種類は〔ウェブアプリ〕、実行は〔自分〕、アクセスできるユーザーは〔自分のみ〕にして〔デプロイ〕。", "許可を求められたら、先生ご自身のアカウントで〔許可〕。", "出てきたURLをブックマークして開き、黒い画面の中心を長く押す。", "最初に出る設定画面で、学級名・人数・宿題の種類を決める。"], "faq": [["お金はかかりますか？", "かかりません。Googleアカウントだけで動き、外部のサービスやAIは使っていません。"], ["子どもの名前は入れますか？", "入れません。出席番号だけで使います。"], ["記録はどこに残りますか？", "先生がコピーしたスプレッドシートの中だけです。ほかの人には見えません。"]]}, {"id": "tsuki", "name": "3D 月と太陽シミュレーター", "grade": "6年", "subject": "理科", "big": "8", "bigSmall": "つの位置", "ribbon": "お試し版", "desc": "月が地球のまわりを回るようすを、3Dで動かして見られるシミュレーター。月の形が日によって変わって見えるわけを、宇宙からの目と地球からの目で比べられます。ふりがなつき。\n※まだ授業では使っていない、できたてのお試し版です。「ここを直してほしい」「こんな機能がほしい」という声があれば、そのつど教えてください。先生方といっしょに、更新しながらアプリを育てていきたいです。", "tags": ["子ども向け", "6年", "理科", "月", "無料"], "copyUrl": "", "openUrl": "tsuki-taiyo/index.html", "slideUrl": "", "videoUrl": "tsuki-taiyo/video.html", "features": [["宇宙と地球、2つの目", "画面の大きな3Dは宇宙から見たようす。右上の小さな画面は、地球から見た月の形です。"], ["教科書の8つの位置", "(あ)〜(く)のボタンで、月を教科書と同じ位置にすぐ動かせます。"], ["予想モード", "地球からの見え方をかくして、みんなで予想してから答え合わせができます。"], ["モデル実験モード", "理科室の実験と同じ、白いボール・電灯・タブレットの見た目に切りかえられます。"]], "howto": ["上の「ひらいて使う」を押す。", "画面の下の〔動かす〕を押すか、スライダーで月を動かす。", "〔ま上から〕〔よこから〕で見る向きをかえる。画面をドラッグして回すこともできます。", "右上の〔予想モード〕で、地球からの見え方をかくして予想する。"], "faq": [["お金はかかりますか？", "かかりません。ひらくだけで使えて、ログインもいりません。"], ["子どもの記録は残りますか？", "残りません。どこにも送られません。"], ["タブレットでも動きますか？", "動きます。指でなぞって回し、2本の指で大きさをかえられます。"]]}]};
 var LINKS = DATA.links || {};
 var APPS = DATA.apps || [];
 
@@ -528,7 +534,7 @@ var APPS = DATA.apps || [];
       '<div class="fwin thumb' + (SLIDES[F.id] ? ' live' : '') + '">' + (SLIDES[F.id] ? slideWin(F.id) : '<div class="cic" style="width:120px;height:120px;border-radius:30px"><b style="font-size:44px">' + esc(F.big) + '</b><small style="font-size:14px">' + esc(F.bigSmall) + '</small></div>') + '</div>' +
       '<div class="fbody"><span class="kicker">' + esc(F.grade) + '・' + esc(F.subject) + '</span><h3>' + esc(F.name) + '</h3>' +
         (free ? '<span class="price">無料</span>' : '') + '<p>' + esc(F.desc) + '</p>' +
-        '<div class="fbtns"><a class="btn main' + (F.copyUrl ? '' : ' off') + '" href="' + (F.copyUrl ? esc(F.copyUrl) : '#') + '">ひな形をコピー</a><button class="btn ghost" id="featMore">くわしく見る</button></div></div></div>';
+        '<div class="fbtns">' + (F.tryUrl ? '<a class="btn main" href="' + esc(F.tryUrl) + '">かんたんに：いますぐ遊ぶ</a>' : '') + '<a class="btn ' + (F.tryUrl ? 'ghost' : 'main') + (F.copyUrl ? '' : ' off') + '" href="' + (F.copyUrl ? esc(F.copyUrl) : '#') + '">' + (F.tryUrl ? 'どっぷり：ひな形をコピー' : 'ひな形をコピー') + '</a><button class="btn ghost" id="featMore">くわしく見る</button></div></div></div>';
     $("featMore").addEventListener("click", function(){ open(F.id); });
   } else { $("featured").style.display = "none"; }
 
@@ -563,6 +569,16 @@ var APPS = DATA.apps || [];
   function act(url, cls, title, sub){
     return '<a class="act ' + cls + (url ? '' : ' off') + '" href="' + (url ? esc(url) : '#') + '"><b>' + title + '</b><span>' + (url ? sub : '準備中') + '</span></a>';
   }
+  function twoWays(a){
+    var li = function(ok, ng){ return '<ul>' + ok.map(function(t){ return '<li>○ ' + t + '</li>'; }).join("") + ng.map(function(t){ return '<li class="ng">× ' + t + '</li>'; }).join("") + '</ul>'; };
+    return '<h4>どちらで始めますか？</h4><div class="ways">' +
+      '<div class="way">' + act(a.tryUrl, "main web", "かんたんに（お試し版）", "押すだけで、すぐ遊べます") +
+        li(["コピーもデプロイもいりません", "ひらがな→漢字→特産品を体験できます", "同じタブレットなら、続きから遊べます"], ["子どもの記録を、先生がまとめて見ることはできません", "別のタブレットには、記録を引きつげません"]) + '</div>' +
+      '<div class="way">' + act(a.copyUrl, "main", "どっぷり（クラスで使う版）", "ひな形をコピー（準備は約5分）") +
+        li(["子どもの記録がスプレッドシートに残ります", "だれがどこまで書けるかを、授業に生かせます"], ["最初にコピーとデプロイの手間がかかります"]) + '</div>' +
+      '</div><p class="waynote">まず触ってみて、クラスで使いたくなったら「どっぷり」へ。</p>' +
+      '<div class="actions">' + act(a.slideUrl, "", "はじめかたスライド", "画面つきで1枚ずつ") + act(a.videoUrl, "", "紹介動画を見る", "どんなことができるか、短い動画で") + '</div>';
+  }
   var VOICES = {};
   function voicesHtml(a){
     var L = VOICES[a.id]; if (!L || !L.length) return '';
@@ -590,14 +606,14 @@ var APPS = DATA.apps || [];
     $("mTitle").textContent = a.name;
     $("mLead").textContent = a.desc;
     $("mBody").innerHTML =
-      '<h4>まずはここから</h4><div class="actions">' +
+      (a.tryUrl ? twoWays(a) : '<h4>まずはここから</h4><div class="actions">' +
         (a.openUrl ? act(a.openUrl, "main web", "ひらいて使う", "ひらくだけ。ログインはいりません") : act(a.copyUrl, "main", "ひな形をコピー", "スプレッドシートができます")) +
         ((a.openUrl && !a.slideUrl) ? '' : act(a.slideUrl, "", "はじめかたスライド", "画面つきで1枚ずつ")) +
         ((a.openUrl && !a.videoUrl) ? '' : act(a.videoUrl, "", "紹介動画を見る", "どんなことができるか、短い動画で")) +
-      '</div>' +
+      '</div>') +
       (COUNTS.copy[id] ? '<p class="copyn">これまでに <b>' + COUNTS.copy[id] + '</b>人の先生がコピーページへ進みました</p>' : '') +
       '<h4>できること</h4><div class="feat">' + a.features.map(function(f){ return '<div><b>' + esc(f[0]) + '</b>' + esc(f[1]) + '</div>'; }).join("") + '</div>' +
-      '<h4>' + (a.openUrl ? 'つかいかた' : 'はじめかた（約5分）') + '</h4><ol class="howto">' + a.howto.map(function(h){ return '<li>' + esc(h).replace(/〔/g,'<code>').replace(/〕/g,'</code>') + '</li>'; }).join("") + '</ol>' +
+      '<h4>' + (a.openUrl ? 'つかいかた' : (a.tryUrl ? 'どっぷり版のはじめかた（約5分）' : 'はじめかた（約5分）')) + '</h4><ol class="howto">' + a.howto.map(function(h){ return '<li>' + esc(h).replace(/〔/g,'<code>').replace(/〕/g,'</code>') + '</li>'; }).join("") + '</ol>' +
       '<h4>よくある質問</h4><div class="faq">' + a.faq.map(function(f){ return '<details><summary>' + esc(f[0]) + '</summary><p>' + esc(f[1]) + '</p></details>'; }).join("") + '</div>' +
       voicesHtml(a) + fbHtml(a);
     $("modal").classList.add("open"); $("modal").setAttribute("aria-hidden", "false");
