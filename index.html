@@ -103,7 +103,8 @@
   .sec-head p{font-size:14px;color:var(--sub);margin-top:4px}
 
   /* 学年のタイル */
-  .grades{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+  .grades{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) minmax(0,1.35fr);gap:12px}
+  .gtile.staff b{font-size:16px;line-height:26px;white-space:nowrap}
   .gtile{font:inherit;text-align:left;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;cursor:pointer;transition:transform .2s,box-shadow .2s,border-color .2s;color:var(--ink)}
   .gtile:hover{transform:translateY(-3px);box-shadow:var(--shadow-up)}
   .gtile b{display:block;font-size:22px;font-weight:900;line-height:1.2}
@@ -171,6 +172,26 @@
   .step::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:46px;height:46px;margin:0 auto 14px;border-radius:50%;background:var(--green);color:#fff;font-weight:900;font-size:18px;box-shadow:0 0 0 6px var(--bg)}
   .step h3{font-size:16px;font-weight:900;margin-bottom:4px}
   .step p{font-size:13px;color:var(--sub)}
+
+  .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .two .pcol{display:flex;flex-direction:column}
+  .two .pm{flex:1;margin:10px 0 16px}
+  .two .pm li{padding:4px 0 4px 1.5em;text-indent:-1.5em}
+  .two .pm li::before,.two .pm li::after{content:none}
+  .two .pm li.ng{color:var(--sub)}
+  .two .who,.howpanel .who{font-size:13px;color:var(--sub)}
+  .howbtn{font:inherit;font-weight:900;font-size:14px;cursor:pointer;border:1.5px solid var(--green);background:#fff;color:var(--green-d);border-radius:999px;padding:9px 18px}
+  .howbtn[aria-expanded="true"]{background:var(--green);color:#fff}
+  .howpanel{margin-top:30px}
+  .howpanel .who{text-align:center;margin-bottom:18px}
+  .steps.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .way.none p{font-size:13px;color:var(--sub);margin-top:10px}
+  .way.none p strong{color:var(--ink)}
+  .cways{display:flex;gap:6px;flex-wrap:wrap;font-size:12px;font-weight:700}
+  .cways span{border-radius:8px;padding:2px 10px;border:1.5px solid var(--line)}
+  .cways .yes{background:var(--pale);border-color:var(--green);color:var(--green-d)}
+  .cways .no{color:var(--sub);border-style:dashed}
+  @media (max-width:700px){ .two,.steps.three{grid-template-columns:1fr} }
 
   /* つくった人 */
   .maker{display:grid;grid-template-columns:auto 1fr auto;gap:24px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:22px;padding:28px 30px;box-shadow:var(--shadow)}
@@ -283,6 +304,7 @@
 
   @media (max-width:880px){
     .grades{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .gtile.staff{grid-column:1/-1}
     .featured{grid-template-columns:1fr}
     .fwin{min-height:220px}
     .fwin .lw{zoom:1.25}
@@ -375,12 +397,34 @@
 
   <section id="how">
     <div class="wrap">
-      <div class="sec-head reveal"><div><h2>はじめかた：どのアプリも同じ4ステップ</h2><p>コードを書く必要はありません。記録は先生ご自身のGoogleドライブに残ります。</p></div></div>
-      <div class="steps reveal">
+      <div class="sec-head reveal"><div><h2>はじめかた：2つの始め方</h2><p>アプリによって、片方だけのものもあります。カードで確かめられます。</p></div></div>
+      <div class="two reveal">
+        <div class="pcol">
+          <h3>かんたん</h3><p class="who">ひらくだけ。まず試したい先生に。</p>
+          <ul class="pm"><li>○ ログインも準備もいらず、すぐ使える</li><li class="ng">× 子どもの記録を、先生がまとめて見られない</li><li class="ng">× アプリによっては、内容が一部だけ</li></ul>
+          <button type="button" class="howbtn" data-how="howEasy" aria-expanded="false">やり方を見る</button>
+        </div>
+        <div class="pcol">
+          <h3>どっぷり</h3><p class="who">ひな形をコピー。自分の学級で使いこみたい先生に。</p>
+          <ul class="pm"><li>○ 記録が、先生のGoogleドライブに残る</li><li class="ng">× はじめに約5分の準備と、Googleアカウントがいる</li><li class="ng">× 学校の設定によっては使えないことがある</li></ul>
+          <button type="button" class="howbtn" data-how="howFull" aria-expanded="false">やり方を見る</button>
+        </div>
+      </div>
+      <div class="howpanel" id="howEasy" hidden>
+        <div class="steps three">
+          <div class="step"><h3>アプリを選ぶ</h3><p>アプリ一覧で、「かんたん」があるカードを押します。</p></div>
+          <div class="step"><h3>ひらく</h3><p>「かんたん」のボタンを押します。</p></div>
+          <div class="step"><h3>そのまま使う</h3><p>ログインなしで始められます。</p></div>
+        </div>
+      </div>
+      <div class="howpanel" id="howFull" hidden>
+        <p class="who">コードを書く必要はありません。画面の細かいところは、アプリごとの「はじめかた」で確かめてください。</p>
+      <div class="steps">
         <div class="step"><h3>ひな形をコピー</h3><p>「ひな形をコピー」を押すと、先生のGoogleドライブにスプレッドシートができます。</p></div>
         <div class="step"><h3>ウェブアプリにする</h3><p>めくるスライドを見ながら、「デプロイ」のボタンを順に押すだけ。</p></div>
-        <div class="step"><h3>合言葉を決める</h3><p>はじめに開くと設定画面が出ます。4けたの合言葉と学級の人数を入れます。</p></div>
-        <div class="step"><h3>子どもに配る</h3><p>できたURLをClassroomなどで配れば完了。出席番号を押すだけで始められます。</p></div>
+        <div class="step"><h3>はじめの設定</h3><p>開くと設定画面が出ます。学級の人数などを入れます。</p></div>
+        <div class="step"><h3>使いはじめる</h3><p>子ども用アプリはURLをClassroomなどで配ります。先生用アプリはブックマークします。</p></div>
+      </div>
       </div>
     </div>
   </section>
@@ -440,7 +484,7 @@
 
 <script>
 /* 一覧とリンクは、スプレッドシート「さらっとアプリ箱」から読みこみます（ローダー式）。 */
-var DATA = {"links": {"x": "https://x.com/nagi_teacher01", "instagram": "https://www.instagram.com/hiroki01.est/", "note": "https://note.com/nagi_teacher01"}, "apps": [{"id": "todofuken", "name": "さらっと都道府県", "grade": "4年", "subject": "社会", "big": "47", "bigSmall": "都道府県", "ribbon": "公開中", "desc": "47都道府県と、県名とちがう県庁所在地を、ひらがな→漢字の順に書けるようになる練習アプリ。特産品のステージもあります。", "tags": ["子ども向け", "4年", "社会", "無料"], "copyUrl": "https://docs.google.com/spreadsheets/d/1dsgoKrpj3-zwpqNDSngdu0q-ebh4zUdukeDh4KOklE8/copy", "slideUrl": "todofuken/index.html", "videoUrl": "todofuken/video.html", "features": [["3つのステージ", "県名 → 県庁所在地 → 特産品。子どもの「特産品もやりたい」から生まれました。"], ["ひらがな → 漢字", "ヒントなしのひらがなが書けてから、点数の高い漢字問題へ進みます。"], ["3つの入力方法", "キーボード・50音表・フリック（先生の許可）から選べます。予測変換で答えが出ません。"], ["メダルと光る地図", "銅・銀・金・プラチナ・レジェンド・神様。正答率が上がると県が光ります。"]], "howto": ["上の「ひな形をコピー」を押し、〔コピーを作成〕を押す。", "コピーしたスプレッドシートで〔拡張機能〕→〔Apps Script〕を開く。", "右上の〔デプロイ〕→〔新しいデプロイ〕。種類は〔ウェブアプリ〕、アクセスできるユーザーは学校の設定に合わせて選び、〔デプロイ〕。", "許可を求められたら、先生ご自身のアカウントで〔許可〕。", "出てきたURLを開き、設定画面で4けたの合言葉と人数を入れる。", "「先生」ボタンで1問ためしてから、URLを子どもに配る。"], "faq": [["お金はかかりますか？", "かかりません。Googleアカウントだけで動き、外部のサービスやAIは使っていません。"], ["子どもの記録はどこに残りますか？", "先生がコピーしたスプレッドシートの中です。ほかの人のところへ送られることはありません。"], ["学校のアカウントで動かないときは？", "自治体によってApps Scriptのウェブアプリが止められていることがあります。学校の情報担当の方に相談してみてください。"]], "tryUrl": "todofuken/play.html"}, {"id": "shukudai", "name": "さらっと宿題チェック", "grade": "先生用", "subject": "学級経営", "big": "5", "bigSmall": "つの画面", "ribbon": "準備中", "desc": "宿題・持ち物・提出物の出しわすれを、出席番号のボタンでさっと記録する先生用アプリ。子どもの名前は入れません。一覧表は、A4横でそのまま印刷できます。", "tags": ["先生用", "宿題", "提出物", "学級経営", "無料"], "copyUrl": "https://docs.google.com/spreadsheets/d/122j5bvVln_Vj6qwTI3l5z4gr7v3_Fxi4L44dk_qBE00/copy", "slideUrl": "hajime.html", "videoUrl": "video.html", "features": [["ボタンでさっと記録", "出席番号を押すだけで○と未を切りかえ。日付も自動で入ります。"], ["提出物の一覧", "提出物ごとに、だれが未提出かが一目でわかります。「報告」ボタンで、そのまま連絡用の文章をコピーできます。"], ["A4横の一覧表", "印刷して教室にはれる表が、ワンボタンで出ます。"], ["ふりかえり", "提出の様子を、あとから見かえせます。"], ["はじめの設定", "学級名・人数・宿題の種類を、最初の画面で決めるだけ。"]], "howto": ["上の「ひな形をコピー」を押し、〔コピーを作成〕を押す。", "コピーしたスプレッドシートで〔拡張機能〕→〔Apps Script〕を開く。", "右上の〔デプロイ〕→〔新しいデプロイ〕。種類は〔ウェブアプリ〕、実行は〔自分〕、アクセスできるユーザーは〔自分のみ〕にして〔デプロイ〕。", "許可を求められたら、先生ご自身のアカウントで〔許可〕。", "出てきたURLをブックマークして開き、黒い画面の中心を長く押す。", "最初に出る設定画面で、学級名・人数・宿題の種類を決める。"], "faq": [["お金はかかりますか？", "かかりません。Googleアカウントだけで動き、外部のサービスやAIは使っていません。"], ["子どもの名前は入れますか？", "入れません。出席番号だけで使います。"], ["記録はどこに残りますか？", "先生がコピーしたスプレッドシートの中だけです。ほかの人には見えません。"]]}, {"id": "tsuki", "name": "3D 月と太陽シミュレーター", "grade": "6年", "subject": "理科", "big": "8", "bigSmall": "つの位置", "ribbon": "お試し版", "desc": "月が地球のまわりを回るようすを、3Dで動かして見られるシミュレーター。月の形が日によって変わって見えるわけを、宇宙からの目と地球からの目で比べられます。ふりがなつき。\n※まだ授業では使っていない、できたてのお試し版です。「ここを直してほしい」「こんな機能がほしい」という声があれば、そのつど教えてください。先生方といっしょに、更新しながらアプリを育てていきたいです。", "tags": ["子ども向け", "6年", "理科", "月", "無料"], "copyUrl": "", "openUrl": "tsuki-taiyo/index.html", "slideUrl": "", "videoUrl": "tsuki-taiyo/video.html", "features": [["宇宙と地球、2つの目", "画面の大きな3Dは宇宙から見たようす。右上の小さな画面は、地球から見た月の形です。"], ["教科書の8つの位置", "(あ)〜(く)のボタンで、月を教科書と同じ位置にすぐ動かせます。"], ["予想モード", "地球からの見え方をかくして、みんなで予想してから答え合わせができます。"], ["モデル実験モード", "理科室の実験と同じ、白いボール・電灯・タブレットの見た目に切りかえられます。"]], "howto": ["上の「ひらいて使う」を押す。", "画面の下の〔動かす〕を押すか、スライダーで月を動かす。", "〔ま上から〕〔よこから〕で見る向きをかえる。画面をドラッグして回すこともできます。", "右上の〔予想モード〕で、地球からの見え方をかくして予想する。"], "faq": [["お金はかかりますか？", "かかりません。ひらくだけで使えて、ログインもいりません。"], ["子どもの記録は残りますか？", "残りません。どこにも送られません。"], ["タブレットでも動きますか？", "動きます。指でなぞって回し、2本の指で大きさをかえられます。"]]}, {"id": "chiso", "name": "3D 地層のでき方シミュレーター", "grade": "6年", "subject": "理科", "big": "6", "bigSmall": "層まで", "ribbon": "お試し版", "desc": "川から土砂を流すと、れき・砂・どろが分かれて積もるようすを3Dで見られるシミュレーター。火山のふん火、隆起、地震（断層）で大地が変わるようすも、自分の手でためせます。ペットボトル実験と12問の4択クイズつき。\n※まだ授業では使っていない、できたてのお試し版です。「ここを直してほしい」「こんな機能がほしい」という声があれば、そのつど教えてください。先生方といっしょに、更新しながらアプリを育てていきたいです。", "tags": ["子ども向け", "6年", "理科", "地層", "無料"], "copyUrl": "", "openUrl": "chiso/index.html", "slideUrl": "", "videoUrl": "", "features": [["流すと、層ができる", "水の勢いを「おだやか・ふつう・大雨」で変えて、何度も流せます。"], ["大地の変化もためせる", "火山のふん火、隆起、地震（断層）を、ボタンひとつで起こせます。"], ["予想モード", "地層をかくして、みんなで予想してから答え合わせができます。"], ["確かめまで1つで", "ペットボトル実験と、解説つきの4択クイズが入っています。"]], "howto": ["上の「ひらいて使う」を押す。", "画面の下で水の勢いを選んで、〔土砂を流す〕を押す。", "〔火山ふん火〕〔隆起〕〔地震〕で大地を変える。画面をドラッグして回すこともできます。", "右上の〔予想〕で地層をかくして、予想してからオープンする。"], "faq": [["お金はかかりますか？", "かかりません。ひらくだけで使えて、ログインもいりません。"], ["子どもの記録は残りますか？", "クイズの点数だけが、その端末の中に残ります。どこにも送られません。"], ["タブレットでも動きますか？", "タブレットの大きさの画面で表示を確かめています。指でなぞって回せます。"]]}]};
+var DATA = {"links": {"x": "https://x.com/nagi_teacher01", "instagram": "https://www.instagram.com/hiroki01.est/", "note": "https://note.com/nagi_teacher01"}, "apps": [{"id": "todofuken", "name": "さらっと都道府県", "grade": "4〜6年", "subject": "社会", "big": "47", "bigSmall": "都道府県", "ribbon": "公開中", "desc": "47都道府県と、県名とちがう県庁所在地を、ひらがな→漢字の順に書けるようになる練習アプリ。特産品のステージもあります。", "tags": ["子ども向け", "4〜6年", "社会", "無料"], "copyUrl": "https://docs.google.com/spreadsheets/d/1dsgoKrpj3-zwpqNDSngdu0q-ebh4zUdukeDh4KOklE8/copy", "slideUrl": "todofuken/index.html", "videoUrl": "todofuken/video.html", "features": [["3つのステージ", "県名 → 県庁所在地 → 特産品。子どもの「特産品もやりたい」から生まれました。"], ["ひらがな → 漢字", "ヒントなしのひらがなが書けてから、点数の高い漢字問題へ進みます。"], ["3つの入力方法", "キーボード・50音表・フリック（先生の許可）から選べます。予測変換で答えが出ません。"], ["メダルと光る地図", "銅・銀・金・プラチナ・レジェンド・神様。正答率が上がると県が光ります。"]], "howto": ["上の「ひな形をコピー」を押し、〔コピーを作成〕を押す。", "コピーしたスプレッドシートで〔拡張機能〕→〔Apps Script〕を開く。", "右上の〔デプロイ〕→〔新しいデプロイ〕。種類は〔ウェブアプリ〕、アクセスできるユーザーは学校の設定に合わせて選び、〔デプロイ〕。", "許可を求められたら、先生ご自身のアカウントで〔許可〕。", "出てきたURLを開き、設定画面で4けたの合言葉と人数を入れる。", "「先生」ボタンで1問ためしてから、URLを子どもに配る。"], "faq": [["お金はかかりますか？", "かかりません。Googleアカウントだけで動き、外部のサービスやAIは使っていません。"], ["子どもの記録はどこに残りますか？", "先生がコピーしたスプレッドシートの中です。ほかの人のところへ送られることはありません。"], ["学校のアカウントで動かないときは？", "自治体によってApps Scriptのウェブアプリが止められていることがあります。学校の情報担当の方に相談してみてください。"]], "tryUrl": "todofuken/play.html", "grades": ["4年", "5年", "6年"]}, {"id": "shukudai", "name": "さらっと宿題チェック", "grade": "先生の校務", "subject": "学級経営", "big": "5", "bigSmall": "つの画面", "ribbon": "準備中", "desc": "宿題・持ち物・提出物の出しわすれを、出席番号のボタンでさっと記録する先生用アプリ。子どもの名前は入れません。一覧表は、A4横でそのまま印刷できます。", "tags": ["先生用", "宿題", "提出物", "学級経営", "無料"], "copyUrl": "https://docs.google.com/spreadsheets/d/122j5bvVln_Vj6qwTI3l5z4gr7v3_Fxi4L44dk_qBE00/copy", "slideUrl": "hajime.html", "videoUrl": "video.html", "features": [["ボタンでさっと記録", "出席番号を押すだけで○と未を切りかえ。日付も自動で入ります。"], ["提出物の一覧", "提出物ごとに、だれが未提出かが一目でわかります。「報告」ボタンで、そのまま連絡用の文章をコピーできます。"], ["A4横の一覧表", "印刷して教室にはれる表が、ワンボタンで出ます。"], ["ふりかえり", "提出の様子を、あとから見かえせます。"], ["はじめの設定", "学級名・人数・宿題の種類を、最初の画面で決めるだけ。"]], "howto": ["上の「ひな形をコピー」を押し、〔コピーを作成〕を押す。", "コピーしたスプレッドシートで〔拡張機能〕→〔Apps Script〕を開く。", "右上の〔デプロイ〕→〔新しいデプロイ〕。種類は〔ウェブアプリ〕、実行は〔自分〕、アクセスできるユーザーは〔自分のみ〕にして〔デプロイ〕。", "許可を求められたら、先生ご自身のアカウントで〔許可〕。", "出てきたURLをブックマークして開き、黒い画面の中心を長く押す。", "最初に出る設定画面で、学級名・人数・宿題の種類を決める。"], "faq": [["お金はかかりますか？", "かかりません。Googleアカウントだけで動き、外部のサービスやAIは使っていません。"], ["子どもの名前は入れますか？", "入れません。出席番号だけで使います。"], ["記録はどこに残りますか？", "先生がコピーしたスプレッドシートの中だけです。ほかの人には見えません。"]]}, {"id": "tsuki", "name": "3D 月と太陽シミュレーター", "grade": "6年", "subject": "理科", "big": "8", "bigSmall": "つの位置", "ribbon": "お試し版", "desc": "月が地球のまわりを回るようすを、3Dで動かして見られるシミュレーター。月の形が日によって変わって見えるわけを、宇宙からの目と地球からの目で比べられます。ふりがなつき。\n※まだ授業では使っていない、できたてのお試し版です。「ここを直してほしい」「こんな機能がほしい」という声があれば、そのつど教えてください。先生方といっしょに、更新しながらアプリを育てていきたいです。", "tags": ["子ども向け", "6年", "理科", "月", "無料"], "copyUrl": "", "openUrl": "tsuki-taiyo/index.html", "slideUrl": "", "videoUrl": "tsuki-taiyo/video.html", "features": [["宇宙と地球、2つの目", "画面の大きな3Dは宇宙から見たようす。右上の小さな画面は、地球から見た月の形です。"], ["教科書の8つの位置", "(あ)〜(く)のボタンで、月を教科書と同じ位置にすぐ動かせます。"], ["予想モード", "地球からの見え方をかくして、みんなで予想してから答え合わせができます。"], ["モデル実験モード", "理科室の実験と同じ、白いボール・電灯・タブレットの見た目に切りかえられます。"]], "howto": ["上の「ひらいて使う」を押す。", "画面の下の〔動かす〕を押すか、スライダーで月を動かす。", "〔ま上から〕〔よこから〕で見る向きをかえる。画面をドラッグして回すこともできます。", "右上の〔予想モード〕で、地球からの見え方をかくして予想する。"], "faq": [["お金はかかりますか？", "かかりません。ひらくだけで使えて、ログインもいりません。"], ["子どもの記録は残りますか？", "残りません。どこにも送られません。"], ["タブレットでも動きますか？", "動きます。指でなぞって回し、2本の指で大きさをかえられます。"]], "easyNote": "記録は残りません。"}, {"id": "chiso", "name": "3D 地層のでき方シミュレーター", "grade": "6年", "subject": "理科", "big": "6", "bigSmall": "層まで", "ribbon": "お試し版", "desc": "川から土砂を流すと、れき・砂・どろが分かれて積もるようすを3Dで見られるシミュレーター。火山のふん火、隆起、地震（断層）で大地が変わるようすも、自分の手でためせます。ペットボトル実験と12問の4択クイズつき。\n※まだ授業では使っていない、できたてのお試し版です。「ここを直してほしい」「こんな機能がほしい」という声があれば、そのつど教えてください。先生方といっしょに、更新しながらアプリを育てていきたいです。", "tags": ["子ども向け", "6年", "理科", "地層", "無料"], "copyUrl": "", "openUrl": "chiso/index.html", "slideUrl": "", "videoUrl": "", "features": [["流すと、層ができる", "水の勢いを「おだやか・ふつう・大雨」で変えて、何度も流せます。"], ["大地の変化もためせる", "火山のふん火、隆起、地震（断層）を、ボタンひとつで起こせます。"], ["予想モード", "地層をかくして、みんなで予想してから答え合わせができます。"], ["確かめまで1つで", "ペットボトル実験と、解説つきの4択クイズが入っています。"]], "howto": ["上の「ひらいて使う」を押す。", "画面の下で水の勢いを選んで、〔土砂を流す〕を押す。", "〔火山ふん火〕〔隆起〕〔地震〕で大地を変える。画面をドラッグして回すこともできます。", "右上の〔予想〕で地層をかくして、予想してからオープンする。"], "faq": [["お金はかかりますか？", "かかりません。ひらくだけで使えて、ログインもいりません。"], ["子どもの記録は残りますか？", "クイズの点数だけが、その端末の中に残ります。どこにも送られません。"], ["タブレットでも動きますか？", "タブレットの大きさの画面で表示を確かめています。指でなぞって回せます。"]], "easyNote": "クイズの点数だけが、その端末に残ります。"}]};
 var LINKS = DATA.links || {};
 var APPS = DATA.apps || [];
 
@@ -497,7 +541,8 @@ var APPS = DATA.apps || [];
 
   var current = "すべて";
   function gnum(g){ var m = String(g).match(/\d+/); return m ? +m[0] : 99; }
-  var grades = []; APPS.forEach(function(a){ if (grades.indexOf(a.grade) < 0) grades.push(a.grade); });
+  function gl(a){ return a.grades || [a.grade]; }
+  var grades = []; APPS.forEach(function(a){ gl(a).forEach(function(g){ if (grades.indexOf(g) < 0) grades.push(g); }); });
   grades.sort(function(x, y){ return gnum(x) - gnum(y); });
 
   // 学年タイル（1〜6年）
@@ -507,9 +552,9 @@ var APPS = DATA.apps || [];
     [].forEach.call(document.querySelectorAll(".tab"), function(t){ t.classList.toggle("on", t.getAttribute("data-g") === g); });
     render();
   }
-  $("grades").innerHTML = [1,2,3,4,5,6].map(function(n){
-    var g = n + "年", c = APPS.filter(function(a){ return a.grade === g; }).length;
-    return '<button class="gtile' + (c ? '' : ' zero') + '" data-g="' + g + '"><b>' + g + '</b><span>' + (c ? c + 'こ のアプリ' : 'じゅんび中') + '</span></button>';
+  $("grades").innerHTML = ["1年","2年","3年","4年","5年","6年","先生の校務"].map(function(g){
+    var c = APPS.filter(function(a){ return gl(a).indexOf(g) >= 0; }).length;
+    return '<button class="gtile' + (c ? '' : ' zero') + (g === "先生の校務" ? ' staff' : '') + '" data-g="' + g + '"><b>' + g + '</b><span>' + (c ? c + 'こ のアプリ' : 'じゅんび中') + '</span></button>';
   }).join("");
   $("grades").addEventListener("click", function(e){
     var t = e.target.closest(".gtile"); if (!t) return;
@@ -521,7 +566,7 @@ var APPS = DATA.apps || [];
   $("tabs").addEventListener("click", function(e){ var t = e.target.closest(".tab"); if (t) setGrade(t.getAttribute("data-g")); });
 
   // よく使われることば
-  var qs = []; APPS.forEach(function(a){ [a.subject].concat(a.tags || []).forEach(function(t){ if (t && qs.indexOf(t) < 0 && t !== a.grade) qs.push(t); }); });
+  var qs = []; APPS.forEach(function(a){ [a.subject].concat(a.tags || []).forEach(function(t){ if (t && qs.indexOf(t) < 0 && !/年$|校務/.test(t)) qs.push(t); }); });
   $("quick").innerHTML = qs.length ? '<span>よく使われることば：</span>' + qs.slice(0, 6).map(function(t){ return '<button type="button" data-q="' + esc(t) + '">' + esc(t) + '</button>'; }).join("") : "";
   $("quick").addEventListener("click", function(e){ var b = e.target.closest("button"); if (!b) return; $("q").value = b.getAttribute("data-q"); render(); $("apps").scrollIntoView({behavior:"smooth"}); });
 
@@ -548,13 +593,14 @@ var APPS = DATA.apps || [];
       '<div class="tags">' + a.tags.map(function(t){
         var cls = t === "子ども向け" ? " t-kids" : (t === "無料" ? " t-free" : "");
         return '<span class="tag' + cls + '">' + esc(t) + '</span>'; }).join("") + '</div>' +
+      '<div class="cways"><span class="' + (a.tryUrl || a.openUrl ? 'yes' : 'no') + '">かんたん' + (a.tryUrl || a.openUrl ? '' : 'なし') + '</span><span class="' + (a.copyUrl ? 'yes' : 'no') + '">どっぷり' + (a.copyUrl ? '' : 'なし') + '</span></div>' +
       '<div class="cfoot">できること・はじめかた<i>→</i></div></button>';
   }
   function render(){
     var q = $("q").value.trim().toLowerCase();
     var list = APPS.filter(function(a){
-      var hay = (a.name + a.desc + a.tags.join(" ") + a.grade + a.subject).toLowerCase();
-      return (current === "すべて" || a.grade === current) && (!q || hay.indexOf(q) >= 0);
+      var hay = (a.name + a.desc + a.tags.join(" ") + a.grade + gl(a).join(" ") + a.subject).toLowerCase();
+      return (current === "すべて" || gl(a).indexOf(current) >= 0) && (!q || hay.indexOf(q) >= 0);
     });
     var html = list.map(card).join("");
     if (!q) html += '<div class="card soon"><div><b>＋ つぎのアプリを準備中</b>教室で試してから、ここに並べます。</div></div>';
@@ -565,19 +611,42 @@ var APPS = DATA.apps || [];
   $("q").addEventListener("input", render);
   render();
 
+  // はじめかたの「やり方を見る」
+  [].forEach.call(document.querySelectorAll(".howbtn"), function(b){
+    b.addEventListener("click", function(){
+      var was = b.getAttribute("aria-expanded") === "true";
+      [].forEach.call(document.querySelectorAll(".howbtn"), function(x){ x.setAttribute("aria-expanded", "false"); x.textContent = "やり方を見る"; $(x.getAttribute("data-how")).hidden = true; });
+      if (!was) { b.setAttribute("aria-expanded", "true"); b.textContent = "とじる"; $(b.getAttribute("data-how")).hidden = false; }
+    });
+  });
+
   // 詳細
   function act(url, cls, title, sub){
     return '<a class="act ' + cls + (url ? '' : ' off') + '" href="' + (url ? esc(url) : '#') + '"><b>' + title + '</b><span>' + (url ? sub : '準備中') + '</span></a>';
   }
   function twoWays(a){
     var li = function(ok, ng){ return '<ul>' + ok.map(function(t){ return '<li>○ ' + t + '</li>'; }).join("") + ng.map(function(t){ return '<li class="ng">× ' + t + '</li>'; }).join("") + '</ul>'; };
-    return '<h4>どちらで始めますか？</h4><div class="ways">' +
-      '<div class="way">' + act(a.tryUrl, "main web", "かんたんに（お試し版）", "押すだけで、すぐ遊べます") +
-        li(["コピーもデプロイもいりません", "ひらがな→漢字→特産品を体験できます", "同じタブレットなら、続きから遊べます"], ["子どもの記録を、先生がまとめて見ることはできません", "別のタブレットには、記録を引きつげません"]) + '</div>' +
-      '<div class="way">' + act(a.copyUrl, "main", "どっぷり（クラスで使う版）", "ひな形をコピー（準備は約5分）") +
-        li(["子どもの記録がスプレッドシートに残ります", "だれがどこまで書けるかを、授業に生かせます"], ["最初にコピーとデプロイの手間がかかります"]) + '</div>' +
-      '</div><p class="waynote">まず触ってみて、クラスで使いたくなったら「どっぷり」へ。</p>' +
-      '<div class="actions">' + act(a.slideUrl, "", "はじめかたスライド", "画面つきで1枚ずつ") + act(a.videoUrl, "", "紹介動画を見る", "どんなことができるか、短い動画で") + '</div>';
+    var none = function(name, only, why){ return '<div class="way none"><div class="act off"><b>' + name + '</b><span>このアプリにはありません</span></div><p><strong>このアプリは「' + only + '」だけです。</strong><br>' + why + '</p></div>'; };
+    var easy, full, note;
+    if (a.tryUrl) {
+      easy = '<div class="way">' + act(a.tryUrl, "main web", "かんたんに（お試し版）", "押すだけで、すぐ遊べます") +
+        li(["コピーもデプロイもいりません", "ひらがな→漢字→特産品を体験できます", "同じタブレットなら、続きから遊べます"], ["子どもの記録を、先生がまとめて見ることはできません", "別のタブレットには、記録を引きつげません"]) + '</div>';
+    } else if (a.openUrl) {
+      easy = '<div class="way">' + act(a.openUrl, "main web", "かんたん（ひらいて使う）", "ひらくだけ。ログインはいりません") +
+        li(["ひらくだけで、すべての機能が使えます", "コピーもデプロイもいりません", a.easyNote || ""].filter(Boolean), []) + '</div>';
+    } else {
+      easy = none("かんたん", "どっぷり", "記録を残して使うアプリなので、はじめにひな形のコピーと設定（約5分）が必要です。");
+    }
+    if (a.copyUrl) {
+      full = '<div class="way">' + act(a.copyUrl, "main", "どっぷり（自分の学級で使う版）", "ひな形をコピー（準備は約5分）") +
+        li(["記録が、先生のスプレッドシートに残ります"], ["最初にコピーとデプロイの手間がかかります", "学校の設定によっては使えないことがあります"]) + '</div>';
+    } else {
+      full = none("どっぷり", "かんたん", "ひらくだけで、すべての機能が使えます。準備はいりません。");
+    }
+    note = (a.tryUrl && a.copyUrl) ? '<p class="waynote">まず触ってみて、学級で使いたくなったら「どっぷり」へ。</p>' : '';
+    var more = a.openUrl ? (a.slideUrl ? act(a.slideUrl, "", "はじめかたスライド", "画面つきで1枚ずつ") : '') + (a.videoUrl ? act(a.videoUrl, "", "紹介動画を見る", "どんなことができるか、短い動画で") : '')
+      : act(a.slideUrl, "", "はじめかたスライド", "画面つきで1枚ずつ") + act(a.videoUrl, "", "紹介動画を見る", "どんなことができるか、短い動画で");
+    return '<h4>どちらで始めますか？</h4><div class="ways">' + easy + full + '</div>' + note + (more ? '<div class="actions">' + more + '</div>' : '');
   }
   var VOICES = {};
   function voicesHtml(a){
@@ -606,11 +675,7 @@ var APPS = DATA.apps || [];
     $("mTitle").textContent = a.name;
     $("mLead").textContent = a.desc;
     $("mBody").innerHTML =
-      (a.tryUrl ? twoWays(a) : '<h4>まずはここから</h4><div class="actions">' +
-        (a.openUrl ? act(a.openUrl, "main web", "ひらいて使う", "ひらくだけ。ログインはいりません") : act(a.copyUrl, "main", "ひな形をコピー", "スプレッドシートができます")) +
-        ((a.openUrl && !a.slideUrl) ? '' : act(a.slideUrl, "", "はじめかたスライド", "画面つきで1枚ずつ")) +
-        ((a.openUrl && !a.videoUrl) ? '' : act(a.videoUrl, "", "紹介動画を見る", "どんなことができるか、短い動画で")) +
-      '</div>') +
+      twoWays(a) +
       (COUNTS.copy[id] ? '<p class="copyn">これまでに <b>' + COUNTS.copy[id] + '</b>人の先生がコピーページへ進みました</p>' : '') +
       '<h4>できること</h4><div class="feat">' + a.features.map(function(f){ return '<div><b>' + esc(f[0]) + '</b>' + esc(f[1]) + '</div>'; }).join("") + '</div>' +
       '<h4>' + (a.openUrl ? 'つかいかた' : (a.tryUrl ? 'どっぷり版のはじめかた（約5分）' : 'はじめかた（約5分）')) + '</h4><ol class="howto">' + a.howto.map(function(h){ return '<li>' + esc(h).replace(/〔/g,'<code>').replace(/〕/g,'</code>') + '</li>'; }).join("") + '</ol>' +
