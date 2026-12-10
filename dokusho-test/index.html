@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>バーコード読み取りの試し</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic",Meiryo,sans-serif;background:#f3f8f4;color:#1f2d25;line-height:1.6}
+main{max-width:520px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:22px;margin:0 0 4px;color:#1d6b45}
+p{margin:4px 0 12px}
+button,.btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;margin:10px 0;font:inherit;font-weight:700;font-size:17px;text-align:center;cursor:pointer;background:#1d6b45;color:#fff}
+.sub{background:#fff;color:#1d6b45;border:2px solid #1d6b45}
+video{width:100%;border-radius:14px;background:#000;aspect-ratio:4/3;object-fit:cover}
+input{width:100%;font:inherit;font-size:18px;padding:12px;border:2px solid #b9d3c3;border-radius:10px;background:#fff;color:inherit}
+label{display:block;font-weight:700;margin-top:10px;font-size:14px}
+.card{background:#fff;border-radius:16px;padding:16px;margin-top:16px;border-left:8px solid #1d6b45}
+#log{list-style:none;padding:0;margin:8px 0 0}
+#log li{padding:4px 0;border-bottom:1px solid #d9e8df;font-size:14px}
+.small{font-size:12px;color:#5b6d62}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main>
+<h1>バーコード読み取りの試し</h1>
+<p>本のうらの、<b>978からはじまる方</b>（上のだん）を写します。</p>
+
+<button id="start">カメラで読む</button>
+<div id="cam" hidden>
+  <video id="video" playsinline muted></video>
+  <button id="stop" class="sub">カメラをとじる</button>
+</div>
+<label class="btn sub">写真をとって読む<input id="photo" type="file" accept="image/*" capture="environment" hidden></label>
+<label for="num">番号を打つ（13けた）</label>
+<input id="num" inputmode="numeric" maxlength="17" placeholder="978…">
+<button id="go" class="sub">この番号でしらべる</button>
+
+<div class="card" id="result" hidden>
+  <div class="small" id="isbn"></div>
+  <label for="title">題名</label><input id="title">
+  <label for="author">書いた人</label><input id="author">
+  <label for="pages">ページ数</label><input id="pages" inputmode="numeric">
+  <p id="height"></p>
+</div>
+
+<div class="card">
+  <b>試した結果</b>
+  <ul id="log"><li>まだ何もしていません</li></ul>
+</div>
+<p class="small">しらべるときは、本の番号だけを国立国会図書館サーチに送ります。写真は送りません。記録は残りません。<br>本の情報の出典：国立国会図書館サーチ（https://ndlsearch.ndl.go.jp/）</p>
+</main>
+<script src="zxing.min.js"></script>
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+var reader=null,first=true,busy=false;
+function log(t){var u=$('log');if(first){u.textContent='';first=false}var li=document.createElement('li');li.textContent=t;u.appendChild(li)}
+function hints(){var m=new Map();m.set(ZXing.DecodeHintType.POSSIBLE_FORMATS,[ZXing.BarcodeFormat.EAN_13]);m.set(ZXing.DecodeHintType.TRY_HARDER,true);return m}
+function isIsbn(s){if(!/^97[89]\d{10}$/.test(s))return false;var t=0;for(var i=0;i<13;i++)t+=Number(s[i])*(i%2?3:1);return t%10===0}
+function stop(){if(reader){reader.reset();reader=null}$('cam').hidden=true;$('start').hidden=false}
+
+$('start').onclick=function(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){log('カメラ：この画面では使えません');return}
+  $('cam').hidden=false;$('start').hidden=true;busy=false;
+  reader=new ZXing.BrowserMultiFormatReader(hints(),200);
+  reader.decodeFromConstraints({video:{facingMode:'environment',width:{ideal:1280}}},$('video'),function(r){
+    if(!r||busy)return;
+    var c=r.getText();if(!isIsbn(c))return;
+    busy=true;stop();log('カメラ：読めました');lookup(c);
+  }).then(function(){log('カメラ：ひらけました')})
+    .catch(function(e){log('カメラ：ひらけませんでした（'+e.name+'）');stop()});
+};
+$('stop').onclick=stop;
+
+$('photo').onchange=function(){
+  var f=this.files[0];this.value='';if(!f)return;stop();
+  var url=URL.createObjectURL(f),img=new Image();
+  img.onload=function(){
+    var found=null;
+    /* 全体 → 中央 → 上下左右の順に、大きさを変えて読む */
+    var areas=[[0,0,1,1],[.1,.2,.8,.6],[.2,.3,.6,.4],[0,0,1,.55],[0,.45,1,.55]];
+    [1600,1000].forEach(function(w){areas.forEach(function(a){
+      if(found)return;
+      var sw=img.width*a[2],sh=img.height*a[3],k=Math.min(1,w/sw);
+      var cv=document.createElement('canvas');cv.width=Math.round(sw*k);cv.height=Math.round(sh*k);
+      cv.getContext('2d').drawImage(img,img.width*a[0],img.height*a[1],sw,sh,0,0,cv.width,cv.height);
+      try{
+        var bmp=new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(new ZXing.HTMLCanvasElementLuminanceSource(cv)));
+        var mf=new ZXing.MultiFormatReader();var c=mf.decode(bmp,hints()).getText();
+        if(isIsbn(c))found=c;
+      }catch(e){}
+    })});
+    URL.revokeObjectURL(url);
+    if(found){log('写真：読めました');lookup(found)}else log('写真：読めませんでした。978の方を大きく写してください');
+  };
+  img.onerror=function(){log('写真：ひらけませんでした')};
+  img.src=url;
+};
+
+$('go').onclick=function(){
+  var c=$('num').value.replace(/[^\d]/g,'');
+  if(!isIsbn(c)){log('番号：13けたを確かめてください');return}
+  lookup(c);
+};
+
+function lookup(code){
+  $('result').hidden=false;$('isbn').textContent='ISBN '+code;
+  $('title').value='';$('author').value='';$('pages').value='';height();
+  $('title').placeholder='しらべています…';
+  var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort()},10000);
+  fetch('https://ndlsearch.ndl.go.jp/api/opensearch?isbn='+code,{signal:ctl.signal})
+  .then(function(r){if(!r.ok)throw new Error('HTTP '+r.status);return r.text()})
+  .then(function(x){
+    var doc=new DOMParser().parseFromString(x,'application/xml');
+    var items=Array.prototype.slice.call(doc.getElementsByTagName('item'));
+    if(!items.length){log('題名：国会図書館に見つかりませんでした。手で入れてください');return}
+    function get(it,n){var e=it.getElementsByTagName(n)[0];return e?e.textContent.trim():''}
+    var it=items.filter(function(i){return get(i,'dc:extent')})[0]||items[0];
+    $('title').value=get(it,'dc:title')||get(it,'title');
+    $('author').value=get(it,'author')||get(it,'dc:creator');
+    var m=get(it,'dc:extent').match(/(\d+)\s*(p|ページ|頁)/);
+    $('pages').value=m?m[1]:'';
+    log('題名：出ました'+(m?'（ページ数も）':'（ページ数はなし）'));
+    height();beep();
+  })
+  .catch(function(e){log('題名：国会図書館につながりませんでした（'+(e.name==='AbortError'?'時間切れ':e.message)+'）')})
+  .then(function(){clearTimeout(tm);$('title').placeholder=''});
+}
+function height(){var p=Number($('pages').value);$('height').textContent=p>0?'積み上げると '+(p/100).toFixed(1)+'cm（100ページ＝1cm）':''}
+$('pages').oninput=height;
+function beep(){try{var A=window.AudioContext||window.webkitAudioContext,a=new A(),o=a.createOscillator(),g=a.createGain();o.frequency.value=1200;g.gain.value=.08;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+.12)}catch(e){}}
+})();
+</script>
+</body>
+</html>
