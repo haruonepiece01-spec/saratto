@@ -1,0 +1,2572 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>3D 地層のでき方＆大地の変化シミュレーター｜小学6年 理科</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Three.js (r128) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <!-- Google Fonts: Zen Maru Gothic（見出し・親しみ） + Noto Sans JP（本文・見やすさ） -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      /* 自然モード初期：ごく淡い昼間の空色 → やさしい白 */
+      background: linear-gradient(180deg, #dfeffb 0%, #f1f7fc 48%, #f8fafc 100%);
+      color: #1e293b;
+      font-family: 'Noto Sans JP', sans-serif;
+      user-select: none;
+      transition: background 0.35s ease;
+    }
+    body.mode-lab-bg {
+      /* 実験モデルモード：明るい理科室の白壁イメージ */
+      background: linear-gradient(180deg, #f3f4f6 0%, #f8fafc 55%, #f1f5f9 100%);
+    }
+    .font-maru {
+      font-family: 'Zen Maru Gothic', 'Noto Sans JP', sans-serif;
+    }
+    ruby rt {
+      font-size: 0.58em;
+      font-weight: 500;
+      color: #475569;
+    }
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+    #canvas-container:active {
+      cursor: grabbing;
+    }
+
+    /* 清潔感のある白カードパネル（理科図鑑・観察ノート風） */
+    .paper-panel {
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 6px 20px rgba(15, 23, 42, 0.08);
+    }
+
+    /* 3D空間上の図鑑キャプション風ラベル */
+    .world-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 10;
+      white-space: nowrap;
+      transition: opacity 0.2s ease;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    body.predicting #kw-box { display: none; }
+    @media (max-width: 639px) {
+      #info-panel { top: 215px; width: 15rem; max-height: calc(100vh - 380px); }
+    }
+
+    /* 地震の揺れアニメーション */
+    @keyframes shakeAnim {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-6px, 4px); }
+      40% { transform: translate(6px, -4px); }
+      60% { transform: translate(-5px, -3px); }
+      80% { transform: translate(5px, 3px); }
+    }
+    .quake-shake {
+      animation: shakeAnim 0.45s ease-in-out;
+    }
+
+    /* 重要語句バッジ（教科書のふせん・やさしいパステル調） */
+    .kw {
+      display: inline-block;
+      padding: 0.04rem 0.42rem;
+      margin: 0 0.08rem;
+      border-radius: 0.4rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1.38;
+    }
+    .kw-gravel { background: #fef3c7; color: #78350f; border: 1px solid #d97706; }
+    .kw-sand   { background: #fef9c3; color: #713f12; border: 1px solid #ca8a04; }
+    .kw-mud    { background: #e2e8f0; color: #334155; border: 1px solid #64748b; }
+    .kw-ash    { background: #f8fafc; color: #334155; border: 1px solid #94a3b8; }
+    .kw-water  { background: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
+    .kw-geo    { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .kw-quake  { background: #ffe4e6; color: #9f1239; border: 1px solid #fda4af; }
+
+    /* ランクバッジ（発光なしの落ち着いたメダル・認定証風） */
+    .rank-none     { background: #f1f5f9; color: #475569; border: 1.5px solid #cbd5e1; }
+    .rank-bronze   { background: linear-gradient(135deg, #f3d6b8, #d89b63); color: #5c2d0c; border: 1.5px solid #b46d32; }
+    .rank-silver   { background: linear-gradient(135deg, #f8fafc, #cbd5e1); color: #1e293b; border: 1.5px solid #94a3b8; }
+    .rank-gold     { background: linear-gradient(135deg, #fef08a, #f2c94c); color: #5c4104; border: 1.5px solid #ca8a04; }
+    .rank-platinum { background: linear-gradient(135deg, #e0f2fe, #bae6fd, #e9d5ff); color: #1e3a5f; border: 1.5px solid #7dd3fc; }
+
+    @keyframes popToast {
+      0%   { opacity: 0; transform: translate(-50%, -14px) scale(0.92); }
+      14%  { opacity: 1; transform: translate(-50%, 0) scale(1.02); }
+      22%  { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      85%  { opacity: 1; transform: translate(-50%, 0) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -8px) scale(0.96); }
+    }
+    .toast-animate {
+      animation: popToast 3.4s ease forwards;
+    }
+    @keyframes floatUpScore {
+      0%   { opacity: 0; transform: translateY(10px) scale(0.85); }
+      25%  { opacity: 1; transform: translateY(-6px) scale(1.1); }
+      100% { opacity: 0; transform: translateY(-26px) scale(1.0); }
+    }
+    .score-pop {
+      animation: floatUpScore 1.1s ease-out forwards;
+    }
+    @keyframes confettiFall {
+      0%   { transform: translateY(-10px) rotate(0deg); opacity: 0.95; }
+      100% { transform: translateY(340px) rotate(540deg); opacity: 0; }
+    }
+    .confetti-piece {
+      position: absolute;
+      width: 9px;
+      height: 14px;
+      border-radius: 2px;
+      animation: confettiFall 2.3s linear forwards;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 3Dキャンバス -->
+  <div id="canvas-container"></div>
+
+  <!-- 3D空間上の図鑑キャプション風ラベル層 -->
+  <div id="labels-layer" class="fixed inset-0 pointer-events-none overflow-hidden z-10"></div>
+
+  <!-- 実験アクション時に表示する「重要語句ふせんバナー」 -->
+  <div id="keyword-toast" class="hidden fixed top-24 sm:top-5 left-1/2 -translate-x-1/2 z-30 pointer-events-none max-w-[92vw]">
+    <div id="keyword-toast-inner" class="paper-panel rounded-2xl px-4 py-2.5 border-2 border-sky-300 shadow-lg flex items-center gap-2.5 text-center bg-white">
+      <span id="toast-icon" class="text-xl sm:text-2xl shrink-0">✨</span>
+      <div class="text-left">
+        <div id="toast-word" class="font-maru text-xs sm:text-sm font-bold text-slate-800 tracking-wide"></div>
+        <div id="toast-sub" class="text-[11px] sm:text-xs text-slate-600 leading-tight mt-0.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 左上ヘッダー ＆ モード・視点・クイズ切替 ==================== -->
+  <header class="fixed top-3 left-3 z-20 flex flex-col gap-2 max-w-[calc(100vw-24px)] sm:max-w-xl pointer-events-none">
+    <div class="paper-panel rounded-2xl px-3.5 py-2.5 flex items-center gap-3 pointer-events-auto">
+      <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-sky-100 border border-sky-200 flex items-center justify-center shrink-0">
+        <!-- 地層と波のアイコンSVG（落ち着いたアース＆スカイカラー） -->
+        <svg class="w-6 h-6 text-sky-700" viewBox="0 0 24 24" fill="currentColor">
+          <path d="M3 15.5c2 0 3-1.5 5-1.5s3 1.5 5 1.5 3-1.5 5-1.5 3 1.5 3 1.5V19H3v-3.5z" fill="#8c6239"/>
+          <path d="M3 10.5c2 0 3-1.5 5-1.5s3 1.5 5 1.5 3-1.5 5-1.5 3 1.5 3 1.5V13H3v-2.5z" fill="#d9a84e"/>
+          <path d="M3 6h18v2H3V6z" fill="#0284c7"/>
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <h1 class="font-maru text-sm sm:text-base font-black tracking-wide text-slate-800 leading-tight truncate">
+          3D <ruby>地層<rt>ちそう</rt></ruby>のでき<ruby>方<rt>かた</rt></ruby>＆<ruby>大地<rt>だいち</rt></ruby>の<ruby>変化<rt>へんか</rt></ruby>
+        </h1>
+        <p class="text-[11px] sm:text-xs text-slate-500 leading-tight mt-0.5 truncate">
+          <ruby>土砂<rt>どしゃ</rt></ruby>を<ruby>流<rt>なが</rt></ruby>してしま<ruby>模様<rt>もよう</rt></ruby>を<ruby>観察<rt>かんさつ</rt></ruby>しよう（ドラッグで<ruby>回転<rt>かいてん</rt></ruby>）
+        </p>
+      </div>
+      <button id="btn-help" class="ml-auto w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center text-sm font-bold border border-slate-300 shrink-0 transition" title="つかいかた">
+        ？
+      </button>
+    </div>
+
+    <!-- モード切替・視点プリセット・ペットボトル実験・4択クイズ -->
+    <div class="flex flex-wrap items-center gap-1.5 pointer-events-auto">
+      <div class="paper-panel rounded-xl p-1 flex items-center gap-1">
+        <button id="btn-mode-nature" class="font-maru px-2.5 py-1.5 rounded-lg text-xs font-bold transition bg-emerald-700 text-white">
+          🏞 <ruby>自然<rt>しぜん</rt></ruby>（<ruby>川<rt>かわ</rt></ruby>と<ruby>海<rt>うみ</rt></ruby>）
+        </button>
+        <button id="btn-mode-lab" class="font-maru px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:bg-slate-100">
+          🧪 <ruby>実験<rt>じっけん</rt></ruby>モデル
+        </button>
+      </div>
+
+      <div class="paper-panel rounded-xl p-1 flex items-center gap-1">
+        <button data-cam="angle" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition bg-sky-700 text-white">ななめ</button>
+        <button data-cam="front" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:bg-slate-100">ま<ruby>横<rt>よこ</rt></ruby></button>
+        <button data-cam="top" class="cam-btn px-2.5 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:bg-slate-100">ま<ruby>上<rt>うえ</rt></ruby></button>
+      </div>
+
+      <button id="btn-open-bottle" class="paper-panel font-maru px-3 py-1.5 rounded-xl text-xs font-bold text-amber-900 bg-amber-50 hover:bg-amber-100 border border-amber-300 transition flex items-center gap-1">
+        🍾 ペットボトル<ruby>実験<rt>じっけん</rt></ruby>
+      </button>
+
+      <!-- 4択クイズ＆ランクページボタン（落ち着いた認定証カラー） -->
+      <button id="btn-open-quiz" class="font-maru px-3.5 py-1.5 rounded-xl text-xs font-black text-amber-950 bg-amber-200 hover:bg-amber-300 border border-amber-400 transition flex items-center gap-1.5 shadow-sm active:scale-95">
+        <span>🏆</span>
+        <span>4<ruby>択<rt>たく</rt></ruby>クイズ</span>
+        <span id="header-rank-pill" class="px-1.5 py-0.5 rounded-full text-[10px] font-bold rank-none">🌱 0点</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ==================== 右側パネル：観察ノート（地層の記録 ＆ 重要語句） ==================== -->
+  <aside id="info-panel" class="fixed top-3 right-3 z-20 paper-panel rounded-2xl p-2.5 sm:p-3 w-64 sm:w-72 flex flex-col gap-2 max-h-[calc(100vh-155px)] transition-all">
+    <div class="flex items-center justify-between gap-1.5">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span class="w-2.5 h-2.5 rounded-full bg-sky-600 shrink-0"></span>
+        <h2 class="font-maru text-xs sm:text-sm font-black text-slate-800 truncate">
+          できた<ruby>地層<rt>ちそう</rt></ruby>（<span id="layer-count-text" class="text-sky-700">0</span>/6）
+        </h2>
+      </div>
+      <div class="flex items-center gap-1 shrink-0">
+        <!-- 予想モード（断面をかくす） -->
+        <button id="btn-predict-mode" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-300 hover:bg-amber-100 transition">
+          🔒 <ruby>予想<rt>よそう</rt></ruby>
+        </button>
+        <button id="btn-collapse-info" class="sm:hidden w-7 h-7 rounded-lg bg-slate-100 text-slate-600 text-xs font-bold border border-slate-300 flex items-center justify-center">▲</button>
+      </div>
+    </div>
+
+    <!-- 予想モード中の答え合わせバー -->
+    <div id="predict-banner" class="hidden bg-amber-50 border border-amber-300 rounded-xl px-2.5 py-2 text-[11px] text-amber-950 leading-snug">
+      <div class="font-bold text-amber-900 mb-1">🕵️ <ruby>断面<rt>だんめん</rt></ruby>をかくしているよ！</div>
+      れき・砂・どろはどこに積もるかな？
+      <button id="btn-reveal-strata" class="mt-1.5 w-full py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs transition">
+        ✨ <ruby>地層<rt>ちそう</rt></ruby>をオープン！
+      </button>
+    </div>
+
+    <div id="info-body" class="flex flex-col gap-2 overflow-y-auto no-scrollbar">
+      <!-- 積み重なった層の履歴（上が新しい層） -->
+      <div id="layers-list" class="bg-slate-50 rounded-xl border border-slate-200 p-2 min-h-[70px] max-h-[125px] overflow-y-auto space-y-1 text-[11px]">
+        <div class="text-slate-500 text-center py-3 font-medium leading-relaxed">
+          まだ<ruby>地層<rt>ちそう</rt></ruby>がありません。<br>下のボタンで<ruby>土砂<rt>どしゃ</rt></ruby>を<ruby>流<rt>なが</rt></ruby>そう！
+        </div>
+      </div>
+
+      <!-- 粒の運ばれ方ガイド（河口 → 沖）＆ 重要語句タップカード -->
+      <div id="kw-box" class="bg-slate-50/90 rounded-xl p-2 border border-slate-200">
+        <div class="text-[10px] font-bold text-slate-600 mb-1.5 flex items-center justify-between">
+          <span>📌 <ruby>重要<rt>じゅうよう</rt></ruby>ワード（タップで<ruby>解説<rt>かいせつ</rt></ruby>）</span>
+          <button id="btn-toggle-labels" class="text-sky-700 hover:text-sky-900 underline text-[10px] font-bold">ラベルON</button>
+        </div>
+        <div class="flex items-center gap-1 font-bold">
+          <button data-kw="gravel" class="kw-card flex-1 rounded-xl px-1.5 py-1.5 text-center border border-amber-600/60 bg-[#f6e6d4] hover:bg-[#edd3b4] text-[#5c3512] transition">
+            <div class="font-maru text-sm font-black leading-none">れき</div>
+            <div class="text-[9px] font-medium opacity-85 mt-0.5">大・手前</div>
+          </button>
+          <span class="text-slate-400 font-bold text-xs">→</span>
+          <button data-kw="sand" class="kw-card flex-1 rounded-xl px-1.5 py-1.5 text-center border border-yellow-600/50 bg-[#fbf1c7] hover:bg-[#f5e49d] text-[#6b4d08] transition">
+            <div class="font-maru text-sm font-black leading-none"><ruby>砂<rt>すな</rt></ruby></div>
+            <div class="text-[9px] font-medium opacity-85 mt-0.5">中・中間</div>
+          </button>
+          <span class="text-slate-400 font-bold text-xs">→</span>
+          <button data-kw="mud" class="kw-card flex-1 rounded-xl px-1.5 py-1.5 text-center border border-slate-400 bg-[#e2e8f0] hover:bg-[#cbd5e1] text-slate-800 transition">
+            <div class="font-maru text-sm font-black leading-none">どろ</div>
+            <div class="text-[9px] font-medium opacity-85 mt-0.5">小・遠く</div>
+          </button>
+        </div>
+        <button data-kw="ash" class="kw-card mt-1.5 w-full flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 transition text-left">
+          <span class="font-maru text-xs font-bold">🌋 <ruby>火山灰<rt>かざんばい</rt></ruby>（かぎ<ruby>層<rt>そう</rt></ruby>）</span>
+          <span class="text-[10px] font-medium text-slate-500">空から広く積もる</span>
+        </button>
+        <div class="mt-1.5 grid grid-cols-3 gap-1 text-[10px] font-bold">
+          <button data-kw="erosion" class="kw-card py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition">しん<ruby>食<rt>しょく</rt></ruby></button>
+          <button data-kw="transport" class="kw-card py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 transition"><ruby>運<rt>うん</rt></ruby>ばん</button>
+          <button data-kw="deposit" class="kw-card py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 transition">たい<ruby>積<rt>せき</rt></ruby></button>
+        </div>
+      </div>
+
+      <!-- 観察メモ（状態メッセージ） -->
+      <div id="status-tip" class="bg-sky-50/90 border border-sky-200 rounded-xl px-2.5 py-2 text-[11px] text-slate-700 leading-relaxed">
+        💡 まずは<strong>水の勢い</strong>を選んで<strong>土砂を流して</strong>みよう。<span class="kw kw-gravel">れき</span>→<span class="kw kw-sand">砂</span>→<span class="kw kw-mud">どろ</span>の分かれ方が見えるよ！
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== 下部コントロールパネル ==================== -->
+  <footer class="fixed bottom-3 left-3 right-3 z-20 flex flex-col items-center pointer-events-none">
+    <div class="paper-panel rounded-2xl w-full max-w-5xl p-2.5 sm:p-3 pointer-events-auto">
+      <div class="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-2.5">
+
+        <!-- ステップ1：水の勢い選択 ＋ 土砂を流す -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <div class="bg-slate-100 rounded-xl p-1 flex items-center gap-1 border border-slate-200">
+            <span class="text-[10px] font-bold text-slate-500 px-1.5 hidden sm:inline"><ruby>水<rt>みず</rt></ruby>の<ruby>勢<rt>いきお</rt></ruby>い:</span>
+            <button data-flow="low" class="flow-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white transition">💧 おだやか</button>
+            <button data-flow="mid" class="flow-btn px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white shadow-sm transition">🌊 ふつう</button>
+            <button data-flow="high" class="flow-btn px-2.5 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:bg-white transition">⛈️ <ruby>大雨<rt>おおあめ</rt></ruby></button>
+          </div>
+
+          <button id="btn-pour" class="font-maru flex-1 sm:flex-none px-4 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-1.5 transition active:scale-95">
+            <span>🌊</span>
+            <span><ruby>土砂<rt>どしゃ</rt></ruby>を<ruby>流<rt>なが</rt></ruby>す（たい<ruby>積<rt>せき</rt></ruby>）</span>
+          </button>
+        </div>
+
+        <!-- ステップ2：火山・隆起・地震（断層）・リセット -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="btn-volcano" class="font-maru flex-1 sm:flex-none px-3 py-2.5 rounded-xl bg-[#c2410c] hover:bg-[#9a3412] text-white font-bold text-xs shadow-sm transition active:scale-95">
+            🌋 <ruby>火山<rt>かざん</rt></ruby>ふん<ruby>火<rt>か</rt></ruby>
+          </button>
+          <button id="btn-uplift" class="font-maru flex-1 sm:flex-none px-3 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 font-bold text-xs transition active:scale-95">
+            🪨 <ruby>隆起<rt>りゅうき</rt></ruby>（<ruby>陸<rt>りく</rt></ruby>へ）
+          </button>
+          <button id="btn-fault" class="font-maru flex-1 sm:flex-none px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-300 font-bold text-xs transition active:scale-95">
+            ⚡ <ruby>地震<rt>じしん</rt></ruby>（<ruby>断層<rt>だんそう</rt></ruby>）
+          </button>
+          <button id="btn-reset" class="px-3 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold text-xs transition active:scale-95" title="最初からやり直す">
+            🔄 リセット
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== ペットボトル沈降実験モーダル（白い理科室シート風） ==================== -->
+  <div id="bottle-modal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs hidden items-center justify-center p-3 sm:p-4">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-4 sm:p-6 border border-slate-200 shadow-2xl max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-3 pb-2.5 border-b border-slate-200">
+        <div>
+          <h2 class="font-maru text-base sm:text-lg font-black text-slate-800 flex items-center gap-2">
+            <span>🍾</span> ペットボトルで<ruby>調<rt>しら</rt></ruby>べる（たい<ruby>積<rt>せき</rt></ruby>の<ruby>順<rt>じゅん</rt></ruby>）
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">れき・<ruby>砂<rt>すな</rt></ruby>・どろを<ruby>混<rt>ま</rt></ruby>ぜた<ruby>土<rt>つち</rt></ruby>と<ruby>水<rt>みず</rt></ruby>をよくふって、<ruby>静<rt>しず</rt></ruby>かに<ruby>置<rt>お</rt></ruby>いてみよう！</p>
+        </div>
+        <button id="btn-close-bottle" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center shrink-0 border border-slate-300">✕</button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+        <!-- ペットボトル描画キャンバス（白背景でくっきり） -->
+        <div class="relative mx-auto w-56 h-80 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-center overflow-hidden shadow-inner">
+          <canvas id="bottle-canvas" width="224" height="320" class="w-full h-full"></canvas>
+          <!-- ペットボトル予想モード用カーテン（明るいふせん風） -->
+          <div id="bottle-curtain" class="hidden absolute inset-0 bg-amber-50/95 flex flex-col items-center justify-center p-4 text-center cursor-pointer border-2 border-dashed border-amber-400 rounded-2xl">
+            <div class="font-maru text-4xl font-black text-amber-600 mb-1">？</div>
+            <div class="font-maru text-sm font-black text-slate-800 leading-snug"><ruby>下<rt>した</rt></ruby>からどんな<ruby>順<rt>じゅん</rt></ruby>に<br>たい<ruby>積<rt>せき</rt></ruby>するかな？</div>
+            <span class="mt-3 px-3.5 py-1.5 rounded-full bg-amber-500 text-white text-xs font-bold shadow-sm">タップで答えあわせ</span>
+          </div>
+        </div>
+
+        <!-- ペットボトル操作＆解説 -->
+        <div class="space-y-3">
+          <div class="flex flex-col gap-2">
+            <button id="btn-bottle-shake" class="font-maru w-full py-3 rounded-xl bg-[#c2410c] hover:bg-[#9a3412] text-white font-bold text-sm shadow-sm transition active:scale-95">
+              🤝 よくふり<ruby>混<rt>ま</rt></ruby>ぜる！
+            </button>
+            <button id="btn-bottle-settle" class="font-maru w-full py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-sm transition active:scale-95">
+              ⏸ <ruby>静<rt>しず</rt></ruby>かに<ruby>置<rt>お</rt></ruby>いて<ruby>観察<rt>かんさつ</rt></ruby>する
+            </button>
+            <button id="btn-bottle-predict" class="w-full py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs transition">
+              🔒 <ruby>予想<rt>よそう</rt></ruby>モード（かくす／<ruby>見<rt>み</rt></ruby>る）
+            </button>
+          </div>
+
+          <!-- 3層の凡例 -->
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200 text-xs space-y-1.5">
+            <div class="flex items-center justify-between">
+              <span class="kw kw-mud">どろ（小・軽い）</span>
+              <span class="text-slate-600">いちばんゆっくり沈む</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="kw kw-sand">砂（中）</span>
+              <span class="text-slate-600">2ばん目に沈む</span>
+            </div>
+            <div class="flex items-center justify-between">
+              <span class="kw kw-gravel">れき（大・重い）</span>
+              <span class="text-slate-600">いちばん先に底へ沈む</span>
+            </div>
+          </div>
+
+          <!-- 沈み方のリアルタイム解説 -->
+          <div id="bottle-status" class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs text-slate-700 leading-relaxed">
+            <strong>観察のポイント：</strong>粒が大きくて重い<span class="kw kw-gravel">れき</span>はすぐ下に沈み、次に<span class="kw kw-sand">砂</span>、一番軽くて細かい<span class="kw kw-mud">どろ</span>がゆっくり上に積もります。
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 4択クイズ＆ランクアップ検定（白い検定プリント風） ==================== -->
+  <div id="quiz-modal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs hidden items-center justify-center p-2.5 sm:p-4">
+    <div class="bg-white relative rounded-3xl max-w-2xl w-full p-4 sm:p-6 border border-slate-200 shadow-2xl max-h-[94vh] overflow-y-auto overflow-x-hidden">
+      <!-- 紙吹雪コンテナ（パステル調） -->
+      <div id="quiz-confetti" class="pointer-events-none absolute inset-0 overflow-hidden z-20"></div>
+
+      <!-- モーダル上部ヘッダー -->
+      <div class="flex items-center justify-between gap-2 mb-3.5 pb-2.5 border-b border-slate-200">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="text-2xl">🏆</span>
+          <div class="min-w-0">
+            <h2 class="font-maru text-base sm:text-lg font-black text-slate-800 truncate">
+              <ruby>地層<rt>ちそう</rt></ruby>マスター4<ruby>択<rt>たく</rt></ruby>クイズ
+            </h2>
+            <p class="text-[11px] text-slate-500">1<ruby>問<rt>もん</rt></ruby>せいかいで <strong class="text-amber-700">+3点</strong>！プラチナランクをめざそう！</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-quiz-sound" class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 border border-slate-300 transition" title="効果音のオン・オフ">
+            🔊 音ON
+          </button>
+          <button id="btn-close-quiz" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center border border-slate-300">✕</button>
+        </div>
+      </div>
+
+      <!-- 画面A：スタート＆ランク紹介画面 -->
+      <div id="quiz-screen-start" class="space-y-4">
+        <!-- 現在のきろくカード -->
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+          <div class="flex items-center gap-3">
+            <div id="start-best-badge" class="w-14 h-14 rounded-2xl rank-none flex flex-col items-center justify-center text-center shrink-0">
+              <span class="text-2xl leading-none">🌱</span>
+              <span class="text-[9px] font-bold mt-0.5">見習い</span>
+            </div>
+            <div>
+              <div class="text-xs text-slate-500 font-bold">きみの最高ランク</div>
+              <div id="start-best-title" class="font-maru text-base sm:text-lg font-black text-slate-800">まだちょうせん前だよ</div>
+              <div class="text-xs text-slate-600 mt-0.5">
+                ベストスコア：<strong id="start-best-score" class="text-amber-700">0</strong> / 36点（<ruby>累計<rt>るいけい</rt></ruby>：<strong id="start-total-score" class="text-sky-700">0</strong>点）
+              </div>
+            </div>
+          </div>
+          <button id="btn-start-quiz-run" class="font-maru w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-sky-600 hover:bg-sky-700 text-white font-black text-base shadow-sm transition active:scale-95">
+            🚀 クイズをスタート！
+          </button>
+        </div>
+
+        <!-- ランクのしくみ（銅・銀・金・プラチナ） -->
+        <div class="bg-slate-50 rounded-2xl p-3.5 border border-slate-200">
+          <div class="text-xs font-bold text-slate-700 mb-2.5 flex items-center justify-between">
+            <span>🎖 ランクアップのめやす（全12<ruby>問<rt>もん</rt></ruby>・1<ruby>問<rt>もん</rt></ruby>3<ruby>点<rt>てん</rt></ruby>）</span>
+            <span class="text-[11px] text-amber-800 font-bold">満点 36点</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+            <div class="rounded-xl p-2.5 rank-bronze">
+              <div class="text-2xl">🥉</div>
+              <div class="font-maru text-xs font-black mt-0.5"><ruby>銅<rt>どう</rt></ruby>ランク</div>
+              <div class="text-[11px] font-bold opacity-90 mt-0.5">9点〜（3問）</div>
+            </div>
+            <div class="rounded-xl p-2.5 rank-silver">
+              <div class="text-2xl">🥈</div>
+              <div class="font-maru text-xs font-black mt-0.5"><ruby>銀<rt>ぎん</rt></ruby>ランク</div>
+              <div class="text-[11px] font-bold opacity-90 mt-0.5">18点〜（6問）</div>
+            </div>
+            <div class="rounded-xl p-2.5 rank-gold">
+              <div class="text-2xl">🥇</div>
+              <div class="font-maru text-xs font-black mt-0.5"><ruby>金<rt>きん</rt></ruby>ランク</div>
+              <div class="text-[11px] font-bold opacity-90 mt-0.5">27点〜（9問）</div>
+            </div>
+            <div class="rounded-xl p-2.5 rank-platinum">
+              <div class="text-2xl">💎</div>
+              <div class="font-maru text-xs font-black mt-0.5">プラチナ</div>
+              <div class="text-[11px] font-bold opacity-90 mt-0.5">36点（全問！）</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- このクイズで身につく重要語句一覧 -->
+        <div class="bg-white rounded-2xl p-3 border border-slate-200">
+          <div class="text-[11px] font-bold text-slate-600 mb-2">📚 くりかえし遊んでマスターできる<ruby>重要語句<rt>じゅうようごく</rt></ruby>：</div>
+          <div class="flex flex-wrap gap-1.5 text-xs">
+            <span class="kw kw-gravel">れき</span>
+            <span class="kw kw-sand"><ruby>砂<rt>すな</rt></ruby></span>
+            <span class="kw kw-mud">どろ</span>
+            <span class="kw kw-water">しん<ruby>食<rt>しょく</rt></ruby></span>
+            <span class="kw kw-water"><ruby>運<rt>うん</rt></ruby>ばん</span>
+            <span class="kw kw-water">たい<ruby>積<rt>せき</rt></ruby></span>
+            <span class="kw kw-ash"><ruby>火山灰<rt>かざんばい</rt></ruby></span>
+            <span class="kw kw-geo">しま<ruby>模様<rt>もよう</rt></ruby></span>
+            <span class="kw kw-geo"><ruby>隆起<rt>りゅうき</rt></ruby></span>
+            <span class="kw kw-quake"><ruby>断層<rt>だんそう</rt></ruby></span>
+            <span class="kw kw-gravel">れき<ruby>岩<rt>がん</rt></ruby>・<ruby>砂岩<rt>さがん</rt></ruby>・でい<ruby>岩<rt>がん</rt></ruby></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 画面B：クイズプレイ画面 -->
+      <div id="quiz-screen-play" class="hidden space-y-3.5">
+        <!-- ステータス＆ランク進捗バー -->
+        <div class="bg-slate-50 rounded-2xl p-3 border border-slate-200">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+              <span id="quiz-q-num" class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold">第 1 / 12 問</span>
+              <span id="quiz-live-rank" class="px-2.5 py-1 rounded-lg text-xs font-bold rank-none">🌱 ちゃれんじ中</span>
+            </div>
+            <div class="relative flex items-center gap-1">
+              <span class="text-xs text-slate-500 font-bold">スコア:</span>
+              <span id="quiz-live-score" class="text-xl font-black text-amber-700">0</span>
+              <span class="text-xs text-slate-600 font-bold">点</span>
+              <span id="quiz-score-popup" class="hidden absolute -top-5 right-0 text-sm font-black text-emerald-700 pointer-events-none">+3点!</span>
+            </div>
+          </div>
+
+          <!-- 銅・銀・金・プラチナ進捗メーター -->
+          <div class="relative pt-1">
+            <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+              <div id="quiz-rank-bar" class="h-full bg-gradient-to-r from-amber-500 via-yellow-400 to-sky-500 transition-all duration-500 rounded-full" style="width: 0%;"></div>
+            </div>
+            <div class="flex justify-between text-[10px] font-bold text-slate-500 mt-1 px-0.5">
+              <span>0</span>
+              <span class="text-amber-700">🥉9点</span>
+              <span class="text-slate-600">🥈18点</span>
+              <span class="text-yellow-700">🥇27点</span>
+              <span class="text-sky-700">💎36点</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ランクアップ瞬間バナー -->
+        <div id="quiz-rankup-banner" class="hidden rounded-2xl p-2.5 text-center font-maru font-black text-sm animate-bounce shadow-sm">
+        </div>
+
+        <!-- 問題カード -->
+        <div class="bg-white rounded-2xl p-4 border-2 border-slate-200">
+          <div class="flex items-center gap-2 mb-2">
+            <span id="quiz-q-tag" class="px-2.5 py-0.5 rounded-full bg-sky-50 text-sky-800 border border-sky-200 text-[11px] font-bold"></span>
+            <span id="quiz-q-icon" class="text-xl">🌊</span>
+          </div>
+          <p id="quiz-q-text" class="text-sm sm:text-base font-bold text-slate-800 leading-relaxed"></p>
+        </div>
+
+        <!-- 4択ボタン（白カード＋淡いグレー枠） -->
+        <div id="quiz-choices" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        </div>
+
+        <!-- 解説＆つぎへエリア（回答後に表示） -->
+        <div id="quiz-feedback" class="hidden rounded-2xl p-3.5 border-2 transition-all">
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <div id="quiz-feedback-title" class="font-maru text-base font-black"></div>
+            <button id="btn-next-question" class="font-maru px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs sm:text-sm shadow-sm transition active:scale-95 shrink-0">
+              つぎの<ruby>問題<rt>もんだい</rt></ruby>へ ▶
+            </button>
+          </div>
+          <p id="quiz-feedback-exp" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+        </div>
+      </div>
+
+      <!-- 画面C：結果発表＆ランク認定証画面 -->
+      <div id="quiz-screen-result" class="hidden space-y-4 text-center">
+        <div class="bg-slate-50 rounded-3xl p-5 border border-slate-200 flex flex-col items-center">
+          <div class="text-xs font-bold text-slate-500 mb-2">🎉 クイズしゅうりょう！きみのランクは…</div>
+          <div id="result-rank-card" class="px-6 py-4 rounded-2xl rank-gold flex flex-col items-center min-w-[210px] mb-3 shadow-sm">
+            <div id="result-rank-icon" class="text-5xl mb-1">🥇</div>
+            <div id="result-rank-name" class="font-maru text-xl sm:text-2xl font-black">金ランク</div>
+          </div>
+          <div class="text-2xl sm:text-3xl font-black text-amber-700">
+            <span id="result-score">0</span> <span class="text-base text-slate-500">/ 36点</span>
+          </div>
+          <div id="result-correct-count" class="text-xs sm:text-sm text-sky-800 font-bold mt-1"></div>
+          <p id="result-message" class="text-xs sm:text-sm text-slate-600 mt-2.5 max-w-md leading-relaxed"></p>
+        </div>
+
+        <!-- まちがえた問題のふりかえり -->
+        <div id="result-review-box" class="bg-white rounded-2xl p-3.5 border border-slate-200 text-left">
+          <div class="text-xs font-bold text-amber-800 mb-2">📝 もういちど確認したい<ruby>重要<rt>じゅうよう</rt></ruby>ポイント</div>
+          <div id="result-review-list" class="space-y-2 max-h-44 overflow-y-auto pr-1 text-xs text-slate-700"></div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center justify-center gap-2.5">
+          <button id="btn-retry-quiz" class="font-maru w-full sm:w-auto px-6 py-3 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-sm transition active:scale-95">
+            🔥 もういちど挑戦する！
+          </button>
+          <button id="btn-result-to-3d" class="font-maru w-full sm:w-auto px-6 py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 font-bold text-sm transition">
+            🌊 3D<ruby>実験<rt>じっけん</rt></ruby>でたしかめる
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 使い方・学習ポイント モーダル ==================== -->
+  <div id="help-modal" class="fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 border border-slate-200 shadow-2xl max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4 pb-2.5 border-b border-slate-200">
+        <h2 class="font-maru text-lg font-black text-slate-800 flex items-center gap-2">
+          <span>📖</span> <ruby>学習<rt>がくしゅう</rt></ruby>のポイントとつかい<ruby>方<rt>かた</rt></ruby>
+        </h2>
+        <button id="btn-close-help" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold flex items-center justify-center border border-slate-300">✕</button>
+      </div>
+      <div class="space-y-3 text-sm text-slate-700 leading-relaxed">
+        <div class="bg-sky-50/70 rounded-2xl p-3.5 border border-sky-200">
+          <h3 class="font-maru font-bold text-sky-900 mb-1">1. 水の勢いを変えて「しま模様」をつくろう！</h3>
+          <p class="text-xs sm:text-sm">
+            <span class="kw kw-gravel">れき</span>（手前）→ <span class="kw kw-sand">砂</span>（中間）→ <span class="kw kw-mud">どろ</span>（遠く）の順に積もります。「おだやか」「ふつう」「大雨」を変えて何度も流すと、きれいなしま模様ができます。
+          </p>
+        </div>
+        <div class="bg-emerald-50/70 rounded-2xl p-3.5 border border-emerald-200">
+          <h3 class="font-maru font-bold text-emerald-900 mb-1">2. 火山・隆起・地震（断層）で大地が変化！</h3>
+          <p class="text-xs sm:text-sm">
+            自分で作った地層に<strong>🌋 火山ふん火</strong>で<span class="kw kw-ash">火山灰</span>をはさんだり、<strong>🪨 隆起</strong>で海から持ち上げたり、<strong>⚡ 地震</strong>で<span class="kw kw-quake">断層</span>をつくって観察できます。
+          </p>
+        </div>
+        <div class="bg-amber-50/70 rounded-2xl p-3.5 border border-amber-200">
+          <h3 class="font-maru font-bold text-amber-900 mb-1">3. 遊んで身につく「🏆 4択クイズ」</h3>
+          <p class="text-xs sm:text-sm">
+            左上の<strong>「4択クイズ」</strong>では1問正解ごとに<strong>+3点</strong>！くりかえし挑戦して、🥉銅 → 🥈銀 → 🥇金 → 💎プラチナランクをめざそう！
+          </p>
+        </div>
+      </div>
+      <p class="mt-4 text-xs text-slate-500 text-center">お試し版　／　つくった人：ひろき</p>
+      <div class="mt-3 text-center">
+        <button id="btn-close-help-bottom" class="font-maru px-6 py-2.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold text-sm shadow-sm transition">
+          さっそく<ruby>実験<rt>じっけん</rt></ruby>してみる
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== メインJavaScript（Three.js ＋ ペットボトル ＋ 4択クイズ） ==================== -->
+  <script>
+    // =========================================================================
+    // 1. アプリ全体の状態管理
+    // =========================================================================
+    const BASIN_LEFT = -6.4;
+    const BASIN_RIGHT = 6.4;
+    const BASIN_W = BASIN_RIGHT - BASIN_LEFT; // 12.8
+    const BASIN_D = 6.2;
+    const BASE_BOTTOM_Y = -3.4;
+    const MAX_LAYERS = 6;
+
+    const FLOW_CONFIG = {
+      low:  { key: 'low',  label: 'おだやか', gravelEnd: 0.22, sandEnd: 0.50, thickness: 0.50, badge: 'bg-sky-50 text-sky-900 border-sky-200' },
+      mid:  { key: 'mid',  label: 'ふつう',   gravelEnd: 0.38, sandEnd: 0.70, thickness: 0.56, badge: 'bg-amber-50 text-amber-900 border-amber-200' },
+      high: { key: 'high', label: '大雨',     gravelEnd: 0.56, sandEnd: 0.85, thickness: 0.62, badge: 'bg-rose-50 text-rose-900 border-rose-200' }
+    };
+
+    const state = {
+      mode: 'nature',       // 'nature' | 'lab'
+      flowKey: 'mid',       // 'low' | 'mid' | 'high'
+      layers: [],
+      currentTopY: BASE_BOTTOM_Y,
+      isPouring: false,
+      isErupting: false,
+      uplifted: false,
+      upliftProgress: 0,
+      faulted: false,
+      faultProgress: 0,
+      predictMode: false,
+      showLabels: true,
+      // カメラ球面座標
+      camYaw: -Math.PI * 0.44,
+      camPitch: 0.34,
+      camDist: 22.5,
+      targetYaw: -Math.PI * 0.44,
+      targetPitch: 0.34,
+      targetDist: 22.5
+    };
+
+    // Three.js グローバル参照
+    let scene, camera, renderer;
+    let natureEnvGroup, labEnvGroup;
+    let waterMesh, waterMat, waterSurfaceMesh, waterSurfaceMat, riverFlowMesh;
+    let strataRootGroup, leftBlockGroup, rightBlockGroup, postFaultGroup;
+    const FAULT_DROP = 1.05;
+    let predictCoverGroup;
+    let activeParticles = [];
+    let volcanoSmokeMeshes = [];
+    let projectedLabels = [];
+    let lastTime = 0;
+
+    // 断層面のX座標（高さyに対して斜めに傾く）
+    function getFaultX(y) {
+      return 0.65 - (y - BASE_BOTTOM_Y) * 0.24;
+    }
+
+    // =========================================================================
+    // 2. Three.js シーン初期化（白背景に映える明るい自然光＆図鑑タッチ）
+    // =========================================================================
+    function initScene() {
+      scene = new THREE.Scene();
+
+      const container = document.getElementById('canvas-container');
+      camera = new THREE.PerspectiveCamera(40, container.clientWidth / container.clientHeight, 0.1, 200);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(container.clientWidth, container.clientHeight);
+      container.appendChild(renderer.domElement);
+
+      // やわらかな自然昼光ライティング
+      const hemiLight = new THREE.HemisphereLight(0xf8fcff, 0xdbe4ee, 0.92);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight(0xfffdf7, 0.85);
+      sunLight.position.set(14, 24, 18);
+      scene.add(sunLight);
+
+      const softFill = new THREE.DirectionalLight(0xdbeafe, 0.28);
+      softFill.position.set(-14, 8, -12);
+      scene.add(softFill);
+
+      // 自然環境（山・川・火山）
+      natureEnvGroup = createNatureEnvironment();
+      scene.add(natureEnvGroup);
+
+      // 実験モデル環境（明るい理科室の木目机・金属スタンド・クリア水槽）
+      labEnvGroup = createLabEnvironment();
+      labEnvGroup.visible = false;
+      scene.add(labEnvGroup);
+
+      // 海・水そうの水（白背景でも爽やかに見えるクリアスカイブルー）
+      waterMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.22,
+        roughness: 0.15,
+        metalness: 0.05,
+        depthWrite: false
+      });
+      waterMesh = new THREE.Mesh(new THREE.BoxGeometry(BASIN_W, 4.9, BASIN_D - 0.08), waterMat);
+      waterMesh.position.set(0, BASE_BOTTOM_Y + 2.45, 0);
+      waterMesh.renderOrder = 3;
+      scene.add(waterMesh);
+
+      // 水面をわかりやすくする薄いトップ面
+      waterSurfaceMat = new THREE.MeshBasicMaterial({
+        color: 0x0284c7,
+        transparent: true,
+        opacity: 0.20,
+        side: THREE.DoubleSide,
+        depthWrite: false
+      });
+      waterSurfaceMesh = new THREE.Mesh(new THREE.PlaneGeometry(BASIN_W, BASIN_D - 0.08), waterSurfaceMat);
+      waterSurfaceMesh.rotation.x = -Math.PI / 2;
+      waterSurfaceMesh.position.set(0, BASE_BOTTOM_Y + 4.9, 0);
+      waterSurfaceMesh.renderOrder = 4;
+      scene.add(waterSurfaceMesh);
+
+      // 地層本体グループ（隆起で上下移動・断層で右半分が斜めにずれる）
+      strataRootGroup = new THREE.Group();
+      leftBlockGroup = new THREE.Group();
+      rightBlockGroup = new THREE.Group();
+      postFaultGroup = new THREE.Group(); // 地震のあとに積もる層（ずれない）
+      strataRootGroup.add(leftBlockGroup, rightBlockGroup, postFaultGroup);
+      scene.add(strataRootGroup);
+
+      // 海底の基盤岩（ベース層）を左右ブロックに追加
+      createBasinFloor();
+
+      // 予想モード用の断面目隠しカバー（明るい観察シート風）
+      predictCoverGroup = createPredictCover();
+      predictCoverGroup.visible = false;
+      strataRootGroup.add(predictCoverGroup);
+
+      // 3D空間上の図鑑キャプション風ラベル生成
+      createWorldLabels();
+    }
+
+    // 自然モードの環境（明るい図鑑タッチの山・草地・川・火山）
+    function createNatureEnvironment() {
+      const group = new THREE.Group();
+
+      // 左側（陸地と川が流れ下る斜面：落ち着いた土色）
+      const slopeShape = new THREE.Shape();
+      slopeShape.moveTo(-12.5, BASE_BOTTOM_Y - 0.5);
+      slopeShape.lineTo(BASIN_LEFT, BASE_BOTTOM_Y - 0.5);
+      slopeShape.lineTo(BASIN_LEFT, 1.35);
+      slopeShape.lineTo(-12.5, 4.1);
+      slopeShape.closePath();
+
+      const slopeGeo = new THREE.ExtrudeGeometry(slopeShape, { depth: BASIN_D, bevelEnabled: false });
+      slopeGeo.translate(0, 0, -BASIN_D / 2);
+      const landMat = new THREE.MeshStandardMaterial({ color: 0x9c7c5b, roughness: 0.92 });
+      const landMesh = new THREE.Mesh(slopeGeo, landMat);
+      group.add(landMesh);
+
+      // 斜面の上のやさしい草地（ナチュラルグリーン）
+      const grassGeo = new THREE.BoxGeometry(6.5, 0.28, BASIN_D + 0.04);
+      const grassMat = new THREE.MeshStandardMaterial({ color: 0x4ca662, roughness: 0.9 });
+      const grassMesh = new THREE.Mesh(grassGeo, grassMat);
+      grassMesh.position.set(-9.45, 2.82, 0);
+      grassMesh.rotation.z = -0.42;
+      group.add(grassMesh);
+
+      // 斜面を流れ下る川（落ち着いたスカイブルー）
+      const riverGeo = new THREE.BoxGeometry(6.6, 0.14, 1.85);
+      const riverMat = new THREE.MeshStandardMaterial({
+        color: 0x38bdf8,
+        roughness: 0.25
+      });
+      riverFlowMesh = new THREE.Mesh(riverGeo, riverMat);
+      riverFlowMesh.position.set(-9.42, 2.94, 0);
+      riverFlowMesh.rotation.z = -0.42;
+      group.add(riverFlowMesh);
+
+      // 火山と山の土台になる奥の陸地
+      const backH = 0.2 - (BASE_BOTTOM_Y - 0.5);
+      const backLand = new THREE.Mesh(new THREE.BoxGeometry(15, backH, 6.4), landMat);
+      backLand.position.set(-6.4, BASE_BOTTOM_Y - 0.5 + backH / 2, -BASIN_D / 2 - 3.25);
+      group.add(backLand);
+
+      // 背後の山（やさしいフォレストグリーン）
+      const mtnMat = new THREE.MeshStandardMaterial({ color: 0x3a8b57, roughness: 0.9 });
+      const mtn1 = new THREE.Mesh(new THREE.ConeGeometry(3.1, 6.6, 7), mtnMat);
+      mtn1.position.set(-10.4, 3.5, -6.4);
+      group.add(mtn1);
+
+      // 火山（落ち着いたグレーブラウン＋テラコッタの火口）
+      const volcanoGroup = new THREE.Group();
+      const vCap = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.65, 2.75, 4.2, 18),
+        new THREE.MeshStandardMaterial({ color: 0x6b655f, roughness: 0.95 })
+      );
+      vCap.position.y = 2.1;
+      const craterGlow = new THREE.Mesh(
+        new THREE.CircleGeometry(0.58, 16),
+        new THREE.MeshBasicMaterial({ color: 0xd97706 })
+      );
+      craterGlow.rotation.x = -Math.PI / 2;
+      craterGlow.position.y = 4.22;
+      volcanoGroup.add(vCap, craterGlow);
+      volcanoGroup.position.set(-3.2, 0.2, -5.8);
+      group.add(volcanoGroup);
+
+      return group;
+    }
+
+    // 実験モデル環境（明るい理科室の木目机・金属スタンド・クリアなアクリル水槽）
+    function createLabEnvironment() {
+      const group = new THREE.Group();
+
+      // ナチュラルな木目の実験机（Canvasテクスチャ付き）
+      const deskCanvas = document.createElement('canvas');
+      deskCanvas.width = 512;
+      deskCanvas.height = 256;
+      const dctx = deskCanvas.getContext('2d');
+      dctx.fillStyle = '#dec29b';
+      dctx.fillRect(0, 0, 512, 256);
+      dctx.strokeStyle = 'rgba(139, 98, 56, 0.16)';
+      dctx.lineWidth = 3;
+      for (let y = 8; y < 256; y += 14) {
+        dctx.beginPath();
+        dctx.moveTo(0, y);
+        dctx.bezierCurveTo(170, y + 6, 340, y - 6, 512, y);
+        dctx.stroke();
+      }
+      const deskTex = new THREE.CanvasTexture(deskCanvas);
+
+      const desk = new THREE.Mesh(
+        new THREE.BoxGeometry(26, 0.55, 14),
+        new THREE.MeshStandardMaterial({ map: deskTex, roughness: 0.8 })
+      );
+      desk.position.set(-1.5, BASE_BOTTOM_Y - 0.82, 0);
+      group.add(desk);
+
+      // 実験スタンド（落ち着いたスレート台座＋シルバー支柱）
+      const standBase = new THREE.Mesh(
+        new THREE.BoxGeometry(2.8, 0.25, 3.6),
+        new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.25, roughness: 0.5 })
+      );
+      standBase.position.set(-10.2, BASE_BOTTOM_Y - 0.42, 0);
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.12, 0.12, 8.2, 12),
+        new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.5, roughness: 0.3 })
+      );
+      pole.position.set(-10.8, BASE_BOTTOM_Y + 3.6, -1.2);
+      const clamp = new THREE.Mesh(
+        new THREE.BoxGeometry(0.4, 0.4, 2.4),
+        new THREE.MeshStandardMaterial({ color: 0xc2410c, roughness: 0.5 })
+      );
+      clamp.position.set(-10.8, 3.3, -0.4);
+      group.add(standBase, pole, clamp);
+
+      // とい（清潔感のあるライトグレーU字型スライダー）
+      const gutterGeo = new THREE.CylinderGeometry(0.95, 0.95, 6.8, 16, 1, true, Math.PI * 0.5, Math.PI);
+      gutterGeo.rotateZ(Math.PI / 2);
+      const gutterMat = new THREE.MeshStandardMaterial({
+        color: 0xe2e8f0,
+        metalness: 0.15,
+        roughness: 0.35,
+        side: THREE.DoubleSide
+      });
+      const gutter = new THREE.Mesh(gutterGeo, gutterMat);
+      gutter.position.set(-9.4, 2.85, 0);
+      gutter.rotation.z = -0.42;
+      group.add(gutter);
+
+      // 透明感のあるクリアなアクリル水槽（ガラス壁＋細くて上品なフレーム）
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xe0f2fe,
+        transparent: true,
+        opacity: 0.18,
+        roughness: 0.1,
+        depthWrite: false
+      });
+      const tankBox = new THREE.Mesh(new THREE.BoxGeometry(BASIN_W + 0.14, 5.4, BASIN_D + 0.14), glassMat);
+      tankBox.position.set(0, BASE_BOTTOM_Y + 2.7, 0);
+      tankBox.renderOrder = 5;
+      group.add(tankBox);
+
+      const tankEdges = new THREE.EdgesGeometry(new THREE.BoxGeometry(BASIN_W + 0.14, 5.4, BASIN_D + 0.14));
+      const tankFrame = new THREE.LineSegments(
+        tankEdges,
+        new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.65 })
+      );
+      tankFrame.position.set(0, BASE_BOTTOM_Y + 2.7, 0);
+      group.add(tankFrame);
+
+      return group;
+    }
+
+    // 基盤の底板（落ち着いたブルーグレーで地層全体を引き締める）
+    function createBasinFloor() {
+      const floorMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.95 });
+      const leftFloor = createSplitLayerMesh(BASE_BOTTOM_Y - 0.5, BASE_BOTTOM_Y, 'left', floorMat);
+      const rightFloor = createSplitLayerMesh(BASE_BOTTOM_Y - 0.5, BASE_BOTTOM_Y, 'right', floorMat);
+      leftBlockGroup.add(leftFloor);
+      rightBlockGroup.add(rightFloor);
+    }
+
+    // 予想モード用の目隠しカバー（明るいワークシート風）
+    function createPredictCover() {
+      const group = new THREE.Group();
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 256;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fffbeb';
+      ctx.fillRect(0, 0, 512, 256);
+      // やさしい斜めストライプ
+      ctx.strokeStyle = 'rgba(217, 119, 6, 0.10)';
+      ctx.lineWidth = 14;
+      for (let i = -256; i < 768; i += 44) {
+        ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i + 256, 256); ctx.stroke();
+      }
+      ctx.strokeStyle = '#d97706';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(8, 8, 496, 240);
+      ctx.fillStyle = '#92400e';
+      ctx.font = '900 42px "Zen Maru Gothic", "Noto Sans JP", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('？ 予想モード ？', 256, 116);
+      ctx.fillStyle = '#475569';
+      ctx.font = '700 22px "Noto Sans JP", sans-serif';
+      ctx.fillText('どんな順番で積もったかな？', 256, 165);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      const face = new THREE.MeshBasicMaterial({ map: tex });
+      const plain = new THREE.MeshBasicMaterial({ color: 0xfef3c7 });
+      // 前後左右と上をすべておおう箱（高さは積もった量に合わせる）
+      const box = new THREE.Mesh(
+        new THREE.BoxGeometry(BASIN_W + 0.8, 1, BASIN_D + 0.16),
+        [plain, plain, plain, plain, face, face]
+      );
+      box.position.x = 0.2;
+      group.add(box);
+      return group;
+    }
+
+    function updatePredictCover() {
+      const bottom = BASE_BOTTOM_Y - 1.65;
+      const h = state.currentTopY + 0.2 - bottom;
+      const box = predictCoverGroup.children[0];
+      box.scale.y = h;
+      box.position.y = bottom + h / 2;
+    }
+
+    const PREDICT_TIP = '🕵️ <strong>予想しよう！</strong>河口の近くから沖まで、どんなつぶが積もるかな？ノートや友だちと予想してから、オープンしよう。';
+    let tipBeforePredict = '';
+    function applyPredictMask() {
+      if (!state.predictMode) return;
+      document.getElementById('status-tip').innerHTML = PREDICT_TIP;
+      document.getElementById('keyword-toast').classList.add('hidden');
+    }
+
+    // =========================================================================
+    // 3. 断層で斜めに分割された3D地層メッシュ ＆ 図鑑風ナチュラル粒テクスチャ
+    // =========================================================================
+    function createStratumTexture(layerData) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+
+      let seed = (state.layers.length + 1) * 7919 + (layerData.type === 'ash' ? 33 : 11);
+      const rand = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+
+      if (layerData.type === 'ash') {
+        // 火山灰の層（白背景に埋もれない、温かみのあるライトグレー〜クリーム＋細かな鉱物粒）
+        ctx.fillStyle = '#e2e5e9';
+        ctx.fillRect(0, 0, W, H);
+        for (let i = 0; i < 700; i++) {
+          const x = rand() * W, y = rand() * H;
+          const s = 2 + rand() * 4;
+          const t = rand();
+          ctx.fillStyle = t < 0.5 ? '#f8fafc' : (t < 0.8 ? '#94a3b8' : '#334155');
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(rand() * Math.PI);
+          ctx.fillRect(-s / 2, -s / 2, s, s * 0.7);
+          ctx.restore();
+        }
+      } else {
+        // 流れる水によるたい積（落ち着いたアースカラー：れき→砂→どろ）
+        const gEnd = layerData.gravelEnd;
+        const sEnd = layerData.sandEnd;
+
+        const grad = ctx.createLinearGradient(0, 0, W, 0);
+        grad.addColorStop(0, '#855833');
+        grad.addColorStop(Math.max(0.05, gEnd - 0.05), '#9a6b42');
+        grad.addColorStop(Math.min(0.95, gEnd + 0.06), '#dec078');
+        grad.addColorStop(Math.max(0.1, sEnd - 0.05), '#cfad62');
+        grad.addColorStop(Math.min(0.98, sEnd + 0.07), '#6e7e91');
+        grad.addColorStop(1, '#5d6d80');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // れきの丸い石（左エリア）
+        const gravelMaxX = W * (gEnd + 0.04);
+        for (let i = 0; i < 190; i++) {
+          const u = Math.pow(rand(), 1.15);
+          const x = u * gravelMaxX;
+          const y = 8 + rand() * (H - 16);
+          const rx = (1 - u * 0.45) * (7 + rand() * 10);
+          const ry = rx * (0.62 + rand() * 0.25);
+          const tones = ['#d6c5ae', '#b0997e', '#7c654d', '#e5d8c5', '#644f3b'];
+          ctx.fillStyle = tones[Math.floor(rand() * tones.length)];
+          ctx.beginPath();
+          ctx.ellipse(x, y, rx, ry, rand() * Math.PI, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.strokeStyle = 'rgba(40, 28, 16, 0.30)';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        // 砂のざらざら粒（中央エリア）
+        const sandMinX = W * Math.max(0, gEnd - 0.04);
+        const sandMaxX = W * Math.min(1, sEnd + 0.05);
+        for (let i = 0; i < 950; i++) {
+          const x = sandMinX + rand() * (sandMaxX - sandMinX);
+          const y = rand() * H;
+          const r = 1.2 + rand() * 2.3;
+          ctx.fillStyle = rand() > 0.45 ? 'rgba(254, 249, 195, 0.72)' : 'rgba(133, 77, 14, 0.40)';
+          ctx.fillRect(x, y, r, r);
+        }
+
+        // どろの細かな層理（右エリア）
+        const mudMinX = W * Math.max(0, sEnd - 0.03);
+        for (let i = 0; i < 45; i++) {
+          const y = rand() * H;
+          ctx.fillStyle = rand() > 0.5 ? 'rgba(226, 232, 240, 0.20)' : 'rgba(30, 41, 59, 0.16)';
+          ctx.fillRect(mudMinX, y, W - mudMinX, 2 + rand() * 3);
+        }
+      }
+
+      // しま模様がくっきり見える上下の境界線
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.35)';
+      ctx.fillRect(0, 0, W, 4);
+      ctx.fillRect(0, H - 4, W, 4);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.needsUpdate = true;
+      return tex;
+    }
+
+    // 斜めの断層面で左右に分割した3D六面体メッシュを生成
+    function createSplitLayerMesh(y0, y1, side, material) {
+      const xF0 = getFaultX(y0);
+      const xF1 = getFaultX(y1);
+
+      const xL0 = (side === 'left') ? BASIN_LEFT : xF0;
+      const xR0 = (side === 'left') ? xF0 : BASIN_RIGHT;
+      const xL1 = (side === 'left') ? BASIN_LEFT : xF1;
+      const xR1 = (side === 'left') ? xF1 : BASIN_RIGHT;
+
+      const zF = BASIN_D / 2;
+      const zB = -BASIN_D / 2;
+
+      const uOf = (x) => Math.max(0, Math.min(1, (x - BASIN_LEFT) / BASIN_W));
+
+      const p = {
+        blf: [xL0, y0, zF], brf: [xR0, y0, zF], tlf: [xL1, y1, zF], trf: [xR1, y1, zF],
+        blb: [xL0, y0, zB], brb: [xR0, y0, zB], tlb: [xL1, y1, zB], trb: [xR1, y1, zB]
+      };
+
+      const positions = [];
+      const uvs = [];
+
+      function pushQuad(a, b, c, d, uva, uvb, uvc, uvd) {
+        positions.push(...a, ...b, ...c, ...a, ...c, ...d);
+        uvs.push(...uva, ...uvb, ...uvc, ...uva, ...uvc, ...uvd);
+      }
+
+      pushQuad(p.blf, p.brf, p.trf, p.tlf, [uOf(xL0), 0], [uOf(xR0), 0], [uOf(xR1), 1], [uOf(xL1), 1]);
+      pushQuad(p.brb, p.blb, p.tlb, p.trb, [uOf(xR0), 0], [uOf(xL0), 0], [uOf(xL1), 1], [uOf(xR1), 1]);
+      pushQuad(p.tlf, p.trf, p.trb, p.tlb, [uOf(xL1), 0], [uOf(xR1), 0], [uOf(xR1), 1], [uOf(xL1), 1]);
+      pushQuad(p.blb, p.brb, p.brf, p.blf, [uOf(xL0), 0], [uOf(xR0), 0], [uOf(xR0), 1], [uOf(xL0), 1]);
+      pushQuad(p.brf, p.brb, p.trb, p.trf, [uOf(xR0), 0], [uOf(xR0), 0], [uOf(xR1), 1], [uOf(xR1), 1]);
+      pushQuad(p.blb, p.blf, p.tlf, p.tlb, [uOf(xL0), 0], [uOf(xL0), 0], [uOf(xL1), 1], [uOf(xL1), 1]);
+
+      const geo = new THREE.BufferGeometry();
+      geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+      geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+      geo.computeVertexNormals();
+
+      return new THREE.Mesh(geo, material);
+    }
+
+    // 新しい地層を1枚追加（成長アニメーション付き）
+    function addStratumLayer(layerData) {
+      if (state.layers.length >= MAX_LAYERS) {
+        updateStatusTip('📦 地層が6層まで積み重なったよ！<strong>隆起</strong>や<strong>地震（断層）</strong>を試すか、<strong>リセット</strong>してもう一度つくってみよう！');
+        return false;
+      }
+
+      const y0 = state.currentTopY;
+      const y1 = y0 + layerData.thickness;
+      state.currentTopY = y1;
+
+      const tex = createStratumTexture(layerData);
+      const mat = new THREE.MeshStandardMaterial({
+        map: tex,
+        roughness: layerData.type === 'ash' ? 0.88 : 0.94,
+        metalness: 0.0
+      });
+
+      const leftMesh = createSplitLayerMesh(y0, y1, 'left', mat);
+      // 地震のあと最初の層は、下がった側のくぼみもうめて積もる
+      const afterQuake = state.faulted;
+      const firstAfter = afterQuake && !state.layers.some(l => l.afterQuake);
+      const rightY0 = firstAfter ? y0 - FAULT_DROP : y0;
+      const rightMesh = createSplitLayerMesh(rightY0, y1, 'right', mat);
+
+      const leftWrap = new THREE.Group();
+      leftWrap.position.y = y0;
+      leftMesh.position.y = -y0;
+      leftWrap.add(leftMesh);
+      leftWrap.scale.y = 0.02;
+
+      const rightWrap = new THREE.Group();
+      rightWrap.position.y = rightY0;
+      rightMesh.position.y = -rightY0;
+      rightWrap.add(rightMesh);
+      rightWrap.scale.y = 0.02;
+
+      if (afterQuake) {
+        postFaultGroup.add(leftWrap, rightWrap);
+      } else {
+        leftBlockGroup.add(leftWrap);
+        rightBlockGroup.add(rightWrap);
+      }
+
+      const record = {
+        ...layerData,
+        index: state.layers.length + 1,
+        afterQuake,
+        leftWrap,
+        rightWrap,
+        growProgress: 0
+      };
+      state.layers.push(record);
+      renderLayersList();
+      return true;
+    }
+
+    // =========================================================================
+    // 4. 土砂流し ＆ 火山ふん火の3Dパーティクル演出（白背景に映える色調）
+    // =========================================================================
+    function spawnSedimentParticles(cfg) {
+      const count = 210;
+      const gravelGeo = new THREE.DodecahedronGeometry(0.14, 0);
+      const sandGeo   = new THREE.SphereGeometry(0.08, 6, 6);
+      const mudGeo    = new THREE.SphereGeometry(0.055, 5, 5);
+
+      const gravelMat = new THREE.MeshStandardMaterial({ color: 0x784821, roughness: 0.9 });
+      const sandMat   = new THREE.MeshStandardMaterial({ color: 0xc9962a, roughness: 0.85 });
+      const mudMat    = new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 });
+
+      const targetFloorY = state.currentTopY - 0.15;
+
+      for (let i = 0; i < count; i++) {
+        const r = Math.random();
+        let kind, mesh, targetX, speedX, sinkSpeed;
+
+        if (r < 0.30) {
+          kind = 'gravel';
+          mesh = new THREE.Mesh(gravelGeo, gravelMat);
+          targetX = BASIN_LEFT + Math.random() * BASIN_W * cfg.gravelEnd;
+          speedX = 4.2 + Math.random() * 1.5;
+          sinkSpeed = 4.5 + Math.random() * 1.2;
+        } else if (r < 0.65) {
+          kind = 'sand';
+          mesh = new THREE.Mesh(sandGeo, sandMat);
+          targetX = BASIN_LEFT + (cfg.gravelEnd * 0.7 + Math.random() * (cfg.sandEnd - cfg.gravelEnd * 0.6)) * BASIN_W;
+          speedX = 5.4 + Math.random() * 1.8;
+          sinkSpeed = 2.6 + Math.random() * 0.8;
+        } else {
+          kind = 'mud';
+          mesh = new THREE.Mesh(mudGeo, mudMat);
+          targetX = BASIN_LEFT + (cfg.sandEnd * 0.8 + Math.random() * (1.0 - cfg.sandEnd * 0.8)) * BASIN_W;
+          speedX = 6.2 + Math.random() * 2.0;
+          sinkSpeed = 1.45 + Math.random() * 0.5;
+        }
+
+        const delay = Math.random() * 0.65;
+        const startX = -11.5 + Math.random() * 2.2;
+        const startZ = (Math.random() - 0.5) * 1.5;
+        mesh.position.set(startX, 3.6 - (startX + 11.5) * 0.42, startZ);
+        mesh.visible = false;
+        scene.add(mesh);
+
+        activeParticles.push({
+          mesh,
+          type: 'sediment',
+          kind,
+          delay,
+          age: 0,
+          targetX: Math.min(BASIN_RIGHT - 0.3, targetX),
+          targetZ: (Math.random() - 0.5) * (BASIN_D - 0.8),
+          targetY: targetFloorY,
+          speedX,
+          sinkSpeed,
+          phase: 'river'
+        });
+      }
+    }
+
+    function spawnVolcanoAshParticles() {
+      const ashGeo = new THREE.OctahedronGeometry(0.095, 0);
+      // 白背景でもくっきり見える落ち着いたグレー調の火山灰粒
+      const ashMatLight = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.9 });
+      const ashMatDark  = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 });
+      const targetFloorY = state.currentTopY - 0.1;
+
+      // 噴煙（白背景に映えるやわらかなスモークグレー）
+      for (let i = 0; i < 16; i++) {
+        const puff = new THREE.Mesh(
+          new THREE.SphereGeometry(0.45 + Math.random() * 0.5, 10, 10),
+          new THREE.MeshBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.7 })
+        );
+        puff.position.set(-3.2 + (Math.random() - 0.5) * 0.6, 4.5, -5.8 + (Math.random() - 0.5) * 0.6);
+        scene.add(puff);
+        volcanoSmokeMeshes.push({
+          mesh: puff,
+          vx: 0.8 + Math.random() * 1.8,
+          vy: 1.8 + Math.random() * 1.4,
+          vz: 1.5 + Math.random() * 2.2,
+          life: 0,
+          maxLife: 1.6 + Math.random() * 0.6
+        });
+      }
+
+      // 空から広い範囲に降り積もる火山灰
+      for (let i = 0; i < 170; i++) {
+        const mesh = new THREE.Mesh(ashGeo, i % 3 === 0 ? ashMatDark : ashMatLight);
+        const tx = BASIN_LEFT + 0.3 + Math.random() * (BASIN_W - 0.6);
+        const tz = (Math.random() - 0.5) * (BASIN_D - 0.6);
+        mesh.position.set(tx, 6.2 + Math.random() * 2.5, tz);
+        mesh.visible = false;
+        scene.add(mesh);
+
+        activeParticles.push({
+          mesh,
+          type: 'ash',
+          delay: Math.random() * 0.55,
+          age: 0,
+          targetY: targetFloorY,
+          sinkSpeed: 4.5 + Math.random() * 1.8
+        });
+      }
+    }
+
+    // 🌊 土砂を流すアクション
+    function triggerPourSediment() {
+      if (state.isPouring || state.isErupting) return;
+      if (state.uplifted) {
+        updateStatusTip('💡 いまは<span class="kw kw-geo">隆起</span>して陸になっているよ！「🪨 隆起」ボタンをもう一度押して海にもどすと土砂を流せるよ！');
+        return;
+      }
+
+      const cfg = FLOW_CONFIG[state.flowKey];
+      const added = addStratumLayer({
+        type: 'sediment',
+        label: `川からのたい積（${cfg.label}）`,
+        gravelEnd: cfg.gravelEnd,
+        sandEnd: cfg.sandEnd,
+        thickness: cfg.thickness,
+        badge: cfg.badge
+      });
+      if (!added) return;
+
+      state.isPouring = true;
+      spawnSedimentParticles(cfg);
+
+      if (cfg.key === 'high') {
+        updateStatusTip('⛈️ <strong>大雨で<span class="kw kw-water">運ばん</span>パワーUP！</strong>重い<span class="kw kw-gravel">れき</span>や<span class="kw kw-sand">砂</span>もいつもより遠く（沖合）まで運ばれて<span class="kw kw-water">たい積</span>したよ！');
+        showKeywordToast('⛈️', '<span class="kw kw-water">運ばん</span> → <span class="kw kw-water">たい積</span>（大雨）', '流れが速いので <span class="kw kw-gravel">れき</span>・<span class="kw kw-sand">砂</span> が遠くまで届いた！');
+      } else if (cfg.key === 'low') {
+        updateStatusTip('💧 <strong>おだやかな流れ：</strong><span class="kw kw-gravel">れき</span>はすぐ河口に沈み、広いはんいに細かい<span class="kw kw-sand">砂</span>・<span class="kw kw-mud">どろ</span>が<span class="kw kw-water">たい積</span>したよ！');
+        showKeywordToast('💧', '<span class="kw kw-water">たい積</span>（おだやか）', '細かい <span class="kw kw-mud">どろ</span> が広がって積もったよ！');
+      } else {
+        updateStatusTip('🌊 <strong>粒の大きさで分かれたよ！</strong>河口から沖へ<span class="kw kw-gravel">れき</span>→<span class="kw kw-sand">砂</span>→<span class="kw kw-mud">どろ</span>の順に<span class="kw kw-water">たい積</span>！くり返すと<span class="kw kw-geo">しま模様</span>ができるよ！');
+        showKeywordToast('🌊', '<span class="kw kw-gravel">れき</span> → <span class="kw kw-sand">砂</span> → <span class="kw kw-mud">どろ</span>', '粒の大きさと重さで分かれて <span class="kw kw-water">たい積</span> するよ！');
+      }
+
+      if (state.faulted) {
+        updateStatusTip('🌊 <strong>地震のあとに積もった層は、ずれていないね。</strong>下のずれた層と、上の層をくらべてみよう！');
+      }
+      applyPredictMask();
+
+      setTimeout(() => { state.isPouring = false; }, 1450);
+    }
+
+    // 🌋 火山ふん火アクション
+    function triggerVolcanoEruption() {
+      if (state.isPouring || state.isErupting) return;
+      const added = addStratumLayer({
+        type: 'ash',
+        label: '火山灰の層（かぎ層★）',
+        thickness: 0.42,
+        badge: 'bg-white text-slate-800 border-slate-400'
+      });
+      if (!added) return;
+
+      state.isErupting = true;
+      spawnVolcanoAshParticles();
+      updateStatusTip('🌋 <strong>火山が大ふん火！</strong>空から降ってきた<span class="kw kw-ash">火山灰</span>が、河口から沖合まで広い範囲に一様に積もったよ！');
+      showKeywordToast('🌋', '<span class="kw kw-ash">火山灰（かざんばい）</span> の層！', '空から広く降り積もり、粒が角ばっているよ！');
+
+      applyPredictMask();
+      setTimeout(() => { state.isErupting = false; }, 1400);
+    }
+
+    // リセット
+    function resetAllLayers() {
+      state.layers.forEach(l => {
+        leftBlockGroup.remove(l.leftWrap);
+        rightBlockGroup.remove(l.rightWrap);
+        postFaultGroup.remove(l.leftWrap, l.rightWrap);
+      });
+      state.layers = [];
+      state.currentTopY = BASE_BOTTOM_Y;
+      state.uplifted = false;
+      state.faulted = false;
+      state.isPouring = false;
+      state.isErupting = false;
+      syncChangeButtons();
+      renderLayersList();
+      updateStatusTip('🔄 リセットしました！<strong>水の勢い</strong>を変えて何回も<span class="kw kw-water">たい積</span>させてみよう！');
+    }
+
+    // =========================================================================
+    // 5. 3D空間上の図鑑キャプション風ラベル ＆ 重要語句通知
+    // =========================================================================
+    function createWorldLabels() {
+      const layer = document.getElementById('labels-layer');
+      layer.innerHTML = '';
+      projectedLabels = [];
+
+      // 白地に濃い文字＋細い色枠（図鑑キャプション風）
+      const defs = [
+        { html: '⛰ <span class="text-emerald-700">しん食</span>・<span class="text-sky-700">運ばん</span>（川）', pos: new THREE.Vector3(-8.8, 3.9, 0), mode: 'nature', cls: 'bg-white/95 text-slate-800 border-emerald-400' },
+        { html: '🌊 <span class="text-sky-700">たい積</span>（海）', pos: new THREE.Vector3( 0.8, 2.8, 0), mode: 'nature', cls: 'bg-white/95 text-slate-800 border-sky-400' },
+        { html: '🌋 火山（<span class="text-amber-800">火山灰</span>）', pos: new THREE.Vector3(-3.2, 4.9, -5.8), mode: 'nature', cls: 'bg-white/95 text-slate-800 border-orange-400' },
+        { html: '🧪 とい＝川（<span class="text-amber-800">運ばん</span>）', pos: new THREE.Vector3(-8.8, 4.1, 0), mode: 'lab', cls: 'bg-white/95 text-slate-800 border-amber-400' },
+        { html: '🧪 水そう＝海（<span class="text-sky-700">たい積</span>）', pos: new THREE.Vector3( 0.8, 3.1, 0), mode: 'lab', cls: 'bg-white/95 text-slate-800 border-sky-400' },
+        { html: '◀ <span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-900">れき</span>（大・手前）', pos: new THREE.Vector3(-4.6, -4.15, 3.25), mode: 'both', cls: 'bg-white/95 text-slate-700 border-amber-400 text-[11px]' },
+        { html: '<span class="px-1.5 py-0.5 rounded bg-yellow-100 text-yellow-900">砂</span>（中）', pos: new THREE.Vector3( 0.0, -4.15, 3.25), mode: 'both', cls: 'bg-white/95 text-slate-700 border-yellow-400 text-[11px]' },
+        { html: '<span class="px-1.5 py-0.5 rounded bg-slate-200 text-slate-800">どろ</span>（小・沖） ▶', pos: new THREE.Vector3( 4.6, -4.15, 3.25), mode: 'both', cls: 'bg-white/95 text-slate-700 border-slate-400 text-[11px]' }
+      ];
+
+      defs.forEach(d => {
+        const el = document.createElement('div');
+        el.className = `world-label font-maru px-2.5 py-1 rounded-full text-xs font-bold border shadow-sm ${d.cls}`;
+        el.innerHTML = d.html;
+        layer.appendChild(el);
+        projectedLabels.push({ el, pos: d.pos, mode: d.mode });
+      });
+    }
+
+    function updateProjectedLabels() {
+      const layer = document.getElementById('labels-layer');
+      if (!state.showLabels) {
+        layer.style.display = 'none';
+        return;
+      }
+      layer.style.display = 'block';
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      const vec = new THREE.Vector3();
+
+      projectedLabels.forEach(item => {
+        const modeOk = (item.mode === 'both' ? !state.predictMode : item.mode === state.mode);
+        if (!modeOk) {
+          item.el.style.display = 'none';
+          return;
+        }
+        vec.copy(item.pos);
+        vec.project(camera);
+        if (vec.z > 1) {
+          item.el.style.display = 'none';
+        } else {
+          item.el.style.display = 'block';
+          item.el.style.left = `${(vec.x * 0.5 + 0.5) * w}px`;
+          item.el.style.top  = `${(-vec.y * 0.5 + 0.5) * h}px`;
+        }
+      });
+    }
+
+    let toastTimer = null;
+    function showKeywordToast(icon, titleHtml, subHtml) {
+      const box = document.getElementById('keyword-toast');
+      document.getElementById('toast-icon').textContent = icon;
+      document.getElementById('toast-word').innerHTML = titleHtml;
+      document.getElementById('toast-sub').innerHTML = subHtml;
+      box.classList.remove('hidden', 'toast-animate');
+      void box.offsetWidth;
+      box.classList.add('toast-animate');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { box.classList.add('hidden'); }, 3450);
+    }
+
+    const KEYWORD_NOTES = {
+      gravel: {
+        icon: '🪨',
+        title: '重要語句：<span class="kw kw-gravel">れき</span>（2mm以上の大きい粒）',
+        sub: '重くて大きいため、河口に近い手前でいちばん先に沈みます。固まると「れき岩」に！',
+        tip: '📌 <span class="kw kw-gravel">れき</span>：川で運ばれるうちに角がとれて丸い小石になるよ。重くて大きいから<strong>手前（河口）</strong>に沈みやすいんだ！'
+      },
+      sand: {
+        icon: '⏳',
+        title: '重要語句：<span class="kw kw-sand">砂（すな）</span>（0.06〜2mm）',
+        sub: 'ざらざらした中くらいの粒。れきより少し沖合まで運ばれて積もります。固まると「砂岩」に！',
+        tip: '📌 <span class="kw kw-sand">砂</span>：れきより軽くて小さい粒だよ。<strong>河口と沖の中間あたり</strong>に積もり、長い年月で「砂岩」になるよ！'
+      },
+      mud: {
+        icon: '🐚',
+        title: '重要語句：<span class="kw kw-mud">どろ</span>（0.06mm以下の細かい粒）',
+        sub: 'いちばん軽くて細かい粒。遠くの沖合まで運ばれてゆっくり沈みます。固まると「でい岩」に！',
+        tip: '📌 <span class="kw kw-mud">どろ</span>：とても小さくて軽い粒だよ。<strong>いちばん遠くの沖合</strong>で静かに積もり、貝の化石が見つかることも！'
+      },
+      ash: {
+        icon: '🌋',
+        title: '重要語句：<span class="kw kw-ash">火山灰（かざんばい）</span>',
+        sub: '火山のふん火で空から降り、広い範囲に積もるよ。粒が角ばっているのが特徴！',
+        tip: '📌 <span class="kw kw-ash">火山灰</span>：水でけずられていないから<strong>粒が角ばっている</strong>よ！広い範囲に積もるので地層を比べる目印（かぎ層）になるんだ！色は白っぽいものも、黒っぽいものや赤茶色のものもあるよ。'
+      },
+      erosion: {
+        icon: '⛰',
+        title: '重要語句：<span class="kw kw-water">しん食（しんしょく）</span>',
+        sub: '流れる水が川底や岸の岩石・土砂をけずりとるはたらきのこと！',
+        tip: '📌 <span class="kw kw-water">しん食</span>：山や川の上流で、水の流れが地面や岩を<strong>けずる</strong>はたらきだよ！'
+      },
+      transport: {
+        icon: '🌊',
+        title: '重要語句：<span class="kw kw-water">運ばん（うんぱん）</span>',
+        sub: 'けずったれき・砂・どろを、川の水が下流や海まで運ぶはたらきのこと！',
+        tip: '📌 <span class="kw kw-water">運ばん</span>：けずった土砂を下流へ<strong>運ぶ</strong>はたらき。大雨で流れが速いと、大きな<span class="kw kw-gravel">れき</span>まで遠くへ運べるよ！'
+      },
+      deposit: {
+        icon: '🏖',
+        title: '重要語句：<span class="kw kw-water">たい積（たいせき）</span>',
+        sub: '運ばれてきた土砂が、流れのゆるやかな海の底などに積もるはたらきのこと！',
+        tip: '📌 <span class="kw kw-water">たい積</span>：海などで流れがおそくなると、重い<span class="kw kw-gravel">れき</span>→<span class="kw kw-sand">砂</span>→<span class="kw kw-mud">どろ</span>の順に<strong>積もる</strong>はたらきだよ！'
+      }
+    };
+
+    function updateStatusTip(html) {
+      document.getElementById('status-tip').innerHTML = html;
+    }
+
+    function renderLayersList() {
+      const wrap = document.getElementById('layers-list');
+      document.getElementById('layer-count-text').textContent = state.layers.length;
+      if (state.layers.length === 0) {
+        wrap.innerHTML = `<div class="text-slate-500 text-center py-3 font-medium leading-relaxed">まだ<ruby>地層<rt>ちそう</rt></ruby>がありません。<br>下のボタンで<ruby>土砂<rt>どしゃ</rt></ruby>を<ruby>流<rt>なが</rt></ruby>そう！</div>`;
+        return;
+      }
+      wrap.innerHTML = [...state.layers].reverse().map(l => `
+        <div class="flex items-center justify-between px-2 py-1 rounded-lg border font-bold ${l.badge}">
+          <span>${l.index}層目：${l.label}</span>
+          <span class="text-[10px] opacity-75">${l.index === state.layers.length ? '新しい' : (l.index === 1 ? '古い' : '')}</span>
+        </div>
+      `).join('');
+    }
+
+    // =========================================================================
+    // 6. ペットボトル沈降実験（白背景でくっきり見やすい2D物理シミュレーション）
+    // =========================================================================
+    const bottleState = {
+      open: false,
+      mode: 'settled',
+      shakeTimer: 0,
+      particles: [],
+      turbidity: 0,
+      predictHidden: false
+    };
+
+    function initBottleParticles() {
+      bottleState.particles = [];
+      const specs = [
+        { kind: 'gravel', count: 65,  rMin: 4.5, rMax: 7.2, color: '#855833', speed: 240, yMin: 258, yMax: 292 },
+        { kind: 'sand',   count: 115, rMin: 2.2, rMax: 3.6, color: '#ca9a32', speed: 120, yMin: 222, yMax: 256 },
+        { kind: 'mud',    count: 150, rMin: 1.4, rMax: 2.3, color: '#5d6d80', speed: 48,  yMin: 186, yMax: 220 }
+      ];
+      specs.forEach(sp => {
+        for (let i = 0; i < sp.count; i++) {
+          const targetY = sp.yMin + Math.random() * (sp.yMax - sp.yMin);
+          const x = 62 + Math.random() * 100;
+          bottleState.particles.push({
+            kind: sp.kind,
+            x,
+            y: targetY,
+            vx: 0,
+            vy: 0,
+            r: sp.rMin + Math.random() * (sp.rMax - sp.rMin),
+            color: sp.color,
+            speed: sp.speed * (0.8 + Math.random() * 0.4),
+            targetY,
+            settled: true
+          });
+        }
+      });
+    }
+
+    function shakeBottle() {
+      bottleState.mode = 'shaking';
+      bottleState.shakeTimer = 1.3;
+      bottleState.turbidity = 0.78;
+      bottleState.particles.forEach(p => {
+        p.settled = false;
+        p.y = 95 + Math.random() * 195;
+        p.x = 62 + Math.random() * 100;
+        p.vx = (Math.random() - 0.5) * 190;
+        p.vy = (Math.random() - 0.5) * 220;
+      });
+      document.getElementById('bottle-status').innerHTML =
+        '🤝 <strong>よくふり混ぜています！</strong><span class="kw kw-gravel">れき</span>・<span class="kw kw-sand">砂</span>・<span class="kw kw-mud">どろ</span>が水の中でバラバラに混ざったよ！';
+    }
+
+    function settleBottle() {
+      bottleState.mode = 'settling';
+      document.getElementById('bottle-status').innerHTML =
+        '👀 <strong>静かに置いたよ！</strong>どの粒がいちばん先に底へ沈んでいくかな？じっくり観察しよう！';
+    }
+
+    function updateAndDrawBottle(dt) {
+      if (!bottleState.open) return;
+      const canvas = document.getElementById('bottle-canvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      let offsetX = 0, offsetY = 0;
+      if (bottleState.mode === 'shaking') {
+        bottleState.shakeTimer -= dt;
+        offsetX = Math.sin(performance.now() * 0.055) * 8;
+        offsetY = Math.cos(performance.now() * 0.065) * 6;
+        bottleState.particles.forEach(p => {
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          if (p.x < 60 || p.x > 164) p.vx *= -1;
+          if (p.y < 92 || p.y > 292) p.vy *= -1;
+          p.x = Math.max(60, Math.min(164, p.x));
+          p.y = Math.max(92, Math.min(292, p.y));
+        });
+        if (bottleState.shakeTimer <= 0) {
+          settleBottle();
+        }
+      } else if (bottleState.mode === 'settling') {
+        bottleState.turbidity = Math.max(0.05, bottleState.turbidity - dt * 0.22);
+        let mudSettled = 0, sandSettled = 0;
+        bottleState.particles.forEach(p => {
+          if (p.y < p.targetY) {
+            p.y = Math.min(p.targetY, p.y + p.speed * dt);
+            p.x += Math.sin(performance.now() * 0.004 + p.targetY) * 6 * dt;
+            p.x = Math.max(60, Math.min(164, p.x));
+          } else {
+            p.settled = true;
+          }
+          if (p.kind === 'sand' && p.settled) sandSettled++;
+          if (p.kind === 'mud' && p.settled) mudSettled++;
+        });
+        if (mudSettled > 120) {
+          bottleState.mode = 'settled';
+          document.getElementById('bottle-status').innerHTML =
+            '✨ <strong>きれいに3層に分かれたよ！</strong>下から<span class="kw kw-gravel">れき</span>→<span class="kw kw-sand">砂</span>→<span class="kw kw-mud">どろ</span>の順に積もっているね！';
+        } else if (sandSettled > 70) {
+          document.getElementById('bottle-status').innerHTML =
+            '👀 <span class="kw kw-gravel">れき</span>と<span class="kw kw-sand">砂</span>が先に沈んだよ！細かい<span class="kw kw-mud">どろ</span>はまだ水の中でゆっくり沈んでいる最中だね。';
+        }
+      }
+
+      ctx.save();
+      ctx.translate(offsetX, offsetY);
+
+      // ペットボトル本体パス
+      ctx.beginPath();
+      ctx.moveTo(92, 22);
+      ctx.lineTo(132, 22);
+      ctx.lineTo(132, 46);
+      ctx.quadraticCurveTo(170, 62, 170, 95);
+      ctx.lineTo(170, 286);
+      ctx.quadraticCurveTo(170, 302, 152, 302);
+      ctx.lineTo(72, 302);
+      ctx.quadraticCurveTo(54, 302, 54, 286);
+      ctx.lineTo(54, 95);
+      ctx.quadraticCurveTo(54, 62, 92, 46);
+      ctx.closePath();
+
+      // ボトルの白背景塗り
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+
+      // 水（爽やかな淡い水色＋にごり表現）
+      ctx.save();
+      ctx.clip();
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.55)';
+      ctx.fillRect(50, 82, 124, 225);
+      if (bottleState.turbidity > 0.04) {
+        ctx.fillStyle = `rgba(133, 98, 63, ${bottleState.turbidity * 0.52})`;
+        ctx.fillRect(50, 82, 124, 225);
+      }
+
+      // 沈んだあとの層ベース色
+      if (bottleState.mode === 'settled') {
+        ctx.fillStyle = 'rgba(133, 88, 51, 0.35)'; ctx.fillRect(54, 256, 116, 46);
+        ctx.fillStyle = 'rgba(217, 175, 76, 0.40)'; ctx.fillRect(54, 220, 116, 36);
+        ctx.fillStyle = 'rgba(100, 116, 139, 0.42)'; ctx.fillRect(54, 184, 116, 36);
+      }
+
+      // 粒の描画
+      bottleState.particles.forEach(p => {
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        if (p.kind === 'gravel') {
+          ctx.strokeStyle = 'rgba(40, 24, 12, 0.35)';
+          ctx.lineWidth = 0.8;
+          ctx.stroke();
+        }
+      });
+
+      // 水面ライン
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(54, 84); ctx.lineTo(170, 84); ctx.stroke();
+      ctx.restore();
+
+      // ボトルの輪郭＆キャップ（クリアで上品なグレー枠）
+      ctx.strokeStyle = '#94a3b8';
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+
+      // ボトルの縦ハイライト
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(64, 96);
+      ctx.lineTo(64, 282);
+      ctx.stroke();
+
+      ctx.fillStyle = '#0284c7';
+      ctx.fillRect(88, 12, 48, 14);
+      ctx.strokeStyle = '#0369a1';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(88, 12, 48, 14);
+
+      // 沈降完了後のラベル表示（濃い文字で見やすく）
+      if (bottleState.mode === 'settled') {
+        ctx.font = '700 12px "Zen Maru Gothic", "Noto Sans JP", sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#334155'; ctx.fillText('どろ', 10, 206);
+        ctx.fillStyle = '#854d0e'; ctx.fillText('砂',   16, 242);
+        ctx.fillStyle = '#78350f'; ctx.fillText('れき', 10, 278);
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 7. カメラ操作 ＆ UIイベント接続
+    // =========================================================================
+    function updateCamera() {
+      state.camYaw   += (state.targetYaw - state.camYaw) * 0.14;
+      state.camPitch += (state.targetPitch - state.camPitch) * 0.14;
+      state.camDist  += (state.targetDist - state.camDist) * 0.14;
+
+      const pitch = Math.max(-0.22, Math.min(1.48, state.camPitch));
+      const r = state.camDist;
+      const lookX = -1.6;
+      const lookY = -0.3 + state.upliftProgress * 0.8;
+
+      camera.position.set(
+        lookX + r * Math.cos(pitch) * Math.cos(state.camYaw),
+        lookY + r * Math.sin(pitch),
+        -r * Math.cos(pitch) * Math.sin(state.camYaw)
+      );
+      camera.lookAt(lookX, lookY, 0);
+    }
+
+    function setupCameraInteraction() {
+      const container = document.getElementById('canvas-container');
+      let isDragging = false;
+      let prevX = 0, prevY = 0;
+      let pinchStartDist = 0, pinchStartCamDist = 22.5;
+
+      container.addEventListener('mousedown', (e) => {
+        isDragging = true;
+        prevX = e.clientX;
+        prevY = e.clientY;
+        clearCamActive();
+      });
+      window.addEventListener('mousemove', (e) => {
+        if (!isDragging) return;
+        const dx = e.clientX - prevX;
+        const dy = e.clientY - prevY;
+        prevX = e.clientX;
+        prevY = e.clientY;
+        state.targetYaw   -= dx * 0.007;
+        state.targetPitch  = Math.max(-0.2, Math.min(1.46, state.targetPitch + dy * 0.007));
+      });
+      window.addEventListener('mouseup', () => { isDragging = false; });
+
+      container.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        state.targetDist = Math.max(12, Math.min(38, state.targetDist + e.deltaY * 0.015));
+      }, { passive: false });
+
+      container.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          isDragging = true;
+          prevX = e.touches[0].clientX;
+          prevY = e.touches[0].clientY;
+          clearCamActive();
+        } else if (e.touches.length === 2) {
+          isDragging = false;
+          pinchStartDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          pinchStartCamDist = state.targetDist;
+        }
+      }, { passive: true });
+
+      container.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1 && isDragging) {
+          const dx = e.touches[0].clientX - prevX;
+          const dy = e.touches[0].clientY - prevY;
+          prevX = e.touches[0].clientX;
+          prevY = e.touches[0].clientY;
+          state.targetYaw   -= dx * 0.008;
+          state.targetPitch  = Math.max(-0.2, Math.min(1.46, state.targetPitch + dy * 0.008));
+        } else if (e.touches.length === 2 && pinchStartDist > 0) {
+          const dist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          state.targetDist = Math.max(12, Math.min(38, pinchStartCamDist * (pinchStartDist / dist)));
+        }
+      }, { passive: true });
+
+      container.addEventListener('touchend', () => { isDragging = false; pinchStartDist = 0; });
+    }
+
+    function clearCamActive() {
+      document.querySelectorAll('.cam-btn').forEach(b => {
+        b.classList.remove('bg-sky-700', 'text-white');
+        b.classList.add('text-slate-600');
+      });
+    }
+
+    function syncChangeButtons() {
+      const btnUp = document.getElementById('btn-uplift');
+      if (state.uplifted) {
+        btnUp.classList.add('bg-emerald-700', 'text-white', 'border-emerald-700');
+        btnUp.classList.remove('bg-emerald-50', 'text-emerald-800', 'border-emerald-300');
+      } else {
+        btnUp.classList.remove('bg-emerald-700', 'text-white', 'border-emerald-700');
+        btnUp.classList.add('bg-emerald-50', 'text-emerald-800', 'border-emerald-300');
+      }
+
+      const btnFault = document.getElementById('btn-fault');
+      if (state.faulted) {
+        btnFault.classList.add('bg-[#be123c]', 'text-white', 'border-[#be123c]');
+        btnFault.classList.remove('bg-rose-50', 'text-rose-800', 'border-rose-300');
+      } else {
+        btnFault.classList.remove('bg-[#be123c]', 'text-white', 'border-[#be123c]');
+        btnFault.classList.add('bg-rose-50', 'text-rose-800', 'border-rose-300');
+      }
+    }
+
+    function setPredictMode(enabled) {
+      state.predictMode = enabled;
+      predictCoverGroup.visible = enabled;
+      document.body.classList.toggle('predicting', enabled);
+      const tip = document.getElementById('status-tip');
+      if (enabled) { tipBeforePredict = tip.innerHTML; applyPredictMask(); }
+      else if (tip.innerHTML.indexOf('予想しよう') >= 0) { tip.innerHTML = tipBeforePredict; }
+      const btn = document.getElementById('btn-predict-mode');
+      const banner = document.getElementById('predict-banner');
+      if (enabled) {
+        btn.classList.add('bg-amber-500', 'text-white', 'border-amber-600');
+        btn.classList.remove('bg-amber-50', 'text-amber-800', 'border-amber-300');
+        banner.classList.remove('hidden');
+      } else {
+        btn.classList.remove('bg-amber-500', 'text-white', 'border-amber-600');
+        btn.classList.add('bg-amber-50', 'text-amber-800', 'border-amber-300');
+        banner.classList.add('hidden');
+      }
+    }
+
+    function setupUIEvents() {
+      // 自然 ⇔ 実験モデル切替
+      const btnNat = document.getElementById('btn-mode-nature');
+      const btnLab = document.getElementById('btn-mode-lab');
+      btnNat.addEventListener('click', () => {
+        state.mode = 'nature';
+        natureEnvGroup.visible = true;
+        labEnvGroup.visible = false;
+        document.body.classList.remove('mode-lab-bg');
+        btnNat.classList.add('bg-emerald-700', 'text-white');
+        btnNat.classList.remove('text-slate-600');
+        btnLab.classList.remove('bg-amber-700', 'text-white');
+        btnLab.classList.add('text-slate-600');
+      });
+      btnLab.addEventListener('click', () => {
+        state.mode = 'lab';
+        natureEnvGroup.visible = false;
+        labEnvGroup.visible = true;
+        document.body.classList.add('mode-lab-bg');
+        btnLab.classList.add('bg-amber-700', 'text-white');
+        btnLab.classList.remove('text-slate-600');
+        btnNat.classList.remove('bg-emerald-700', 'text-white');
+        btnNat.classList.add('text-slate-600');
+      });
+
+      // 視点プリセット
+      document.querySelectorAll('.cam-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const type = btn.dataset.cam;
+          clearCamActive();
+          btn.classList.add('bg-sky-700', 'text-white');
+          btn.classList.remove('text-slate-600');
+          if (type === 'angle') {
+            state.targetYaw = -Math.PI * 0.44;
+            state.targetPitch = 0.34;
+            state.targetDist = 22.5;
+          } else if (type === 'front') {
+            state.targetYaw = -Math.PI / 2;
+            state.targetPitch = 0.04;
+            state.targetDist = 21.0;
+          } else if (type === 'top') {
+            state.targetYaw = -Math.PI / 2;
+            state.targetPitch = 1.44;
+            state.targetDist = 23.0;
+          }
+        });
+      });
+
+      // 水の勢い切替
+      document.querySelectorAll('.flow-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.flowKey = btn.dataset.flow;
+          document.querySelectorAll('.flow-btn').forEach(b => {
+            b.classList.remove('bg-sky-600', 'text-white', 'shadow-sm');
+            b.classList.add('text-slate-600');
+          });
+          btn.classList.add('bg-sky-600', 'text-white', 'shadow-sm');
+          btn.classList.remove('text-slate-600');
+        });
+      });
+
+      // 土砂を流す / 火山ふん火
+      document.getElementById('btn-pour').addEventListener('click', triggerPourSediment);
+      document.getElementById('btn-volcano').addEventListener('click', triggerVolcanoEruption);
+
+      // 隆起
+      document.getElementById('btn-uplift').addEventListener('click', () => {
+        if (state.layers.length === 0) {
+          updateStatusTip('💡 先に<strong>「🌊 土砂を流す」</strong>で地層を1〜3層つくってから<span class="kw kw-geo">隆起</span>させてみよう！');
+          return;
+        }
+        state.uplifted = !state.uplifted;
+        syncChangeButtons();
+        if (state.uplifted) {
+          updateStatusTip('🪨 <strong>長い年月で<span class="kw kw-geo">隆起</span>したよ！</strong>海底で固まった地層（<span class="kw kw-gravel">れき岩</span>・<span class="kw kw-sand">砂岩</span>・<span class="kw kw-mud">でい岩</span>）が持ち上がって陸の崖になったんだね！');
+          showKeywordToast('🪨', '<span class="kw kw-geo">隆起（りゅうき）</span>！', '海の底の<span class="kw kw-geo">しま模様</span>の地層が持ち上がり陸になったよ！');
+        } else {
+          updateStatusTip('🌊 海底にもどしました。さらに新しい層を積み重ねることができます。');
+        }
+      });
+
+      // 地震（断層）
+      document.getElementById('btn-fault').addEventListener('click', () => {
+        if (state.layers.length === 0) {
+          updateStatusTip('💡 先に<strong>「🌊 土砂を流す」</strong>や<strong>「🌋 火山ふん火」</strong>で<span class="kw kw-geo">しま模様</span>をつくってから地震を起こしてみよう！');
+          return;
+        }
+        if (state.layers.some(l => l.afterQuake)) {
+          updateStatusTip('💡 地震のあとに新しい層が積もったので、ずれはもどせないよ。もう一度ためすときは<strong>「🔄 リセット」</strong>を押そう。');
+          return;
+        }
+        state.faulted = !state.faulted;
+        syncChangeButtons();
+        if (state.faulted) {
+          const container = document.getElementById('canvas-container');
+          container.classList.remove('quake-shake');
+          void container.offsetWidth;
+          container.classList.add('quake-shake');
+          updateStatusTip('⚡ <strong>地震で<span class="kw kw-quake">断層</span>ができたよ！</strong>地下の大きな力で、つながっていた地層が斜めにずれたのがよくわかるね！');
+          showKeywordToast('⚡', '<span class="kw kw-quake">断層（だんそう）</span>が発生！', '地震などの大きな力で地層がパキッとずれたよ！');
+        } else {
+          updateStatusTip('🔄 断層のずれをもどしました。');
+        }
+      });
+
+      // 重要語句カードタップ
+      document.querySelectorAll('.kw-card').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const note = KEYWORD_NOTES[btn.dataset.kw];
+          if (!note) return;
+          updateStatusTip(note.tip);
+          showKeywordToast(note.icon, note.title, note.sub);
+        });
+      });
+
+      // リセット
+      document.getElementById('btn-reset').addEventListener('click', resetAllLayers);
+
+      // 予想モード
+      document.getElementById('btn-predict-mode').addEventListener('click', () => setPredictMode(!state.predictMode));
+      document.getElementById('btn-reveal-strata').addEventListener('click', () => setPredictMode(false));
+
+      // ラベルON/OFF
+      const btnLabels = document.getElementById('btn-toggle-labels');
+      btnLabels.addEventListener('click', () => {
+        state.showLabels = !state.showLabels;
+        btnLabels.textContent = state.showLabels ? 'ラベルON' : 'ラベルOFF';
+      });
+
+      // モバイル用パネル開閉
+      const infoBody = document.getElementById('info-body');
+      const btnCollapse = document.getElementById('btn-collapse-info');
+      btnCollapse.addEventListener('click', () => {
+        const hidden = infoBody.classList.toggle('hidden');
+        btnCollapse.textContent = hidden ? '▼' : '▲';
+      });
+
+      // ペットボトル実験モーダル
+      const bottleModal = document.getElementById('bottle-modal');
+      const openBottle = () => {
+        bottleState.open = true;
+        bottleModal.classList.remove('hidden');
+        bottleModal.classList.add('flex');
+      };
+      const closeBottle = () => {
+        bottleState.open = false;
+        bottleModal.classList.add('hidden');
+        bottleModal.classList.remove('flex');
+      };
+      document.getElementById('btn-open-bottle').addEventListener('click', openBottle);
+      document.getElementById('btn-close-bottle').addEventListener('click', closeBottle);
+      bottleModal.addEventListener('click', (e) => { if (e.target === bottleModal) closeBottle(); });
+      document.getElementById('btn-bottle-shake').addEventListener('click', shakeBottle);
+      document.getElementById('btn-bottle-settle').addEventListener('click', settleBottle);
+
+      const bottleCurtain = document.getElementById('bottle-curtain');
+      document.getElementById('btn-bottle-predict').addEventListener('click', () => {
+        bottleState.predictHidden = !bottleState.predictHidden;
+        bottleCurtain.classList.toggle('hidden', !bottleState.predictHidden);
+      });
+      bottleCurtain.addEventListener('click', () => {
+        bottleState.predictHidden = false;
+        bottleCurtain.classList.add('hidden');
+      });
+
+      // ヘルプモーダル
+      const helpModal = document.getElementById('help-modal');
+      const openHelp = () => { helpModal.classList.remove('hidden'); helpModal.classList.add('flex'); };
+      const closeHelp = () => { helpModal.classList.add('hidden'); helpModal.classList.remove('flex'); };
+      document.getElementById('btn-help').addEventListener('click', openHelp);
+      document.getElementById('btn-close-help').addEventListener('click', closeHelp);
+      document.getElementById('btn-close-help-bottom').addEventListener('click', closeHelp);
+      helpModal.addEventListener('click', (e) => { if (e.target === helpModal) closeHelp(); });
+
+      // 4択クイズ初期化
+      setupQuizSystem();
+
+      // リサイズ対応
+      window.addEventListener('resize', () => {
+        const c = document.getElementById('canvas-container');
+        camera.aspect = c.clientWidth / c.clientHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(c.clientWidth, c.clientHeight);
+      });
+    }
+
+    // =========================================================================
+    // 8. 4択クイズ ＆ ランクアップ（銅・銀・金・プラチナ）システム
+    // =========================================================================
+    const QUIZ_STORAGE_KEY = 'strata_quiz_record_v1';
+    const POINTS_PER_QUESTION = 3;
+
+    const RANKS = [
+      { id: 'platinum', minScore: 36, name: 'プラチナランク', short: 'プラチナ', icon: '💎', cls: 'rank-platinum', msg: 'パーフェクト！きみは完全な「地層マスター」だ！教科書の内容がバッチリ身についているよ！' },
+      { id: 'gold',     minScore: 27, name: '金ランク',       short: '金',       icon: '🥇', cls: 'rank-gold',     msg: 'すごい！ほとんどの重要語句をマスターしているよ！あと少しで最高ランクのプラチナだ！' },
+      { id: 'silver',   minScore: 18, name: '銀ランク',       short: '銀',       icon: '🥈', cls: 'rank-silver',   msg: 'いい調子！地層のでき方がよくわかってきたね！もう一度チャレンジして金・プラチナをめざそう！' },
+      { id: 'bronze',   minScore: 9,  name: '銅ランク',       short: '銅',       icon: '🥉', cls: 'rank-bronze',   msg: 'まずは銅ランクをゲット！3D実験やペットボトル実験で確かめてから再挑戦すると一気にレベルアップするよ！' },
+      { id: 'none',     minScore: 0,  name: 'ちゃれんじ中',   short: '見習い',   icon: '🌱', cls: 'rank-none',     msg: 'ナイスチャレンジ！3D画面で「土砂を流す」や「重要ワード」をタップしてから、また挑戦してみよう！' }
+    ];
+
+    function getRankByScore(score) {
+      for (const r of RANKS) {
+        if (score >= r.minScore) return r;
+      }
+      return RANKS[RANKS.length - 1];
+    }
+
+    const QUIZ_BANK = [
+      {
+        tag: '粒の大きさと名前',
+        icon: '🪨',
+        q: '地層をつくるつぶのうち、いちばん大きくて重い小石のことを何といいますか？',
+        choices: ['れき', '砂（すな）', 'どろ', '火山灰（かざんばい）'],
+        answer: 'れき',
+        exp: 'つぶの大きさは大きい順に <span class="kw kw-gravel">れき</span>（2mm以上）→ <span class="kw kw-sand">砂</span> → <span class="kw kw-mud">どろ</span> といいます。'
+      },
+      {
+        tag: '粒の大きさと名前',
+        icon: '🐚',
+        q: '地層をつくるつぶのうち、いちばん細かくて軽く、すべすべしているものはどれですか？',
+        choices: ['どろ', 'れき', '砂（すな）', '軽石（かるいし）'],
+        answer: 'どろ',
+        exp: 'いちばん細かくて軽いのは <span class="kw kw-mud">どろ</span> です。静かな深い海底に積もるため、貝などの化石が見つかることもあります。'
+      },
+      {
+        tag: 'ペットボトル実験',
+        icon: '🍾',
+        q: 'れき・砂・どろが混ざった土と水をペットボトルでよくふり、静かに置くと、下からどんな順に積もりますか？',
+        choices: ['れき → 砂 → どろ', 'どろ → 砂 → れき', '砂 → れき → どろ', 'すべて同じ高さに混ざる'],
+        answer: 'れき → 砂 → どろ',
+        exp: '大きくて重い <span class="kw kw-gravel">れき</span> がいちばん先に底へ沈み、次に <span class="kw kw-sand">砂</span>、最後に軽くて細かい <span class="kw kw-mud">どろ</span> が上に積もります！'
+      },
+      {
+        tag: '川から海への積もり方',
+        icon: '🌊',
+        q: '川から海へ土砂が流れ込むとき、河口に近い「手前」にいちばん多く積もるのはどれですか？',
+        choices: ['れき', 'どろ', '火山灰', '砂とどろだけ'],
+        answer: 'れき',
+        exp: '海に入って流れがおそくなると、重くて大きい <span class="kw kw-gravel">れき</span> が河口に近い手前でいちばん先に沈みます。'
+      },
+      {
+        tag: '川から海への積もり方',
+        icon: '🏖',
+        q: '川から海へ運ばれた土砂のうち、いちばん遠くの「沖合（おきあい）」まで運ばれて積もるのはどれですか？',
+        choices: ['どろ', 'れき', '大きな岩', '砂だけ'],
+        answer: 'どろ',
+        exp: '小さくて軽い <span class="kw kw-mud">どろ</span> は水中に長くただようため、いちばん遠くの沖合まで運ばれてからゆっくり積もります。'
+      },
+      {
+        tag: '流れる水のはたらき',
+        icon: '⛰',
+        q: '運ばれてきたれき・砂・どろなどが、海の底などに積もるはたらきを何といいますか？',
+        choices: ['たい積（たいせき）', 'しん食（しんしょく）', '運ばん（うんぱん）', '隆起（りゅうき）'],
+        answer: 'たい積（たいせき）',
+        exp: '流れる水には、けずる <span class="kw kw-water">しん食</span>、運ぶ <span class="kw kw-water">運ばん</span>、積もらせる <span class="kw kw-water">たい積</span> の3つのはたらきがあります。'
+      },
+      {
+        tag: 'しま模様のひみつ',
+        icon: '⛈️',
+        q: '同じ場所でも「れき・砂・どろ」がちがう順番に重なって「しま模様」ができる理由として正しいのはどれですか？',
+        choices: ['大雨などで水の勢いや土砂の量が何度も変わるから', '魚が海底の土をならべるから', '海の水が毎日こおるから', '太陽の光で色が変わるから'],
+        answer: '大雨などで水の勢いや土砂の量が何度も変わるから',
+        exp: '大雨で流れが速くなると <span class="kw kw-gravel">れき</span> や <span class="kw kw-sand">砂</span> が遠くまで運ばれ、おだやかな時は <span class="kw kw-mud">どろ</span> が積もるため、くり返すことで <span class="kw kw-geo">しま模様</span> ができます！'
+      },
+      {
+        tag: '火山のはたらき',
+        icon: '🌋',
+        q: '火山のふん火でふき上げられ、空から広い範囲に降り積もって層をつくるものは何ですか？',
+        choices: ['火山灰（かざんばい）', 'れき', '貝の化石', '表土（ひょうど）'],
+        answer: '火山灰（かざんばい）',
+        exp: '<span class="kw kw-ash">火山灰</span> は空から広い範囲に同じ時期に降り積もるため、離れた場所の地層を比べる目印（かぎ層）にもなります。'
+      },
+      {
+        tag: '粒の形のちがい',
+        icon: '🔍',
+        q: '川の水で運ばれた「れき」と、火山のふん火で積もった「火山灰」のつぶの形を比べると、どんなちがいがありますか？',
+        choices: ['れきは丸みがあり、火山灰は角ばっている', 'れきは角ばっており、火山灰は丸い', 'どちらもまったく同じ丸い形', 'どちらも平らな板の形'],
+        answer: 'れきは丸みがあり、火山灰は角ばっている',
+        exp: '<span class="kw kw-gravel">れき</span> は川で転がりぶつかり合って角がとれて丸くなりますが、<span class="kw kw-ash">火山灰</span> は流れる水でけずられていないので角ばっています！'
+      },
+      {
+        tag: '岩石の名前',
+        icon: '🧱',
+        q: '長い年月をかけて、れき・砂・どろが押し固められてできた岩石の正しい組み合わせはどれですか？',
+        choices: ['れき岩・砂岩・でい岩', 'れき岩・砂岩・火山岩', '丸石・小石・どろ岩', '火成岩・砂岩・石灰岩'],
+        answer: 'れき岩・砂岩・でい岩',
+        exp: '<span class="kw kw-gravel">れき</span>→れき岩、<span class="kw kw-sand">砂</span>→砂岩、<span class="kw kw-mud">どろ</span>→でい岩（泥岩）になります！'
+      },
+      {
+        tag: '大地の変化（隆起）',
+        icon: '⛰️',
+        q: 'もともと海の底でできた地層が、今わたしたちが見られる「陸の崖（がけ）」になっているのはなぜですか？',
+        choices: ['長い年月をかけて土地が持ち上がる「隆起」が起きたから', '人間が海の底からぜんぶ運んだから', '雨だけで山ができたから', '風で海がすべて吹き飛んだから'],
+        answer: '長い年月をかけて土地が持ち上がる「隆起」が起きたから',
+        exp: '土地が持ち上がることを <span class="kw kw-geo">隆起（りゅうき）</span> といいます。だから山のがけから海の貝の化石が見つかることがあるんだね！'
+      },
+      {
+        tag: '大地の変化（地震）',
+        icon: '⚡',
+        q: '大きな地震などの強い力によって、つながっていた地層が切れてくいちがう（ずれる）ことを何といいますか？',
+        choices: ['断層（だんそう）', 'たい積（たいせき）', 'しん食（しんしょく）', 'ふん火（ふんか）'],
+        answer: '断層（だんそう）',
+        exp: '地層がずれてくいちがったものを <span class="kw kw-quake">断層（だんそう）</span> といいます。3D画面の「⚡ 地震（断層）」ボタンでも確認できるよ！'
+      }
+    ];
+
+    const soundFX = {
+      enabled: true,
+      ctx: null,
+      ensureCtx() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      playTone(freq, startOffset, duration, type = 'sine', gainVal = 0.14) {
+        if (!this.enabled) return;
+        try {
+          this.ensureCtx();
+          if (!this.ctx) return;
+          const now = this.ctx.currentTime + startOffset;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          gain.gain.setValueAtTime(gainVal, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (_) {}
+      },
+      correct() {
+        this.playTone(659.25, 0, 0.12, 'triangle', 0.15);
+        this.playTone(880.00, 0.10, 0.24, 'triangle', 0.16);
+      },
+      wrong() {
+        this.playTone(220, 0, 0.16, 'sawtooth', 0.08);
+        this.playTone(185, 0.14, 0.24, 'sawtooth', 0.08);
+      },
+      rankUp() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, i) => this.playTone(n, i * 0.09, 0.28, 'triangle', 0.15));
+      }
+    };
+
+    const quizState = {
+      questions: [],
+      currentIndex: 0,
+      score: 0,
+      correctCount: 0,
+      currentRankId: 'none',
+      answered: false,
+      wrongItems: [],
+      bestScore: 0,
+      totalScore: 0
+    };
+
+    function loadQuizRecord() {
+      try {
+        const raw = localStorage.getItem(QUIZ_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          quizState.bestScore = Number(parsed.bestScore) || 0;
+          quizState.totalScore = Number(parsed.totalScore) || 0;
+        }
+      } catch (_) {}
+      syncHeaderRankBadge();
+    }
+
+    function saveQuizRecord() {
+      try {
+        localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify({
+          bestScore: quizState.bestScore,
+          totalScore: quizState.totalScore
+        }));
+      } catch (_) {}
+      syncHeaderRankBadge();
+    }
+
+    function syncHeaderRankBadge() {
+      const rank = getRankByScore(quizState.bestScore);
+      const pill = document.getElementById('header-rank-pill');
+      if (pill) {
+        pill.className = `px-1.5 py-0.5 rounded-full text-[10px] font-bold ${rank.cls}`;
+        pill.textContent = quizState.bestScore > 0
+          ? `${rank.icon} ${rank.short} ${quizState.bestScore}点`
+          : `🌱 0点`;
+      }
+
+      const startBadge = document.getElementById('start-best-badge');
+      const startTitle = document.getElementById('start-best-title');
+      const startBest  = document.getElementById('start-best-score');
+      const startTotal = document.getElementById('start-total-score');
+      if (startBadge && startTitle) {
+        startBadge.className = `w-14 h-14 rounded-2xl flex flex-col items-center justify-center text-center shrink-0 ${rank.cls}`;
+        startBadge.innerHTML = `<span class="text-2xl leading-none">${rank.icon}</span><span class="text-[9px] font-bold mt-0.5">${rank.short}</span>`;
+        startTitle.textContent = quizState.bestScore > 0 ? rank.name : 'まだちょうせん前だよ';
+        startBest.textContent = quizState.bestScore;
+        startTotal.textContent = quizState.totalScore;
+      }
+    }
+
+    // パステル調のやさしい紙吹雪
+    function spawnConfetti() {
+      const wrap = document.getElementById('quiz-confetti');
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      const colors = ['#fcd34d', '#7dd3fc', '#fda4af', '#86efac', '#d8b4fe', '#fdba74'];
+      for (let i = 0; i < 38; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = `${Math.random() * 100}%`;
+        piece.style.top = `${-10 - Math.random() * 40}px`;
+        piece.style.background = colors[i % colors.length];
+        piece.style.animationDelay = `${Math.random() * 0.45}s`;
+        wrap.appendChild(piece);
+      }
+      setTimeout(() => { wrap.innerHTML = ''; }, 2800);
+    }
+
+    function shuffleArray(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function showQuizScreen(name) {
+      document.getElementById('quiz-screen-start').classList.toggle('hidden', name !== 'start');
+      document.getElementById('quiz-screen-play').classList.toggle('hidden', name !== 'play');
+      document.getElementById('quiz-screen-result').classList.toggle('hidden', name !== 'result');
+    }
+
+    function startQuizRun() {
+      quizState.questions = shuffleArray(QUIZ_BANK);
+      quizState.currentIndex = 0;
+      quizState.score = 0;
+      quizState.correctCount = 0;
+      quizState.currentRankId = 'none';
+      quizState.wrongItems = [];
+      showQuizScreen('play');
+      renderCurrentQuestion();
+    }
+
+    function updateQuizProgressHeader() {
+      const totalQ = quizState.questions.length;
+      const maxPts = totalQ * POINTS_PER_QUESTION;
+      document.getElementById('quiz-q-num').textContent = `第 ${quizState.currentIndex + 1} / ${totalQ} 問`;
+      document.getElementById('quiz-live-score').textContent = quizState.score;
+      document.getElementById('quiz-rank-bar').style.width = `${Math.min(100, (quizState.score / maxPts) * 100)}%`;
+
+      const rank = getRankByScore(quizState.score);
+      const liveRankEl = document.getElementById('quiz-live-rank');
+      liveRankEl.className = `px-2.5 py-1 rounded-lg text-xs font-bold ${rank.cls}`;
+      liveRankEl.textContent = `${rank.icon} ${rank.name}`;
+    }
+
+    function renderCurrentQuestion() {
+      quizState.answered = false;
+      updateQuizProgressHeader();
+
+      const qObj = quizState.questions[quizState.currentIndex];
+      document.getElementById('quiz-q-tag').textContent = qObj.tag;
+      document.getElementById('quiz-q-icon').textContent = qObj.icon;
+      document.getElementById('quiz-q-text').innerHTML = qObj.q;
+
+      document.getElementById('quiz-feedback').classList.add('hidden');
+      document.getElementById('quiz-rankup-banner').classList.add('hidden');
+
+      const choicesWrap = document.getElementById('quiz-choices');
+      choicesWrap.innerHTML = '';
+
+      const shuffledChoices = shuffleArray(qObj.choices);
+      const labels = ['ア', 'イ', 'ウ', 'エ'];
+      shuffledChoices.forEach((choiceText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'quiz-choice-btn text-left p-3.5 rounded-2xl bg-white hover:bg-sky-50 border-2 border-slate-200 hover:border-sky-400 text-slate-800 font-bold text-xs sm:text-sm transition active:scale-[0.98] flex items-center gap-2.5 shadow-xs';
+        btn.dataset.choice = choiceText;
+        btn.innerHTML = `<span class="w-7 h-7 rounded-xl bg-slate-100 text-sky-700 border border-slate-200 flex items-center justify-center font-bold text-xs shrink-0">${labels[idx]}</span><span class="leading-snug">${choiceText}</span>`;
+        btn.addEventListener('click', () => handleChoiceSelect(btn, choiceText, qObj));
+        choicesWrap.appendChild(btn);
+      });
+    }
+
+    function handleChoiceSelect(clickedBtn, chosenText, qObj) {
+      if (quizState.answered) return;
+      quizState.answered = true;
+
+      const isCorrect = (chosenText === qObj.answer);
+      const allBtns = document.querySelectorAll('.quiz-choice-btn');
+      allBtns.forEach(b => {
+        b.disabled = true;
+        b.classList.remove('hover:bg-sky-50', 'hover:border-sky-400');
+        if (b.dataset.choice === qObj.answer) {
+          b.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-950');
+          b.classList.remove('bg-white', 'border-slate-200');
+        } else if (b === clickedBtn && !isCorrect) {
+          b.classList.add('bg-rose-50', 'border-rose-400', 'text-rose-950');
+          b.classList.remove('bg-white', 'border-slate-200');
+        } else {
+          b.classList.add('opacity-55');
+        }
+      });
+
+      const fbBox = document.getElementById('quiz-feedback');
+      const fbTitle = document.getElementById('quiz-feedback-title');
+      const fbExp = document.getElementById('quiz-feedback-exp');
+      const nextBtn = document.getElementById('btn-next-question');
+
+      if (isCorrect) {
+        quizState.score += POINTS_PER_QUESTION;
+        quizState.correctCount += 1;
+        quizState.totalScore += POINTS_PER_QUESTION;
+        if (quizState.score > quizState.bestScore) {
+          quizState.bestScore = quizState.score;
+        }
+        saveQuizRecord();
+
+        const pop = document.getElementById('quiz-score-popup');
+        pop.classList.remove('hidden', 'score-pop');
+        void pop.offsetWidth;
+        pop.classList.add('score-pop');
+
+        fbBox.className = 'rounded-2xl p-3.5 border-2 bg-emerald-50 border-emerald-300';
+        fbTitle.innerHTML = '⭕ せいかい！ <span class="text-amber-700">+3点ゲット！</span>';
+        fbTitle.className = 'font-maru text-base font-black text-emerald-800';
+
+        const newRank = getRankByScore(quizState.score);
+        if (newRank.id !== quizState.currentRankId && newRank.id !== 'none') {
+          quizState.currentRankId = newRank.id;
+          const ru = document.getElementById('quiz-rankup-banner');
+          ru.className = `rounded-2xl p-2.5 text-center font-maru font-black text-sm shadow-sm ${newRank.cls}`;
+          ru.innerHTML = `🎊 ランクアップ！ ${newRank.icon} 【${newRank.name}】になったよ！`;
+          ru.classList.remove('hidden');
+          soundFX.rankUp();
+          spawnConfetti();
+        } else {
+          soundFX.correct();
+        }
+      } else {
+        quizState.wrongItems.push(qObj);
+        soundFX.wrong();
+        fbBox.className = 'rounded-2xl p-3.5 border-2 bg-rose-50 border-rose-300';
+        fbTitle.innerHTML = `❌ おしい！ 正解は「${qObj.answer}」`;
+        fbTitle.className = 'font-maru text-sm sm:text-base font-black text-rose-800';
+      }
+
+      fbExp.innerHTML = qObj.exp;
+      nextBtn.innerHTML = (quizState.currentIndex + 1 < quizState.questions.length)
+        ? 'つぎの<ruby>問題<rt>もんだい</rt></ruby>へ ▶'
+        : '🏆 けっかを見る！';
+      fbBox.classList.remove('hidden');
+      updateQuizProgressHeader();
+    }
+
+    function showQuizResult() {
+      showQuizScreen('result');
+      const rank = getRankByScore(quizState.score);
+      const card = document.getElementById('result-rank-card');
+      card.className = `px-6 py-4 rounded-2xl flex flex-col items-center min-w-[210px] mb-3 shadow-sm ${rank.cls}`;
+      document.getElementById('result-rank-icon').textContent = rank.icon;
+      document.getElementById('result-rank-name').textContent = rank.name;
+      document.getElementById('result-score').textContent = quizState.score;
+      document.getElementById('result-correct-count').textContent =
+        `${quizState.questions.length}問中 ${quizState.correctCount}問せいかい！（1問 3点）`;
+      document.getElementById('result-message').textContent = rank.msg;
+
+      const reviewList = document.getElementById('result-review-list');
+      if (quizState.wrongItems.length === 0) {
+        reviewList.innerHTML = '<div class="text-emerald-700 font-bold py-2 text-center">🌟 全問せいかい！まちがえた問題はありません！すごい！</div>';
+        soundFX.rankUp();
+        spawnConfetti();
+      } else {
+        reviewList.innerHTML = quizState.wrongItems.map(item => `
+          <div class="bg-slate-50 rounded-xl p-2.5 border border-slate-200">
+            <div class="font-bold text-slate-800 mb-1">Q. ${item.q}</div>
+            <div class="text-emerald-700 font-bold mb-1">✔ 正解：${item.answer}</div>
+            <div class="text-slate-600 leading-relaxed">${item.exp}</div>
+          </div>
+        `).join('');
+        if (quizState.score >= 9) {
+          soundFX.rankUp();
+          spawnConfetti();
+        }
+      }
+      syncHeaderRankBadge();
+    }
+
+    function setupQuizSystem() {
+      loadQuizRecord();
+
+      const modal = document.getElementById('quiz-modal');
+      const openQuiz = () => {
+        syncHeaderRankBadge();
+        showQuizScreen('start');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      };
+      const closeQuiz = () => {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      };
+
+      document.getElementById('btn-open-quiz').addEventListener('click', openQuiz);
+      document.getElementById('btn-close-quiz').addEventListener('click', closeQuiz);
+      document.getElementById('btn-result-to-3d').addEventListener('click', closeQuiz);
+      modal.addEventListener('click', (e) => { if (e.target === modal) closeQuiz(); });
+
+      document.getElementById('btn-start-quiz-run').addEventListener('click', startQuizRun);
+      document.getElementById('btn-retry-quiz').addEventListener('click', startQuizRun);
+
+      document.getElementById('btn-next-question').addEventListener('click', () => {
+        if (quizState.currentIndex + 1 < quizState.questions.length) {
+          quizState.currentIndex += 1;
+          renderCurrentQuestion();
+        } else {
+          showQuizResult();
+        }
+      });
+
+      const btnSound = document.getElementById('btn-quiz-sound');
+      btnSound.addEventListener('click', () => {
+        soundFX.enabled = !soundFX.enabled;
+        btnSound.textContent = soundFX.enabled ? '🔊 音ON' : '🔇 音OFF';
+      });
+    }
+
+    // =========================================================================
+    // 9. メインアニメーションループ
+    // =========================================================================
+    function animate(now) {
+      requestAnimationFrame(animate);
+      const dt = lastTime ? Math.min((now - lastTime) / 1000, 0.08) : 0.016;
+      lastTime = now;
+
+      // 1. 地層の成長アニメーション
+      state.layers.forEach(l => {
+        if (l.growProgress < 1) {
+          l.growProgress = Math.min(1, l.growProgress + dt * 0.85);
+          const eased = 1 - Math.pow(1 - l.growProgress, 3);
+          const s = Math.max(0.02, eased);
+          l.leftWrap.scale.y = s;
+          l.rightWrap.scale.y = s;
+        }
+      });
+
+      // 2. 隆起アニメーション（海底が持ち上がり、海面が引く）
+      const targetUplift = state.uplifted ? 1 : 0;
+      state.upliftProgress += (targetUplift - state.upliftProgress) * Math.min(1, dt * 4.5);
+      strataRootGroup.position.y = state.upliftProgress * 2.3;
+      waterMat.opacity = 0.22 * (1 - state.upliftProgress * 0.94);
+      waterSurfaceMat.opacity = 0.20 * (1 - state.upliftProgress * 0.96);
+      waterMesh.position.y = BASE_BOTTOM_Y + 2.45 - state.upliftProgress * 1.4;
+      waterSurfaceMesh.position.y = BASE_BOTTOM_Y + 4.9 - state.upliftProgress * 1.4;
+
+      // 3. 断層アニメーション
+      const targetFault = state.faulted ? 1 : 0;
+      state.faultProgress += (targetFault - state.faultProgress) * Math.min(1, dt * 6.0);
+      rightBlockGroup.position.set(state.faultProgress * 0.28, -state.faultProgress * 1.05, 0);
+
+      // 4. 土砂・火山灰パーティクルの更新
+      for (let i = activeParticles.length - 1; i >= 0; i--) {
+        const p = activeParticles[i];
+        p.age += dt;
+        if (p.age < p.delay) continue;
+        p.mesh.visible = true;
+
+        if (p.type === 'sediment') {
+          if (p.phase === 'river') {
+            p.mesh.position.x += p.speedX * dt;
+            p.mesh.position.y = 3.6 - (p.mesh.position.x + 11.5) * 0.42;
+            if (p.mesh.position.x >= BASIN_LEFT) {
+              p.phase = 'water';
+              if (state.predictMode) { scene.remove(p.mesh); activeParticles.splice(i, 1); }
+            }
+          } else {
+            const dx = p.targetX - p.mesh.position.x;
+            const dz = p.targetZ - p.mesh.position.z;
+            p.mesh.position.x += dx * Math.min(1, dt * 2.4);
+            p.mesh.position.z += dz * Math.min(1, dt * 2.4);
+            p.mesh.position.y -= p.sinkSpeed * dt;
+            if (p.mesh.position.y <= p.targetY) {
+              scene.remove(p.mesh);
+              activeParticles.splice(i, 1);
+            }
+          }
+        } else if (p.type === 'ash') {
+          p.mesh.position.y -= p.sinkSpeed * dt;
+          p.mesh.position.x += Math.sin(p.age * 5) * 0.4 * dt;
+          if (p.mesh.position.y <= p.targetY) {
+            scene.remove(p.mesh);
+            activeParticles.splice(i, 1);
+          }
+        }
+      }
+
+      // 5. 火山噴煙の更新
+      for (let i = volcanoSmokeMeshes.length - 1; i >= 0; i--) {
+        const s = volcanoSmokeMeshes[i];
+        s.life += dt;
+        s.mesh.position.x += s.vx * dt;
+        s.mesh.position.y += s.vy * dt;
+        s.mesh.position.z += s.vz * dt;
+        s.mesh.scale.addScalar(dt * 1.1);
+        s.mesh.material.opacity = Math.max(0, 0.7 * (1 - s.life / s.maxLife));
+        if (s.life >= s.maxLife) {
+          scene.remove(s.mesh);
+          volcanoSmokeMeshes.splice(i, 1);
+        }
+      }
+
+      updatePredictCover();
+
+      // 6. ペットボトル実験Canvas更新
+      updateAndDrawBottle(dt);
+
+      // 7. カメラ・ラベル・3D描画
+      updateCamera();
+      updateProjectedLabels();
+      renderer.render(scene, camera);
+    }
+
+    // 起動処理
+    window.onload = function () {
+      try {
+        initScene();
+        initBottleParticles();
+        setupCameraInteraction();
+        setupUIEvents();
+        if (window.innerWidth < 640) document.getElementById('btn-collapse-info').click();
+        requestAnimationFrame(animate);
+      } catch (err) {
+        console.error('3D地層のでき方アプリの初期化エラー:', err);
+      }
+    };
+  </script>
+</body>
+</html>
