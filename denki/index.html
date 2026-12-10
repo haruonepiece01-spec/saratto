@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>さらっと電気（お試し版）</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f3ec;--card:#fff;--ink:#2b2a28;--sub:#77736b;--line:#e3ded3;--main:#2f6f9f;--main2:#e8f1f8;--ok:#2e9d62;--ng:#d9534f;--hi:#ff6b3d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;background:var(--bg);color:var(--ink);-webkit-user-select:none;user-select:none;overflow-x:hidden}
+button,a.btn{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none;touch-action:manipulation}
+.screen{display:none;min-height:100vh}.screen.on{display:block}
+.top{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--card);border-bottom:2px solid var(--line);position:sticky;top:0;z-index:5}
+.top .ttl{font-weight:900;font-size:20px;letter-spacing:.04em}
+.top .ttl small{display:block;font-size:11px;color:var(--sub);font-weight:500;letter-spacing:0}
+.top .sp{flex:1}
+.pill{background:var(--main2);color:var(--main);border-radius:999px;padding:6px 12px;font-weight:700;font-size:15px;white-space:nowrap}
+.medal{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;font-weight:900;font-size:13px;color:#fff;box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);flex:none}
+.m0{background:#d8d4cc;color:#8b867c}.m1{background:linear-gradient(135deg,#d9925b,#a8602d)}.m2{background:linear-gradient(135deg,#e9edf2,#9aa6b3);color:#3d4752}.m3{background:linear-gradient(135deg,#ffe27a,#d9a514);color:#6b4b00}.m4{background:linear-gradient(135deg,#e9f7ff,#9fd5ef 45%,#f2d9ff);color:#36508a}
+.medalbig{width:150px;height:150px;font-size:34px;margin:10px auto;display:flex;animation:spin 1.2s ease-out}
+@keyframes spin{from{transform:rotateY(720deg) scale(.3)}to{transform:none}}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;border-radius:14px;padding:10px 16px;font-weight:700;font-size:17px;background:var(--card);border:2px solid var(--line);box-shadow:0 3px 0 var(--line);text-decoration:none}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.btn.main{background:var(--main);border-color:var(--main);color:#fff;box-shadow:0 3px 0 #1f4f73}
+.btn.sel{border-color:var(--main);background:var(--main2);color:var(--main)}
+.btn:disabled{opacity:.45}
+.wrap{max-width:980px;margin:0 auto;padding:16px}
+.sec{background:var(--card);border-radius:18px;padding:16px;margin-bottom:14px;border:2px solid var(--line)}
+.sec h2{margin:0 0 10px;font-size:18px;display:flex;align-items:center;gap:8px}
+.tag{font-size:12px;font-weight:900;padding:3px 8px;border-radius:6px;color:#fff}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:720px){.steps{grid-template-columns:repeat(2,1fr)}}
+.mode{border-radius:14px;border:2px solid var(--line);background:#fff;padding:12px 10px;min-height:104px;text-align:left;box-shadow:0 3px 0 var(--line)}
+.mode:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.mode b{display:block;font-size:17px;margin-bottom:4px}
+.mode span{display:block;font-size:13px;color:var(--sub);line-height:1.4}
+.mode .lv{font-size:12px;font-weight:900;color:var(--main)}
+.mode.done{border-color:#d9a514;background:#fffaea}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.note{font-size:13px;color:var(--sub);line-height:1.6}
+.foot{text-align:center;padding:6px 0 40px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.qwrap{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;padding:12px;max-width:1280px;margin:0 auto}
+@media (orientation:portrait),(max-width:820px){.qwrap{grid-template-columns:1fr}}
+.stage{background:#fff;border-radius:18px;border:2px solid var(--line);overflow:hidden;position:relative;height:min(calc(100vh - 92px),700px);min-height:300px}
+@media (orientation:portrait),(max-width:820px){.stage{height:46vh}}
+.stage canvas{display:block;touch-action:none}
+.hud{position:absolute;left:8px;top:8px;background:rgba(255,255,255,.95);border:2px solid var(--line);border-radius:12px;padding:6px 10px;font-weight:900;font-size:15px;pointer-events:none;text-align:center;min-width:132px}
+.meter{display:block;margin:2px auto 0}
+.drag{position:absolute;right:8px;bottom:6px;font-size:12px;color:var(--sub);background:rgba(255,255,255,.85);padding:2px 8px;border-radius:8px;pointer-events:none}
+.panel{display:flex;flex-direction:column;gap:12px}
+.qcard{background:#fff;border-radius:18px;border:2px solid var(--line);padding:14px 16px}
+.qcard h3{margin:0 0 8px;font-size:14px;color:var(--sub)}
+.qcard h3:not(:first-child){margin-top:14px}
+.row .btn{flex:1;min-width:92px;padding:8px 10px;font-size:16px}
+.row.two .btn{flex:1 1 44%;word-break:keep-all}
+.mis{list-style:none;margin:0;padding:0}
+.mis li{display:flex;gap:8px;align-items:flex-start;padding:6px 0;font-weight:700;line-height:1.5}
+.mis li i{flex:none;width:24px;height:24px;border-radius:50%;border:2px solid var(--line);font-style:normal;display:flex;align-items:center;justify-content:center;font-size:14px}
+.mis li.ok i{background:var(--ok);border-color:var(--ok);color:#fff}
+.found{margin-top:8px;background:var(--main2);border-radius:12px;padding:10px 12px;font-size:15px;line-height:1.6;font-weight:700}
+table{width:100%;border-collapse:collapse;font-size:15px;text-align:center}
+td,th{border:2px solid var(--line);padding:6px}th{background:var(--main2);font-size:13px}
+tr.now{background:#fff3c4}
+.prog{display:flex;align-items:center;gap:10px;font-weight:700;color:var(--sub)}
+.bar{flex:1;height:10px;background:var(--line);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:var(--main);transition:width .3s}
+.qtext{font-size:21px;font-weight:700;line-height:1.6}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.choices{grid-template-columns:1fr}}
+.choice{min-height:72px;border-radius:14px;border:2px solid var(--line);background:#fff;font-size:19px;font-weight:900;box-shadow:0 3px 0 var(--line);padding:8px 12px;line-height:1.4}
+.choice.ng{background:#fbe3e2;border-color:var(--ng);color:#b8403c;opacity:.7}
+.choice.ok{background:#e2f4e9;border-color:var(--ok);color:#1d6b42}
+.one{max-width:720px;margin:0 auto;padding:12px;display:flex;flex-direction:column;gap:12px}
+.toast{position:fixed;left:50%;top:70px;transform:translateX(-50%);background:var(--hi);color:#fff;font-weight:900;font-size:19px;padding:10px 22px;border-radius:99px;z-index:20;opacity:0;pointer-events:none;transition:opacity .25s;white-space:nowrap}
+.toast.on{opacity:1}
+</style>
+</head>
+<body>
+
+<div class="screen on" id="home">
+  <div class="top"><div class="ttl">さらっと電気<small>6年理科｜発電と電気の利用</small></div><div class="sp"></div><span class="pill" id="hPt">0 点</span><span class="medal m0" id="hMedal">−</span></div>
+  <div class="wrap">
+    <div class="sec"><h2><span class="tag" style="background:var(--hi)">3D</span>実験室</h2><div class="steps" id="simList"></div></div>
+    <div class="sec"><h2><span class="tag" style="background:var(--main)">4択</span>クイズ</h2><div class="steps" id="quizList"></div></div>
+    <div class="foot">
+      <p class="note">ミッションをクリアすると3点。クイズは1回で正解すると3点、まちがえてから正解すると1点。<br>銅30点・銀100点・金200点・プラチナ500点。記録はこの端末の中だけに残ります。<br>画面の実験は予想や復習のためのものです。本物の実験もやってみよう。</p>
+      <div class="row"><button class="btn" id="reset">さいしょから</button><a class="btn" href="../" target="_self">さらっとアプリ箱へ</a></div>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="sim">
+  <div class="top"><button class="btn" data-home>もどる</button><div class="ttl" id="sTtl"></div><div class="sp"></div><span class="pill" id="sPt">0 点</span></div>
+  <div class="qwrap">
+    <div class="stage" id="stage"><div class="hud" id="hud"></div><div class="drag">指でなぞると回せます</div></div>
+    <div class="panel">
+      <div class="qcard" id="ctrl"></div>
+      <div class="qcard"><h3>ミッション</h3><ul class="mis" id="mis"></ul><div id="found"></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="screen" id="quiz">
+  <div class="top"><button class="btn" data-home>もどる</button><div class="ttl" id="qTtl"></div><div class="sp"></div><span class="pill" id="qPt">0 点</span></div>
+  <div class="one">
+    <div class="prog"><span id="qNo"></span><div class="bar"><i id="qBar"></i></div></div>
+    <div class="qcard"><div class="qtext" id="qText"></div></div>
+    <div class="choices" id="choices"></div>
+    <div id="explain"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="three.min.js"></script>
+<script>
+"use strict";
+var $=function(id){return document.getElementById(id)};
+var KEY="saratto_denki_trial_v1";
+var save={pt:0,done:{}};
+try{var s0=JSON.parse(localStorage.getItem(KEY));if(s0&&typeof s0.pt==="number")save={pt:s0.pt,done:s0.done||{}}}catch(e){}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(save))}catch(e){}}
+var MEDALS=[[0,"−"],[30,"銅"],[100,"銀"],[200,"金"],[500,"PT"]];
+function medalIx(p){var i=0;MEDALS.forEach(function(m,k){if(p>=m[0])i=k});return i}
+var tTimer;
+function toast(t){$("toast").textContent=t;$("toast").classList.add("on");clearTimeout(tTimer);tTimer=setTimeout(function(){$("toast").classList.remove("on")},1800)}
+function paintPt(){
+  var i=medalIx(save.pt);
+  ["hPt","sPt","qPt"].forEach(function(id){$(id).textContent=save.pt+" 点"});
+  $("hMedal").className="medal m"+i;$("hMedal").textContent=MEDALS[i][1];
+}
+function addPt(n,msg){
+  var b=medalIx(save.pt);save.pt+=n;store();paintPt();
+  var a=medalIx(save.pt);
+  toast(a>b?(MEDALS[a][1]==="PT"?"プラチナ":MEDALS[a][1])+"メダル ゲット！":msg);
+}
+function show(id){document.querySelectorAll(".screen").forEach(function(s){s.classList.toggle("on",s.id===id)});window.scrollTo(0,0)}
+
+/* ---------- 3D ---------- */
+var R=null,scene,camera,world,hemi,sun,cam={yaw:0,pitch:.42,dist:11,ty:1},tick=null,last=0;
+function init3d(){
+  if(R!==null)return;
+  try{R=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true})}catch(e){R=false;$("stage").insertAdjacentHTML("beforeend",'<p style="padding:90px 20px;text-align:center">この端末では3Dを表示できません。クイズは使えます。</p>');return}
+  R.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  $("stage").insertBefore(R.domElement,$("hud"));
+  camera=new THREE.PerspectiveCamera(40,1,.1,100);
+  var down=null,el=R.domElement;
+  el.addEventListener("pointerdown",function(e){down=[e.clientX,e.clientY];try{el.setPointerCapture(e.pointerId)}catch(x){}});
+  el.addEventListener("pointermove",function(e){if(!down)return;cam.yaw-=(e.clientX-down[0])*.008;cam.pitch=Math.max(.05,Math.min(1.3,cam.pitch+(e.clientY-down[1])*.006));down=[e.clientX,e.clientY]});
+  el.addEventListener("pointerup",function(){down=null});el.addEventListener("pointercancel",function(){down=null});
+  window.addEventListener("resize",resize);
+}
+function resize(){
+  if(!R)return;var w=$("stage").clientWidth,h=$("stage").clientHeight;if(!w)return;
+  R.setSize(w,h);camera.aspect=w/h;
+  camera.fov=w/h<1.1?52:40;camera.updateProjectionMatrix();
+}
+function newScene(){
+  scene=new THREE.Scene();scene.background=new THREE.Color(0xeaf3fa);
+  hemi=new THREE.HemisphereLight(0xffffff,0x9a9385,.68);scene.add(hemi);
+  sun=new THREE.DirectionalLight(0xffffff,.42);sun.position.set(4,8,6);scene.add(sun);
+  world=new THREE.Group();scene.add(world);
+  var f=mesh(new THREE.CylinderGeometry(6.2,6.2,.2,64),0xd9c9a6,[0,-.1,0]);f.name="floor";
+}
+function mat(c,o){return new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6,metalness:.05},o||{}))}
+function mesh(g,c,p,parent,o){var m=new THREE.Mesh(g,mat(c,o));if(p)m.position.set(p[0],p[1],p[2]);(parent||world).add(m);return m}
+function box(w,h,d,c,p,par,o){return mesh(new THREE.BoxGeometry(w,h,d),c,p,par,o)}
+function cyl(r,h,c,p,par,o){return mesh(new THREE.CylinderGeometry(r,r,h,32),c,p,par,o)}
+function ball(r,c,p,par,o){return mesh(new THREE.SphereGeometry(r,24,18),c,p,par,o)}
+function wire(pts,color){
+  var curve=new THREE.CatmullRomCurve3(pts.map(function(p){return new THREE.Vector3(p[0],p[1],p[2])}));
+  mesh(new THREE.TubeGeometry(curve,60,.06,10,false),color);return curve;
+}
+/* 回路：赤い線と黒い線。つぶは +側→器具→−側 の向きに流れる */
+function circuit(a,b){
+  var red=wire([a,[(a[0]+b[0])/2,.12,a[2]+1],[b[0],.12,b[2]+.8],b],0xd9534f);
+  var blk=wire([[a[0],a[1],a[2]-.5],[(a[0]+b[0])/2,.12,a[2]-1.3],[b[0],.12,b[2]-1.2],[b[0],b[1],b[2]-.4]],0x333333);
+  var dots=[];for(var i=0;i<16;i++){var d=ball(.11,0xffc400,null,null,{emissive:0xaa7700});dots.push(d)}
+  var off=0;
+  return function(dt,cur){
+    off=(off+dt*cur*.11+1)%1;
+    dots.forEach(function(d,i){
+      var t=((i%8)/8+off)%1;
+      d.visible=Math.abs(cur)>.01;
+      d.position.copy(i<8?red.getPointAt(t):blk.getPointAt(1-t));
+    });
+  };
+}
+function propeller(x){
+  var g=new THREE.Group();g.position.set(x,0,0);world.add(g);
+  cyl(.55,1.5,0xbfe3f2,[0,.75,0],g,{transparent:true,opacity:.75});cyl(.2,.25,0xffffff,[0,1.62,0],g);
+  var mo=cyl(.3,.7,0xb9bec6,[0,2.02,0],g,{metalness:.5});mo.rotation.x=Math.PI/2;
+  var fan=new THREE.Group();fan.position.set(0,2.02,.5);g.add(fan);
+  ball(.16,0x2e9d62,[0,0,0],fan);
+  for(var i=0;i<4;i++){var h=new THREE.Group();h.rotation.z=i*Math.PI/2;fan.add(h);var bl=ball(.5,0x5cc66b,[0,.62,0],h);bl.scale.set(.55,1.1,.1);bl.rotation.y=.5}
+  box(.09,.09,.09,0xff6b3d,[0,1.05,.08],fan);
+  var spin=0;
+  return function(dt,cur){spin+=(cur*5.5-spin)*Math.min(1,dt*4);fan.rotation.z-=spin*dt};
+}
+function generator(x){
+  var g=new THREE.Group();g.position.set(x,0,0);world.add(g);
+  box(.5,1.1,.6,0x2fa9a0,[0,.55,0],g);
+  box(1.5,.9,.8,0x9fd9ee,[0,1.5,0],g,{transparent:true,opacity:.55});
+  var m=cyl(.28,.8,0xb9bec6,[.2,1.5,0],g,{metalness:.5});m.rotation.z=Math.PI/2;
+  var gear=cyl(.34,.14,0xffb547,[-.4,1.5,0],g);gear.rotation.z=Math.PI/2;
+  var h=new THREE.Group();h.position.set(-.9,1.5,0);g.add(h);
+  var ax=cyl(.09,.4,0x555555,[.1,0,0],h);ax.rotation.z=Math.PI/2;
+  box(.14,.95,.18,0x1f7f78,[-.1,.4,0],h);
+  var k=cyl(.13,.55,0xff6b3d,[-.4,.82,0],h);k.rotation.z=Math.PI/2;
+  return function(dt,cur){h.rotation.x-=cur*dt*5.5};
+}
+/* 検流計 */
+function meter(cur,title){
+  var a=Math.max(-2.2,Math.min(2.2,cur))*28*Math.PI/180;
+  var dir=Math.abs(cur)<.01?"電流なし":(cur>0?"電流 右向き →":"← 電流 左向き");
+  $("hud").innerHTML=(title||"検流計")+'<svg class="meter" width="110" height="60" viewBox="0 0 110 60"><path d="M10 52A45 45 0 0 1 100 52" fill="none" stroke="#e3ded3" stroke-width="6"/><line x1="55" y1="5" x2="55" y2="14" stroke="#77736b" stroke-width="3"/><line x1="55" y1="54" x2="'+(55+42*Math.sin(a))+'" y2="'+(54-42*Math.cos(a))+'" stroke="#d9534f" stroke-width="4" stroke-linecap="round"/><circle cx="55" cy="54" r="5" fill="#2b2a28"/></svg>'+dir;
+}
+
+/* ---------- 実験室の共通 ---------- */
+function btns(label,list,cur,on){
+  var h=document.createElement("h3");h.textContent=label;$("ctrl").appendChild(h);
+  var row=document.createElement("div");row.className="row";$("ctrl").appendChild(row);
+  list.forEach(function(x){
+    var b=document.createElement("button");b.className="btn"+(x[1]===cur?" sel":"");b.textContent=x[0];b.dataset.v=x[1];
+    b.onclick=function(){row.querySelectorAll(".btn").forEach(function(n){n.classList.toggle("sel",n===b)});on(x[1])};
+    row.appendChild(b);
+  });
+  return row;
+}
+var simNow=null,seen={};
+function renderMis(){
+  var S=SIMS[simNow];
+  $("mis").innerHTML=S.mis.map(function(m,i){var ok=save.done[simNow+i];return '<li class="'+(ok?"ok":"")+'"><i>'+(ok?"✓":i+1)+'</i><span>'+m+'</span></li>'}).join("");
+  var all=S.mis.every(function(m,i){return save.done[simNow+i]});
+  $("found").innerHTML=all?'<div class="found">わかったこと<br>'+S.found+'</div>':"";
+}
+function clearMis(i){
+  if(save.done[simNow+i])return;
+  save.done[simNow+i]=1;addPt(3,"ミッションクリア！ +3点");renderMis();
+}
+/* 同じ状態を2秒つづけて見たらクリア */
+var hold={};
+function watch(i,cond,dt){hold[i]=cond?(hold[i]||0)+dt:0;if(hold[i]>1.6)clearMis(i)}
+
+var SIMS={
+ hand:{name:"手回し発電機",sub:"つくる①",desc:"回す向きや速さで、電流はどうなる？",
+  mis:["ハンドルを「ゆっくり」「時計回り」に回して、プロペラを回そう","「反対回り」に回して、電流の向きを調べよう","「はやく」回して、電流の大きさを調べよう"],
+  found:"手回し発電機を回すと電流が流れる。回す向きを逆にすると電流の向きも逆になり、速く回すと電流が大きくなる。",
+  build:function(){
+    var gen=generator(-2.6),fan=propeller(2.4),cir=circuit([-1.9,1.2,.3],[2.4,1.9,.1]);
+    var sp=0,dir=1;
+    btns("回す速さ",[["止める",0],["ゆっくり",1],["はやく",2]],0,function(v){sp=v});
+    btns("回す向き",[["時計回り",1],["反対回り",-1]],1,function(v){dir=v});
+    $("ctrl").insertAdjacentHTML("beforeend",'<p class="note">本物は速く回しすぎるとこわれます。1秒間に3回より多くは回さないようにしよう。</p>');
+    return function(dt){var c=sp*dir;gen(dt,c);fan(dt,c);cir(dt,c);meter(c);
+      watch(0,sp===1&&dir===1,dt);watch(1,dir===-1&&sp>0,dt);watch(2,sp===2,dt)};
+  }},
+ solar:{name:"光電池",sub:"つくる②",desc:"光の強さやつなぐ向きを変えると？",
+  mis:["鏡1枚で光を当てて、プロペラを回そう","つなぐ向きを逆にして、電流の向きを調べよう","鏡を3枚にして、電流の大きさを調べよう","光を当てないと、電流はどうなるか調べよう"],
+  found:"光電池に光を当てると電流が流れる。つなぐ向きを逆にすると電流の向きも逆になり、当たる光を強くすると電流が大きくなる。",
+  build:function(){
+    var fan=propeller(2.4),cir=circuit([-1.9,.7,.3],[2.4,1.9,.1]);
+    var pg=new THREE.Group();pg.position.set(-2.6,.75,0);pg.rotation.z=-.35;world.add(pg);
+    box(1.9,.12,1.5,0x1d3a6e,[0,0,0],pg,{metalness:.4,roughness:.3});
+    for(var i=-2;i<=2;i++){box(.03,.02,1.5,0xbcd4ee,[i*.38,.07,0],pg);if(Math.abs(i)<2)box(1.9,.02,.03,0xbcd4ee,[0,.07,i*.45],pg)}
+    box(.2,.7,.2,0x888888,[-2.6,.35,0]);
+    var mirrors=[-1.8,0,1.8].map(function(z){
+      var g=new THREE.Group();world.add(g);
+      var from=new THREE.Vector3(-4.4,3.4,z),to=new THREE.Vector3(-2.6,.85,z*.2);
+      var m=box(.8,.08,.8,0xdfeaf2,[from.x,from.y,from.z],g,{metalness:.8,roughness:.15});m.lookAt(to);m.rotateX(Math.PI/2);
+      var d=to.clone().sub(from),beam=new THREE.Mesh(new THREE.CylinderGeometry(.34,.5,d.length(),20,1,true),new THREE.MeshBasicMaterial({color:0xffd54a,transparent:true,opacity:.35,side:THREE.DoubleSide,depthWrite:false}));
+      beam.position.copy(from).add(to).multiplyScalar(.5);beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().negate().normalize());g.add(beam);
+      return g;
+    });
+    var n=0,pol=1;
+    function setN(v){n=v;mirrors.forEach(function(g,i){g.visible=v===1?i===1:v===2?i!==1:v===3})}
+    setN(0);
+    btns("光（鏡の数）",[["当てない",0],["鏡1枚",1],["鏡2枚",2],["鏡3枚",3]],0,setN);
+    btns("光電池をつなぐ向き",[["そのまま",1],["逆にする",-1]],1,function(v){pol=v});
+    $("ctrl").insertAdjacentHTML("beforeend",'<p class="note">本物の実験では、はね返した光を人の顔に当てないようにしよう。</p>');
+    var waited=false;
+    return function(dt){var c=n?pol*(.5+n*.5):0;fan(dt,c);cir(dt,c);meter(c);
+      if(n)waited=true;
+      watch(0,n===1,dt);watch(1,pol===-1&&n>0,dt);watch(2,n===3,dt);watch(3,n===0&&waited,dt)};
+  }},
+ cap:{name:"コンデンサー",sub:"ためる",desc:"豆電球と発光ダイオード、長くつくのは？",
+  mis:["手回し発電機で10秒回して、電気をたくわえよう","豆電球につないで、明かりがつく時間を調べよう","もう一度たくわえて、発光ダイオードの時間を調べよう"],
+  found:"発電した電気はコンデンサーにたくわえて使える。同じ量の電気でも、発光ダイオードは豆電球より長く明かりがつく。使う電気の量が少ないから。",
+  build:function(){
+    var cap=new THREE.Group();cap.position.set(-.9,0,0);world.add(cap);
+    cyl(.55,1.7,0x2b3a55,[0,.95,0],cap);cyl(.56,.06,0xc9ced6,[0,1.8,0],cap);
+    var gauge=cyl(.585,1,0x4fd1ff,[0,.5,0],cap,{transparent:true,opacity:.6,emissive:0x1a7fa8});
+    var gen=generator(-3.6);
+    var lamp=new THREE.Group();lamp.position.set(2.6,0,0);world.add(lamp);
+    cyl(.5,.5,0x555b66,[0,.25,0],lamp);cyl(.28,.4,0xc9ced6,[0,.7,0],lamp,{metalness:.6});
+    var glass=ball(.62,0xffffff,[0,1.4,0],lamp,{transparent:true,opacity:.45});
+    var dome=new THREE.Group();lamp.add(dome);var d1=cyl(.34,.55,0xffffff,[0,1.15,0],dome,{transparent:true,opacity:.7});var d2=ball(.34,0xffffff,[0,1.42,0],dome,{transparent:true,opacity:.7});
+    var core=ball(.14,0x8a7b55,[0,1.35,0],lamp);
+    var light=new THREE.PointLight(0xffd27a,0,9);light.position.set(2.6,1.8,.4);world.add(light);
+    var cirG=circuit([-2.9,1.2,.3],[-.9,1.4,.1]),cirL=circuit([-.4,1.4,.3],[2.6,.8,.1]);
+    var Q=0,charging=0,dev="bulb",on=false,t=0,speed=1,times={},led=1;
+    var LIFE={bulb:15,led:140};
+    var row=btns("① たくわえる",[["10秒回す","go"]],null,function(){if(charging||on)return;charging=10;t=0});
+    btns("② 使うもの",[["豆電球","bulb"],["発光ダイオード","led"]],"bulb",function(v){dev=v;on=false;t=0;style()});
+    btns("発光ダイオードの向き",[["＋と−を合わせる",1],["逆につなぐ",-1]],1,function(v){led=v;on=false});
+    btns("③ つなぐ",[["つなぐ","on"],["はずす","off"]],"off",function(v){
+      if(v==="off"){on=false;return}
+      if(Q<=0){toast("先に電気をたくわえよう");return}
+      if(charging){toast("回し終わるまで待とう");return}
+      on=true;t=0;full=Q>=.99;
+    });
+    btns("時間の進み方",[["ふつう",1],["10倍速",10]],1,function(v){speed=v});
+    $("ctrl").insertAdjacentHTML("beforeend",'<p class="note">時間は目安です。本物の道具では結果が変わります。<br>コンデンサーは、ぜったいにコンセントにつながないこと。</p><table><tr><th>豆電球</th><th>発光ダイオード</th></tr><tr><td id="tb">まだ</td><td id="tl">まだ</td></tr></table>');
+    var full=false;
+    function style(){dome.visible=dev==="led";glass.visible=dev==="bulb"}
+    style();
+    function fmt(s){s=Math.round(s);return s<60?s+"秒":Math.floor(s/60)+"分"+(s%60)+"秒"}
+    return function(dt){
+      var cg=0,cl=0,bright=0;
+      if(charging>0){charging-=dt;Q=Math.min(1,Q+dt/10);cg=1.6;if(charging<=0){charging=0;Q=1;clearMis(0);toast("たくわえた！")}}
+      if(on&&!(dev==="led"&&led<0)){
+        var sdt=dt*speed;t+=sdt;Q=Math.max(0,Q-sdt/LIFE[dev]);cl=1.4;bright=Math.min(1,.25+Q*1.2);
+        if(Q<=0){on=false;if(full){var el=$(dev==="bulb"?"tb":"tl");el.textContent=fmt(t);times[dev]=t;clearMis(dev==="bulb"?1:2)}toast("消えた！ "+fmt(t))}
+      }
+      var col=dev==="bulb"?0xffb020:0x9fd8ff;
+      light.color.setHex(col);light.intensity=bright*2.2;
+      core.material.emissive.setHex(col);core.material.emissiveIntensity=bright*1.6;
+      [glass,d1,d2].forEach(function(m){m.material.emissive.setHex(col);m.material.emissiveIntensity=bright*.8});
+      gauge.visible=Q>0;gauge.scale.y=Math.max(.01,Q*1.7);gauge.position.y=.1+Q*1.7/2;
+      gen(dt,cg);cirG(dt,cg);cirL(dt,cl);
+      $("hud").innerHTML=charging?"回しています<br>あと "+Math.ceil(charging)+"秒":on?(dev==="led"&&led<0?"つかない…<br>向きをたしかめよう":"ついた時間<br>"+fmt(t)):"たくわえた電気<br>"+Math.round(Q*100)+"%";
+    };
+  }},
+ sensor:{name:"センサー",sub:"むだなく使う",desc:"必要なときだけ明かりをつけるには？",
+  mis:["「周りが暗い かつ 人が近づく」を選んで、4つの場面をぜんぶ試そう","「周りが暗い または 人が近づく」で、4つの場面をぜんぶ試そう"],
+  found:"センサーで周りのようすを読み取り、コンピュータが条件に合うか判断する。「かつ」は両方そろったときだけ、「または」はどちらか一方でもつく。",
+  build:function(){
+    box(7,3.8,.2,0xd9cdb8,[0,1.9,-2.2]);
+    var win=box(1.7,1.3,.1,0xbfe6ff,[-1.9,2.4,-2.06],null,{emissive:0x335566});
+    box(1.8,.09,.12,0xffffff,[-1.9,2.4,-2]);box(.09,1.4,.12,0xffffff,[-1.9,2.4,-2]);
+    box(1.2,2.7,.12,0x8a6a48,[2.2,1.35,-2.06]);
+    var lamp=cyl(.75,.18,0xdddddd,[0,3.5,-1]);var light=new THREE.PointLight(0xfff0c0,0,10);light.position.set(0,3,-.6);world.add(light);
+    box(.3,.3,.15,0xff6b3d,[.9,3.35,-2.04]);
+    var p=new THREE.Group();world.add(p);
+    cyl(.34,1.1,0x2f6f9f,[0,1.05,0],p);ball(.34,0xf1c9a5,[0,1.95,0],p);cyl(.12,.55,0x333333,[-.17,.27,0],p);cyl(.12,.55,0x333333,[.17,.27,0],p);
+    p.position.set(4.6,0,.3);
+    var dark=0,near=0,mode="dark",rec={and:{},or:{}};
+    btns("周り",[["明るい",0],["暗い",1]],0,function(v){dark=v;note()});
+    btns("人",[["いない",0],["近づく",1]],0,function(v){near=v;note()});
+    btns("プログラム（もし〜なら つける）",[["暗い","dark"],["人が近づく","near"],["暗い かつ 近づく","and"],["暗い または 近づく","or"]],"dark",function(v){mode=v;note()}).classList.add("two");
+    $("ctrl").insertAdjacentHTML("beforeend",'<h3>試した場面</h3><table id="truth"></table>');
+    function isOn(){return mode==="dark"?!!dark:mode==="near"?!!near:mode==="and"?!!(dark&&near):!!(dark||near)}
+    function note(){
+      if(rec[mode]){rec[mode][""+dark+near]=1;if(Object.keys(rec[mode]).length===4)clearMis(mode==="and"?0:1)}
+      var r=rec[mode]||{};
+      $("truth").innerHTML="<tr><th>周り</th><th>人</th><th>明かり</th></tr>"+[[0,0],[0,1],[1,0],[1,1]].map(function(c){
+        var k=""+c[0]+c[1],now=c[0]===dark&&c[1]===near,v=mode==="dark"?c[0]:mode==="near"?c[1]:mode==="and"?c[0]&&c[1]:c[0]||c[1];
+        return '<tr class="'+(now?"now":"")+'"><td>'+(c[0]?"暗い":"明るい")+"</td><td>"+(c[1]?"近づく":"いない")+"</td><td>"+(now||r[k]?(v?"つく":"消える"):"？")+"</td></tr>"}).join("");
+    }
+    note();
+    return function(dt){
+      var tx=near?.2:4.6;p.position.x+=(tx-p.position.x)*Math.min(1,dt*3);p.visible=p.position.x<4.2;
+      var on=isOn();
+      scene.background.setHex(dark?0x1c2338:0xeaf3fa);hemi.intensity=dark?.22:.68;sun.intensity=dark?.08:.42;
+      win.material.color.setHex(dark?0x16204a:0xbfe6ff);win.material.emissive.setHex(dark?0x050a20:0x335566);
+      light.intensity=on?1.8:0;lamp.material.emissive.setHex(on?0xffe9a0:0);
+      $("hud").innerHTML=on?"明かり　ON":"明かり　OFF";
+    };
+  }}
+};
+var CAMS={hand:{dist:9.8,pitch:.4,ty:1},solar:{dist:11.8,pitch:.38,ty:1.3},cap:{dist:10.8,pitch:.42,ty:.8},sensor:{dist:10.5,pitch:.22,ty:1.7}};
+function openSim(k){
+  simNow=k;hold={};show("sim");$("sTtl").textContent=SIMS[k].name;$("ctrl").innerHTML="";$("hud").innerHTML="";
+  init3d();resize();renderMis();
+  if(!R){tick=null;return}
+  newScene();cam.yaw=0;Object.assign(cam,CAMS[k]);
+  tick=SIMS[k].build();last=0;
+}
+function loop(ts){
+  requestAnimationFrame(loop);
+  if(!tick||!R||!$("sim").classList.contains("on"))return;
+  var dt=last?Math.min(.1,(ts-last)/1000):.016;last=ts;
+  tick(dt);
+  var d=cam.dist*(camera.aspect<1.1?Math.min(1.35,1.1/camera.aspect):1);
+  camera.position.set(d*Math.sin(cam.yaw)*Math.cos(cam.pitch),cam.ty+d*Math.sin(cam.pitch),d*Math.cos(cam.yaw)*Math.cos(cam.pitch));
+  camera.lookAt(0,cam.ty,0);
+  R.render(scene,camera);
+}
+requestAnimationFrame(loop);
+
+/* ---------- クイズ（1つ目の選択肢が正解） ---------- */
+var QUIZ={
+ make:{name:"つくる",desc:"発電のしくみ",q:[
+  ["電気をつくることを何という？","発電","充電","節電","送電"],
+  ["手回し発電機のハンドルを逆向きに回すと、電流はどうなる？","向きが逆になる","大きさが0になる","向きも大きさも変わらない","必ず大きくなる"],
+  ["手回し発電機をより速く回すと、電流はどうなる？","大きくなる","小さくなる","向きが逆になる","変わらない"],
+  ["手回し発電機に電流が流れるのは、いつ？","ハンドルを回している間","つないでいる間ずっと","回し終わったあと","光を当てている間"],
+  ["光電池に当てる光を強くすると？","電流が大きくなる","電流が小さくなる","電流の向きが逆になる","何も変わらない"],
+  ["光電池をつなぐ向きを逆にすると、モーターは？","反対向きに回る","速く回る","止まる","同じ向きに回る"],
+  ["水力・風力・火力の発電に共通することは？","発電機を回している","燃料を燃やしている","光を当てている","電池を使っている"],
+  ["火力発電で、タービンを回しているものは？","水蒸気","電流","磁石の光","冷たい空気だけ"]]},
+ keep:{name:"ためる",desc:"コンデンサーと明かり",q:[
+  ["電気をたくわえることができる部品は？","コンデンサー","豆電球","モーター","導線"],
+  ["同じ量の電気をたくわえたとき、長く明かりがつくのは？","発光ダイオード","豆電球","どちらも同じ","どちらもつかない"],
+  ["発光ダイオードが長くつくのはなぜ？","使う電気の量が少ないから","使う電気の量が多いから","電気をつくっているから","熱をたくさん出すから"],
+  ["明かりがついた豆電球と発光ダイオード。あたたかくなりやすいのは？","豆電球","発光ダイオード","どちらも冷たくなる","どちらも燃える"],
+  ["発光ダイオードの＋と−を逆につなぐと？","明かりがつかない","もっと明るくなる","色が変わる","長くつく"],
+  ["コンデンサーで、してはいけないことは？","コンセントにつなぐ","手回し発電機につなぐ","豆電球につなぐ","電気をたくわえる"],
+  ["夜も光る街灯。昼に光電池でつくった電気はどうしている？","たくわえておく","すぐにすてる","太陽に返す","熱だけにする"],
+  ["実験で豆電球と発光ダイオードの時間をくらべるとき、そろえるのは？","たくわえる電気の量","明かりの色","部屋の広さ","つなぐ人"]]},
+ use:{name:"使う",desc:"光・音・熱・運動",q:[
+  ["トースターは、電気をおもに何に変えている？","熱","音","運動","電気のまま"],
+  ["せんぷう機は、電気をおもに何に変えている？","運動","光","熱","音"],
+  ["電子オルゴールは、電気を何に変えている？","音","熱","運動","水"],
+  ["かいちゅう電灯は、電気を何に変えている？","光","音","運動","風"],
+  ["テレビが電気を変えているものの組み合わせは？","光と音","熱と水","運動と風","音とにおい"],
+  ["洗たく機が衣類を回すとき、電気は何に変わる？","運動","光","音だけ","水"],
+  ["電気をむだなく使うくふうはどれ？","使わない部屋の明かりを消す","昼も明かりをつけておく","冷蔵庫を開けたままにする","テレビをつけたままねる"],
+  ["同じように光らせるとき、使う電気が少ないのは？","発光ダイオード","豆電球","どちらも同じ","大きい豆電球"]]},
+ pro:{name:"プログラム",desc:"センサーと条件",q:[
+  ["周りのようすを読み取る部品は？","センサー","コンデンサー","タービン","導線"],
+  ["コンピュータが動くための手順や指示を何という？","プログラム","タービン","回路図","充電"],
+  ["暗くなるとつく街灯が使っているのは？","明るさセンサー","温度センサー","音センサー","重さセンサー"],
+  ["人が近づくと動くエスカレーターが使っているのは？","人感センサー","明るさセンサー","温度センサー","水センサー"],
+  ["「暗い かつ 人が近づく」で明かりがつくのは？","暗くて、人が近づいたときだけ","暗いか、人が近づけば","いつでも","明るいときだけ"],
+  ["「暗い または 人が近づく」で、昼に人が近づくと？","つく","つかない","こわれる","半分だけつく"],
+  ["夜、ろうかに人がいるときだけ明かりをつけたい。条件は？","暗い かつ 人が近づく","暗い または 人が近づく","明るい かつ 人がいない","人がいない"],
+  ["暑くて人がいるときだけせんぷう機を回す。使うセンサーは？","温度センサーと人感センサー","明るさセンサーだけ","音センサーと明るさセンサー","人感センサーだけ"]]}
+};
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+var Z=null;
+function openQuiz(k){Z={k:k,list:shuffle(QUIZ[k].q),i:0,miss:[],first:0};show("quiz");$("qTtl").textContent="クイズ「"+QUIZ[k].name+"」";nextQ()}
+function nextQ(){
+  var n=Z.list.length;$("explain").innerHTML="";
+  if(Z.i>=n){
+    $("qNo").textContent="けっか";$("qBar").style.width="100%";
+    if(Z.first===n){save.done["q_"+Z.k]=1;store()}
+    var m=medalIx(save.pt);
+    $("qText").innerHTML=n+"問中 "+Z.first+"問を1回で正解！";
+    $("choices").innerHTML="";
+    $("explain").innerHTML='<div class="qcard" style="text-align:center"><span class="medal medalbig m'+m+'">'+MEDALS[m][1]+'</span><p class="note">合計 '+save.pt+' 点</p>'+(Z.miss.length?'<h3>もう一度かくにん</h3><p style="text-align:left;line-height:1.7">'+Z.miss.map(function(q){return q[0]+"<br><b>→ "+q[1]+"</b>"}).join("<br><br>")+'</p>':"<p><b>全問1回で正解！</b></p>")+'<div class="row" style="justify-content:center"><button class="btn main" id="again">もう一度</button></div></div>';
+    $("again").onclick=function(){openQuiz(Z.k)};
+    return;
+  }
+  var q=Z.list[Z.i],missed=false;
+  $("qNo").textContent=(Z.i+1)+" / "+n;$("qBar").style.width=(Z.i/n*100)+"%";
+  $("qText").textContent=q[0];$("choices").innerHTML="";
+  shuffle(q.slice(1)).forEach(function(c){
+    var b=document.createElement("button");b.className="choice";b.textContent=c;
+    b.onclick=function(){
+      if(c!==q[1]){b.classList.add("ng");b.disabled=true;if(!missed){missed=true;Z.miss.push(q)}return}
+      b.classList.add("ok");$("choices").querySelectorAll("button").forEach(function(x){x.disabled=true});
+      if(!missed)Z.first++;
+      addPt(missed?1:3,missed?"正解！ +1点":"正解！ +3点");
+      var z=Z;setTimeout(function(){if(Z===z&&$("quiz").classList.contains("on")){Z.i++;nextQ()}},900);
+    };
+    $("choices").appendChild(b);
+  });
+}
+
+/* ---------- ホーム ---------- */
+function home(){
+  tick=null;Z=null;show("home");paintPt();
+  function card(lv,name,desc,done,fn){var b=document.createElement("button");b.className="mode"+(done?" done":"");b.innerHTML='<span class="lv">'+lv+(done?"　★クリア":"")+'</span><b>'+name+'</b><span>'+desc+'</span>';b.onclick=fn;return b}
+  $("simList").innerHTML="";$("quizList").innerHTML="";
+  Object.keys(SIMS).forEach(function(k){var S=SIMS[k];$("simList").appendChild(card(S.sub,S.name,S.desc,S.mis.every(function(m,i){return save.done[k+i]}),function(){openSim(k)}))});
+  Object.keys(QUIZ).forEach(function(k){var q=QUIZ[k];$("quizList").appendChild(card(q.q.length+"問",q.name,q.desc,save.done["q_"+k],function(){openQuiz(k)}))});
+}
+document.querySelectorAll("[data-home]").forEach(function(b){b.onclick=home});
+var armed=false;
+$("reset").onclick=function(){
+  if(!armed){armed=true;this.textContent="もう一度おすと、点が消えます";var b=this;setTimeout(function(){armed=false;b.textContent="さいしょから"},3000);return}
+  armed=false;this.textContent="さいしょから";save={pt:0,done:{}};store();home();
+};
+home();
+</script>
+</body>
+</html>
