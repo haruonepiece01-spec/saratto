@@ -9,7 +9,8 @@ var $=function(i){return document.getElementById(i)};
 var q=new URLSearchParams(location.hash.slice(1));
 var API=q.get('s')?'https://script.google.com/macros/s/'+encodeURIComponent(q.get('s'))+'/exec':'';
 var KEY=q.get('k')||'';
-var STORE='dokusho.v1.'+KEY;
+var CLS=/^[1-6]$/.test(q.get('c'))?q.get('c'):'';
+var STORE='dokusho.v1.'+KEY+'.'+CLS;
 var data={no:0,books:{},dirty:{}};
 try{var saved=JSON.parse(localStorage.getItem(STORE));if(saved&&saved.books)data=saved}catch(e){}
 function save(){try{localStorage.setItem(STORE,JSON.stringify(data))}catch(e){}}
@@ -43,14 +44,16 @@ var syncing=false,again=false;
 function status(t){$('sync').textContent=t}
 function sync(){
   if(!API){status('おためし中（この端末だけに保存）');return}
+  if(!CLS){status('配布リンクから開き直してください');return}
   if(syncing){again=true;return}
   var nos={};if(data.no)nos[data.no]=1;
   Object.keys(data.dirty).forEach(function(i){if(data.books[i])nos[data.books[i].no]=1});
+  if(!Object.keys(nos).length){status('');return}
   syncing=true;var changed=false;
   Object.keys(nos).map(Number).reduce(function(p,no){return p.then(function(){
     var send=Object.keys(data.dirty).map(function(i){return data.books[i]}).filter(function(b){return b&&b.no===no});
     var sent={};send.forEach(function(b){sent[b.id]=b.updated});
-    return api({action:'sync',no:no,records:send}).then(function(j){
+    return api({action:'sync',cls:CLS,no:no,records:send}).then(function(j){
       Object.keys(sent).forEach(function(i){if(data.books[i].updated===sent[i])delete data.dirty[i]});
       j.records.forEach(function(r){var old=data.books[r.id];if(!old||r.updated>old.updated){data.books[r.id]=r;changed=true}});
       save();
@@ -73,7 +76,7 @@ function pickNo(){
 var side=false;
 function home(){
   if(!data.no){pickNo();return}
-  $('who').hidden=false;$('who').textContent=data.no+'番';
+  $('who').hidden=false;$('who').textContent=(CLS?CLS+'年 ':'')+data.no+'番';
   var books=mine(data.no),reading=books.filter(function(b){return b.status==='reading'}),shelf=books.filter(function(b){return b.status!=='reading'});
   var total=shelf.reduce(function(t,b){return t+got(b)},0);
   var done=shelf.filter(function(b){return b.status==='done'}).length;
@@ -262,7 +265,7 @@ function form(code){
       var p=Math.floor(Number(pages.value));
       if(!title.value.trim()){msg.textContent='題名を入れてね。';return}
       if(!(p>=1&&p<=2000)){msg.textContent='ページ数を数字で入れてね。';return}
-      put({id:data.no+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),no:data.no,isbn:code,title:title.value.trim(),author:author.value.trim(),pages:p,
+      put({cls:CLS,id:data.no+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),no:data.no,isbn:code,title:title.value.trim(),author:author.value.trim(),pages:p,
         status:'reading',start:today(),end:'',readPages:0,fun:0,rec:0,starter:'',comment:'',deleted:false});
       home();
     }),btn('やめる',home,'sub')]);
@@ -277,27 +280,28 @@ function teacherLogin(){
     btn('見る',function(){
       if(!API)return;
       msg.textContent='読みこみ中…';
-      api({action:'teacher',pw:pw.value}).then(function(j){teacher(j.records)}).catch(function(e){msg.textContent='見られませんでした（'+e.message+'）'});
+      api({action:'teacher',pw:pw.value}).then(function(j){teacher(j.records,CLS||'1')}).catch(function(e){msg.textContent='見られませんでした（'+e.message+'）'});
     }),btn('もどる',home,'sub')]);
 }
-function teacher(all){
-  var by={};all.forEach(function(b){if(!b.deleted)(by[b.no]=by[b.no]||[]).push(b)});
+function teacher(all,cls){
+  var by={};all.forEach(function(b){if(!b.deleted&&b.cls===cls)(by[b.no]=by[b.no]||[]).push(b)});
+  var tabs=el('div',{'class':'row'},['1','2','3','4','5','6'].map(function(c){return btn(c+'年',function(){teacher(all,c)},c===cls?'':'sub')}));
   var tb=el('table',{},[el('tr',{},['番','読了・ページ','いま読んでいる本','最後の記録'].map(function(t){return el('th',{text:t})}))]);
-  var nos=Object.keys(by).map(Number),max=Math.max.apply(null,[14].concat(nos));
+  var nos=Object.keys(by).map(Number),max=Math.max.apply(null,[0].concat(nos));
   for(var n=1;n<=max;n++)(function(n){
     var list=by[n]||[],last=list.reduce(function(m,b){var d=b.end>b.start?b.end:b.start;return d>m?d:m},'');
     var read=list.filter(function(b){return b.status==='reading'});
     var quiet=!last||days(last,today())>7;
     tb.appendChild(el('tr',quiet?{'class':'call'}:{},[
-      el('td',{},[btn(String(n),function(){detail(n,list,all)},'sub mini')]),
+      el('td',{},[btn(String(n),function(){detail(n,list,all,cls)},'sub mini')]),
       el('td',{text:list.filter(function(b){return b.status==='done'}).length+'さつ・'+list.reduce(function(t,b){return t+got(b)},0)+'ページ'}),
       el('td',{text:read.map(function(b){return b.title+'（'+days(b.start,today())+'日目）'}).join('、')||'―'}),
       el('td',{text:last?md(last):'まだ'})]));
   })(n);
-  show([el('h2',{text:'みんなの読書'}),el('p',{text:'色のついた行は、1週間記録がない子です。番号をタップすると本と感想が見られます。'}),tb,btn('とじる',home,'sub')]);
+  show([el('h2',{text:'みんなの読書'}),tabs,el('p',{text:max?'色のついた行は、1週間記録がない子です。番号をタップすると本と感想が見られます。':cls+'年は、まだ記録がありません。'}),max?tb:null,btn('とじる',home,'sub')]);
 }
-function detail(n,list,all){
-  var nodes=[el('h2',{text:n+'番の本'}),btn('一覧にもどる',function(){teacher(all)},'sub')];
+function detail(n,list,all,cls){
+  var nodes=[el('h2',{text:cls+'年 '+n+'番の本'}),btn('一覧にもどる',function(){teacher(all,cls)},'sub')];
   list.slice().sort(function(a,b){return a.start<b.start?1:-1}).forEach(function(b){
     var st=b.status==='done'?'読み切った':b.status==='stopped'?b.readPages+'ページまで':'読んでいる';
     nodes.push(el('div',{'class':'card'},[el('b',{text:b.title}),

@@ -1,8 +1,8 @@
 // 「わたしの本棚」の記録をスプレッドシートに保存するプログラム
 var APP_URL = 'https://haruonepiece01-spec.github.io/saratto/dokusho/';
 var SHEET = '読書記録';
-var COLS = ['id','no','isbn','title','author','pages','status','start','end','readPages','fun','rec','starter','comment','deleted','updated'];
-var HEAD = ['ID','出席番号','ISBN','題名','書いた人','ページ','状態','読み始め','読み終わり','読んだページ','面白さ','おすすめ度','書き出し','ひとこと','削除','更新'];
+var COLS = ['id','no','isbn','title','author','pages','status','start','end','readPages','fun','rec','starter','comment','deleted','updated','cls'];
+var HEAD = ['ID','出席番号','ISBN','題名','書いた人','ページ','状態','読み始め','読み終わり','読んだページ','面白さ','おすすめ度','書き出し','ひとこと','削除','更新','学年'];
 var NUMS = ['no','pages','readPages','fun','rec','updated'];
 
 function onOpen() {
@@ -10,6 +10,10 @@ function onOpen() {
     .addItem('① 先生パスワードを決める', 'setPassword')
     .addItem('② 子どもに配るリンクを出す', 'showLink')
     .addToUi();
+}
+
+function doGet() {
+  return ContentService.createTextOutput('「わたしの本棚」の保存の準備ができています。この画面は閉じて大丈夫です。');
 }
 
 function setPassword() {
@@ -33,10 +37,16 @@ function showLink() {
   if (r.getSelectedButton() !== ui.Button.OK) return;
   var m = r.getResponseText().match(/\/s\/([\w-]+)\/exec/);
   if (!m) { ui.alert('「/exec」で終わるURLを貼ってください。'); return; }
-  var link = APP_URL + '#s=' + m[1] + '&k=' + key;
-  ui.showModalDialog(HtmlService.createHtmlOutput(
-    '<p>このリンクを子どものiPadに配ります。</p><textarea style="width:100%;height:90px" onclick="this.select()">' + link + '</textarea>'
-  ).setWidth(480).setHeight(200), '配布リンク');
+  var rows = [['学年', '子どものiPadに配るリンク']];
+  for (var c = 1; c <= 6; c++) rows.push([c + '年', APP_URL + '#s=' + m[1] + '&k=' + key + '&c=' + c]);
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName('配布リンク') || ss.insertSheet('配布リンク');
+  sh.clear();
+  sh.getRange(1, 1, rows.length, 2).setValues(rows);
+  sh.getRange(1, 1, 1, 2).setFontWeight('bold');
+  sh.setColumnWidth(2, 720);
+  sh.activate();
+  ui.alert('「配布リンク」シートに保存しました。いつでもそこから見られます。');
 }
 
 function sheet_() {
@@ -66,7 +76,7 @@ function doPost(e) {
       }
       return out_({ ok: true, records: read_(sheet_()) });
     }
-    if (body.action === 'sync') return out_({ ok: true, records: sync_(Number(body.no), body.records || []) });
+    if (body.action === 'sync') return out_({ ok: true, records: sync_(String(body.cls), Number(body.no), body.records || []) });
     return out_({ ok: false, error: '不明な操作' });
   } catch (err) {
     return out_({ ok: false, error: String(err) });
@@ -90,7 +100,8 @@ function cell_(v) {
   return /^[=+\-@]/.test(s) ? "'" + s : s;
 }
 
-function sync_(no, records) {
+function sync_(cls, no, records) {
+  if (!/^[1-6]$/.test(cls)) throw new Error('学年のないリンクです');
   if (!(no >= 1 && no <= 40)) throw new Error('出席番号がちがいます');
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
@@ -104,9 +115,9 @@ function sync_(no, records) {
     rows.forEach(function (r) { byId[r.id] = r; });
     var next = sh.getLastRow() + 1;
     records.slice(0, 300).forEach(function (rec) {
-      if (!rec || Number(rec.no) !== no || !/^[\w-]{5,40}$/.test(rec.id)) return;
+      if (!rec || String(rec.cls) !== cls || Number(rec.no) !== no || !/^[\w-]{5,40}$/.test(rec.id)) return;
       var old = byId[rec.id];
-      if (old && (old.no !== no || old.updated >= Number(rec.updated))) return;
+      if (old && (old.cls !== cls || old.no !== no || old.updated >= Number(rec.updated))) return;
       var row = COLS.map(function (c) { return c === 'deleted' ? (rec.deleted ? '1' : '') : cell_(rec[c]); });
       var at = index[rec.id] || (index[rec.id] = next++);
       if (at > sh.getMaxRows()) {
@@ -117,7 +128,7 @@ function sync_(no, records) {
       byId[rec.id] = rec;
     });
     SpreadsheetApp.flush();
-    return read_(sh).filter(function (r) { return r.no === no; });
+    return read_(sh).filter(function (r) { return r.cls === cls && r.no === no; });
   } finally {
     lock.releaseLock();
   }
