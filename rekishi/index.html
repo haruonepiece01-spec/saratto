@@ -1,0 +1,2797 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+  <title>さらっと歴史クイズ（お試し版）｜6年 社会</title>
+  <!-- Google Fonts: Zen Maru Gothic (500 / 700 / 900) のみ使用 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================
+       1. さらっとシリーズ 基本デザイン変数
+       ========================================== */
+    :root {
+      --bg: #f6f3ec;
+      --card: #fff;
+      --ink: #2b2a28;
+      --sub: #77736b;
+      --line: #e3ded3;
+      --main: #2f6f9f;
+      --main2: #e8f1f8;
+      --ok: #2e9d62;
+      --ng: #d9534f;
+      --hi: #ff6b3d;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      font-family: "Zen Maru Gothic", sans-serif;
+      font-weight: 500;
+      background: var(--bg);
+      color: var(--ink);
+      user-select: none;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 小学4年生基準のふりがな */
+    ruby {
+      ruby-align: center;
+      margin: 0 1px;
+    }
+    rt {
+      font-size: 0.52em;
+      font-weight: 700;
+      line-height: 1.05;
+      opacity: 0.85;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* ==========================================
+       2. 共通パーツ（見本デザイン準拠）
+       ========================================== */
+    .top {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 16px;
+      min-height: 60px;
+      background: var(--card);
+      border-bottom: 2px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .brand-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: none;
+      background: transparent;
+      box-shadow: none;
+      padding: 4px 6px;
+      min-height: 44px;
+      font-size: clamp(17px, 2.4vw, 22px);
+      font-weight: 900;
+      color: var(--ink);
+      margin-right: auto;
+    }
+    .brand-btn:active {
+      transform: none;
+      box-shadow: none;
+      opacity: 0.7;
+    }
+
+    .top-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* ピル */
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      background: var(--main2);
+      color: var(--main);
+      border-radius: 999px;
+      padding: 6px 13px;
+      font-weight: 900;
+      font-size: 14px;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    .pill.ok {
+      background: #dff4e8;
+      color: #1d6b42;
+    }
+    .pill.ng {
+      background: #fbe3e2;
+      color: #b8403c;
+    }
+    .pill.hi {
+      background: #fff0ea;
+      color: var(--hi);
+    }
+
+    /* ヘッダーの点数ピル＆ボタン */
+    .score-pill {
+      min-height: 44px;
+      padding: 0 15px;
+      font-size: 17px;
+      transition: transform 0.2s ease, background-color 0.2s ease;
+    }
+    .score-pill.bump {
+      animation: scoreBump 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      background: #fff1cc;
+      color: #9e6200;
+    }
+
+    @keyframes scoreBump {
+      0% { transform: scale(1); }
+      40% { transform: scale(1.22); }
+      100% { transform: scale(1); }
+    }
+
+    .icon-pill-btn {
+      min-height: 44px;
+      min-width: 44px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 2px solid var(--line);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 900;
+      box-shadow: 0 2px 0 var(--line);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .icon-pill-btn:active {
+      transform: translateY(1px);
+      box-shadow: 0 1px 0 var(--line);
+    }
+
+    /* 丸いメダルバッジ（銅・銀・金・プラチナ） */
+    .medal {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      font-weight: 900;
+      font-size: 13px;
+      line-height: 1.05;
+      color: #a59f93;
+      background: #ece8de;
+      border: 2px solid var(--line);
+      position: relative;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .medal.lg {
+      width: 52px;
+      height: 52px;
+      font-size: 14px;
+    }
+
+    .medal.xl {
+      width: 96px;
+      height: 96px;
+      font-size: 28px;
+      border-width: 4px;
+    }
+
+    .medal-pt {
+      font-size: 10px;
+      font-weight: 700;
+      opacity: 0.92;
+    }
+
+    .medal.bronze {
+      color: #fff;
+      border-color: #9a5522;
+      background: linear-gradient(135deg, #e7a46c, #a8602d);
+      box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22);
+    }
+    .medal.silver {
+      color: #2b3a47;
+      border-color: #7c8c9a;
+      background: linear-gradient(135deg, #ffffff 0%, #cdd7e0 55%, #8c9ba8 100%);
+      box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+    }
+    .medal.gold {
+      color: #5b3700;
+      border-color: #b87904;
+      background: linear-gradient(135deg, #fff5a8 0%, #f5c32e 52%, #c7860a 100%);
+      box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.22), 0 0 12px rgba(245, 195, 46, 0.5);
+    }
+    .medal.platinum {
+      color: #16486b;
+      border-color: #3688bf;
+      background: linear-gradient(135deg, #ffffff 0%, #b7f2ff 45%, #76c1f5 75%, #dac7ff 100%);
+      box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.18), 0 0 14px rgba(118, 193, 245, 0.65);
+    }
+
+    /* 上位メダル（金・プラチナ）の光るアニメーション */
+    .medal.shine::after {
+      content: "";
+      position: absolute;
+      top: -30%;
+      left: -130%;
+      width: 65%;
+      height: 160%;
+      background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.9), transparent);
+      transform: skewX(-22deg);
+      animation: gleam 2.3s infinite ease-in-out;
+    }
+
+    @keyframes gleam {
+      0%, 55% { left: -130%; }
+      100% { left: 155%; }
+    }
+
+    /* カード */
+    .card {
+      background: var(--card);
+      border: 2px solid var(--line);
+      border-radius: 18px;
+      padding: 14px 16px;
+    }
+
+    /* 細い横バー（高さ10px・角丸・--main） */
+    .bar {
+      width: 100%;
+      height: 10px;
+      background: var(--line);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .bar i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: var(--main);
+      border-radius: 99px;
+      transition: width 0.35s ease;
+    }
+
+    /* 問題番号のオレンジ丸バッジ */
+    .no {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--hi);
+      color: #fff;
+      font-size: 20px;
+      font-weight: 900;
+      margin-right: 8px;
+      flex-shrink: 0;
+    }
+
+    /* 基本ボタン：高さ48px以上・角丸14px・2px枠線・3pxベタ影 */
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      min-height: 48px;
+      border-radius: 14px;
+      border: 2px solid var(--line);
+      background: var(--card);
+      color: var(--ink);
+      font-weight: 900;
+      box-shadow: 0 3px 0 var(--line);
+      transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease, border-color 0.15s ease;
+      outline: none;
+    }
+    button:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 var(--line);
+    }
+    button:disabled {
+      cursor: default;
+    }
+
+    /* 主ボタン（--main＋濃い青影） */
+    button.main {
+      background: var(--main);
+      border-color: var(--main);
+      color: #fff;
+      box-shadow: 0 3px 0 #1f4f73;
+      font-size: 18px;
+    }
+    button.main:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #1f4f73;
+    }
+    button.main:disabled {
+      background: #a4b4c0;
+      border-color: #8f9fad;
+      box-shadow: 0 3px 0 #7b8d9c;
+      color: #f4f7f9;
+    }
+
+    /* 正解系ボタン（--ok） */
+    button.btn-ok {
+      background: var(--ok);
+      border-color: var(--ok);
+      color: #fff;
+      box-shadow: 0 3px 0 #1d7044;
+      font-size: 18px;
+    }
+    button.btn-ok:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #1d7044;
+    }
+
+    /* 強調系ボタン（--hi） */
+    button.btn-hi {
+      background: var(--hi);
+      border-color: var(--hi);
+      color: #fff;
+      box-shadow: 0 3px 0 #c94820;
+      font-size: 18px;
+    }
+    button.btn-hi:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #c94820;
+    }
+
+    /* ==========================================
+       3. メインラッパー（1画面完結）
+       ========================================== */
+    .wrap {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ==========================================
+       4. 画面0：出席番号えらび（1〜14）
+       ========================================== */
+    .screen {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .number-screen {
+      justify-content: center;
+      align-items: center;
+    }
+
+    .number-card {
+      width: 100%;
+      max-width: 840px;
+      max-height: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      padding: 20px 22px;
+    }
+
+    .number-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .number-head h1 {
+      margin: 0;
+      font-size: clamp(20px, 2.8vw, 26px);
+      font-weight: 900;
+    }
+
+    .number-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 12px;
+    }
+
+    .num-btn {
+      min-height: 82px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 6px;
+    }
+
+    .num-btn-digit {
+      font-size: clamp(24px, 3vw, 30px);
+      line-height: 1;
+      color: var(--main);
+    }
+
+    .num-btn-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--sub);
+    }
+
+    .num-btn.has-pt {
+      background: var(--main2);
+      border-color: #b7d3e8;
+      box-shadow: 0 3px 0 #9abed9;
+    }
+    .num-btn.has-pt:active {
+      box-shadow: 0 1px 0 #9abed9;
+    }
+
+    /* ==========================================
+       5. 画面1：ホーム（合計点・メダル＆時代えらび）
+       ========================================== */
+    .home-status-card {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 16px;
+    }
+
+    .home-score-summary {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .home-score-num {
+      font-size: clamp(24px, 3vw, 32px);
+      font-weight: 900;
+      color: var(--main);
+      line-height: 1.1;
+    }
+
+    .home-progress-box {
+      flex: 1;
+      min-width: 190px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .home-progress-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: clamp(13px, 1.7vw, 16px);
+      font-weight: 900;
+    }
+
+    .rule-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--sub);
+    }
+
+    .medal-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+
+    .medal-slot {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .medal-slot-label {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--sub);
+    }
+
+    .era-card {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px 16px;
+    }
+
+    .era-head-row {
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .era-head-title {
+      margin: 0;
+      font-size: clamp(16px, 2vw, 20px);
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .text-reset-btn {
+      min-height: 44px;
+      padding: 0 10px;
+      border: none;
+      box-shadow: none;
+      background: transparent;
+      color: var(--sub);
+      font-size: 12px;
+      font-weight: 700;
+      text-decoration: underline;
+    }
+    a.text-reset-btn {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+    .text-reset-btn:active {
+      transform: none;
+      box-shadow: none;
+      opacity: 0.6;
+    }
+
+    .era-grid {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .era-btn {
+      width: 100%;
+      height: 100%;
+      min-height: 54px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      text-align: left;
+      position: relative;
+      overflow: hidden;
+      gap: 2px;
+    }
+
+    .era-btn-top {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+    }
+
+    .era-idx {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--sub);
+    }
+
+    .era-rate {
+      font-size: 11px;
+      font-weight: 900;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--main2);
+      color: var(--main);
+    }
+
+    .era-name {
+      font-size: clamp(15px, 1.85vw, 19px);
+      font-weight: 900;
+      line-height: 1.35;
+      color: var(--ink);
+    }
+
+    .era-sub {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--sub);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      width: 100%;
+    }
+
+    /* 正答率が高いほど輝くボタン（3段階） */
+    .era-btn[data-shine="1"] {
+      background: linear-gradient(180deg, #ffffff 0%, #edf6fc 100%);
+      border-color: #9dc2de;
+      box-shadow: 0 3px 0 #7fa8c8;
+    }
+    .era-btn[data-shine="1"]:active {
+      box-shadow: 0 1px 0 #7fa8c8;
+    }
+
+    .era-btn[data-shine="2"] {
+      background: linear-gradient(180deg, #fffdf4 0%, #fff2c4 100%);
+      border-color: #e3b237;
+      box-shadow: 0 3px 0 #c29119;
+    }
+    .era-btn[data-shine="2"]:active {
+      box-shadow: 0 1px 0 #c29119;
+    }
+    .era-btn[data-shine="2"] .era-rate {
+      background: #fff8db;
+      color: #9e6c00;
+    }
+
+    .era-btn[data-shine="3"] {
+      background: linear-gradient(135deg, #fffef6 0%, #ffeea8 52%, #ffe078 100%);
+      border-color: #d99a0d;
+      box-shadow: 0 3px 0 #a87400;
+    }
+    .era-btn[data-shine="3"]:active {
+      box-shadow: 0 1px 0 #a87400;
+    }
+    .era-btn[data-shine="3"] .era-rate {
+      background: var(--hi);
+      color: #fff;
+    }
+    .era-btn[data-shine="3"]::after {
+      content: "";
+      position: absolute;
+      top: -20%;
+      left: -130%;
+      width: 55%;
+      height: 150%;
+      background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.78), transparent);
+      transform: skewX(-22deg);
+      pointer-events: none;
+      animation: gleam 2.7s infinite ease-in-out;
+    }
+
+    /* 全時代ランダムボタン */
+    .era-btn.random {
+      background: var(--main);
+      border-color: var(--main);
+      color: #fff;
+      box-shadow: 0 3px 0 #1f4f73;
+    }
+    .era-btn.random:active {
+      box-shadow: 0 1px 0 #1f4f73;
+    }
+    .era-btn.random .era-idx,
+    .era-btn.random .era-name,
+    .era-btn.random .era-sub {
+      color: #fff;
+    }
+    .era-btn.random .era-sub {
+      opacity: 0.88;
+    }
+
+    /* ==========================================
+       6. 画面2：クイズ画面（見本デザイン＋2秒ロック）
+       ========================================== */
+    .q-card {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 14px 18px;
+    }
+
+    .q-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .q-era-label {
+      font-size: clamp(15px, 1.9vw, 18px);
+      font-weight: 900;
+      color: var(--ink);
+    }
+
+    .q-body {
+      display: flex;
+      align-items: flex-start;
+      gap: 4px;
+    }
+
+    .q {
+      flex: 1;
+      margin: 0;
+      font-size: clamp(18px, 2.3vw, 23px);
+      font-weight: 700;
+      line-height: 1.72;
+    }
+
+    /* 4択ボタン（2×2・大きな文字26px前後・太字） */
+    .choices {
+      flex: 1;
+      min-height: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .choice-btn {
+      width: 100%;
+      height: 100%;
+      min-height: 62px;
+      padding: 10px 16px;
+      font-size: clamp(20px, 2.6vw, 28px);
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .choice-mark {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      background: var(--main2);
+      color: var(--main);
+      font-size: 18px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .choice-text {
+      flex: 1;
+      line-height: 1.32;
+    }
+
+    .choice-tag {
+      font-size: 15px;
+      font-weight: 900;
+      flex-shrink: 0;
+    }
+
+    /* 見本の正誤スタイル */
+    button.choice-btn.ok {
+      background: #dff4e8;
+      border-color: var(--ok);
+      color: #1d6b42;
+      box-shadow: 0 3px 0 #1f7a49;
+      animation: popOk 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    button.choice-btn.ok .choice-mark {
+      background: var(--ok);
+      color: #fff;
+    }
+
+    button.choice-btn.ng {
+      background: #fbe3e2;
+      border-color: var(--ng);
+      color: #b8403c;
+      opacity: 0.7;
+      box-shadow: 0 2px 0 #dca5a3;
+    }
+    button.choice-btn.ng .choice-mark {
+      background: var(--ng);
+      color: #fff;
+    }
+
+    button.choice-btn.dim {
+      background: #f4f1ea;
+      border-color: var(--line);
+      opacity: 0.52;
+      box-shadow: 0 2px 0 var(--line);
+    }
+
+    @keyframes popOk {
+      0% { transform: scale(0.95); }
+      55% { transform: scale(1.03); }
+      100% { transform: scale(1); }
+    }
+
+    @keyframes shakeNg {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .shake {
+      animation: shakeNg 0.28s ease;
+    }
+
+    /* 下段：ひとこと解説＆2秒ロック領域 */
+    .fb-card {
+      flex-shrink: 0;
+      min-height: 112px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+      transition: background-color 0.2s ease, border-color 0.2s ease;
+    }
+    .fb-card.idle {
+      background: #fbf9f4;
+      border-style: dashed;
+      text-align: center;
+      color: var(--sub);
+      font-weight: 700;
+      font-size: 16px;
+    }
+    .fb-card.ok {
+      background: #dff4e8;
+      border-color: var(--ok);
+    }
+    .fb-card.hint {
+      background: #fff1ea;
+      border-color: var(--hi);
+    }
+    .fb-card.ng {
+      background: #fbe3e2;
+      border-color: var(--ng);
+    }
+
+    .fb-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .fb-title {
+      font-size: clamp(16px, 2vw, 20px);
+      font-weight: 900;
+    }
+
+    .fb-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .fb-text {
+      flex: 1;
+      margin: 0;
+      font-size: clamp(14px, 1.7vw, 17px);
+      font-weight: 700;
+      line-height: 1.58;
+      color: var(--ink);
+    }
+
+    .lock-bar {
+      width: 100%;
+      height: 8px;
+      background: rgba(0, 0, 0, 0.09);
+      border-radius: 99px;
+      overflow: hidden;
+    }
+    .lock-bar i {
+      display: block;
+      height: 100%;
+      width: 100%;
+      background: var(--hi);
+      border-radius: 99px;
+      transition: width 0.06s linear;
+    }
+
+    .next-btn {
+      flex-shrink: 0;
+      min-width: 168px;
+      padding: 10px 22px;
+      min-height: 52px;
+    }
+
+    /* ==========================================
+       7. 画面3：結果画面（1画面完結）
+       ========================================== */
+    .result-card {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: center;
+      padding: 18px 22px;
+      animation: popOk 0.32s ease;
+    }
+
+    .result-top {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+
+    .result-title {
+      margin: 4px 0 0;
+      font-size: clamp(22px, 3vw, 30px);
+      font-weight: 900;
+    }
+
+    .result-score-box {
+      background: var(--main2);
+      border: 2px solid #bfd7ea;
+      border-radius: 18px;
+      padding: 10px 26px;
+    }
+
+    .result-score-big {
+      font-size: clamp(32px, 4.2vw, 44px);
+      font-weight: 900;
+      color: var(--main);
+      line-height: 1.1;
+    }
+
+    .result-list {
+      flex: 1;
+      min-height: 0;
+      background: var(--bg);
+      border: 2px solid var(--line);
+      border-radius: 16px;
+      padding: 12px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      align-content: center;
+      text-align: left;
+    }
+
+    .result-item {
+      background: var(--card);
+      border: 2px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .result-ans {
+      font-size: clamp(14px, 1.7vw, 17px);
+      font-weight: 900;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .result-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .result-actions button {
+      min-height: 54px;
+      font-size: clamp(16px, 2vw, 20px);
+    }
+
+    /* ==========================================
+       8. 点数アップ＆新メダル獲得の楽しい演出
+       ========================================== */
+    .point-burst {
+      position: fixed;
+      left: 50%;
+      top: 42%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 90;
+      background: var(--hi);
+      color: #fff;
+      border: 4px solid #fff;
+      border-radius: 999px;
+      padding: 10px 28px;
+      font-size: clamp(32px, 5vw, 48px);
+      font-weight: 900;
+      box-shadow: 0 8px 0 rgba(180, 56, 20, 0.35), 0 12px 28px rgba(0, 0, 0, 0.18);
+      animation: pointFly 0.85s cubic-bezier(0.2, 0.9, 0.25, 1) forwards;
+    }
+    .point-burst.pt1 {
+      background: var(--ok);
+      box-shadow: 0 8px 0 rgba(25, 100, 60, 0.35), 0 12px 28px rgba(0, 0, 0, 0.18);
+    }
+
+    @keyframes pointFly {
+      0% { opacity: 0; transform: translate(-50%, -20%) scale(0.5); }
+      25% { opacity: 1; transform: translate(-50%, -55%) scale(1.14); }
+      70% { opacity: 1; transform: translate(-50%, -72%) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -115%) scale(0.92); }
+    }
+
+    .spark {
+      position: fixed;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 88;
+      animation: sparkOut 0.65s ease-out forwards;
+    }
+    @keyframes sparkOut {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--dx), var(--dy)) scale(0.1); opacity: 0; }
+    }
+
+    .confetti {
+      position: fixed;
+      top: -16px;
+      width: 12px;
+      height: 12px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 95;
+      animation: confettiFall linear forwards;
+    }
+    @keyframes confettiFall {
+      0% { transform: translateY(-16px) rotate(0deg); opacity: 1; }
+      100% { transform: translateY(106dvh) rotate(680deg); opacity: 0; }
+    }
+
+    /* モーダル（新メダルお祝い／リセット確認：alert・confirm 不使用） */
+    .modal-bg {
+      position: fixed;
+      inset: 0;
+      background: rgba(43, 42, 40, 0.56);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 80;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 430px;
+      text-align: center;
+      padding: 24px 22px;
+      animation: popOk 0.3s ease;
+    }
+
+    .medal-modal-box {
+      background: linear-gradient(180deg, #fffdf5 0%, #fff4cc 100%);
+      border-color: #e0a71c;
+    }
+
+    .modal-btns {
+      margin-top: 18px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    /* ==========================================
+       9. iPad縦向き・省スペース対応
+       ========================================== */
+    @media (max-width: 820px) {
+      .number-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .home-status-card {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 10px;
+      }
+      .home-score-summary {
+        justify-content: space-between;
+      }
+      .medal-strip {
+        justify-content: space-around;
+      }
+      .era-grid {
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(4, 1fr);
+      }
+      .result-list {
+        grid-template-columns: 1fr;
+      }
+      .fb-row {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+      }
+      .next-btn {
+        width: 100%;
+      }
+    }
+
+    @media (max-width: 560px) {
+      .top { padding: 6px 10px; gap: 6px; }
+      .wrap { padding: 8px 10px; }
+      .era-grid {
+        grid-template-columns: repeat(2, 1fr);
+        grid-template-rows: repeat(6, 1fr);
+        gap: 7px;
+      }
+      .era-sub { display: none; }
+      .choices {
+        grid-template-columns: 1fr;
+        grid-template-rows: repeat(4, 1fr);
+        gap: 8px;
+      }
+      .medal.lg { width: 44px; height: 44px; font-size: 12px; }
+    }
+
+    @media (max-height: 700px) {
+      .top { min-height: 52px; padding: 6px 14px; }
+      .wrap { padding: 8px 14px; }
+      .home-status-card { padding: 8px 14px; }
+      .era-card { padding: 10px 14px; gap: 8px; }
+      .q-card { padding: 10px 16px; gap: 6px; }
+      .fb-card { min-height: 92px; padding: 8px 14px; }
+      .medal.lg { width: 46px; height: 46px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==========================================
+       ヘッダー（タイトル・番号・合計点ピル・メダル）
+       ========================================== -->
+  <header class="top">
+    <button class="brand-btn" onclick="handleBrandClick()" aria-label="ホームへもどる">
+      <span>さらっと歴史クイズ</span>
+    </button>
+
+    <div class="top-right">
+      <button id="headerNumBtn" class="icon-pill-btn hidden" onclick="openNumberScreen()" aria-label="しゅっせきばんごうをかえる">
+        <span id="headerNumText">1ばん</span>
+      </button>
+
+      <button id="soundBtn" class="icon-pill-btn" onclick="toggleSound()" aria-label="音のきりかえ">
+        <span id="soundIcon">🔊</span>
+      </button>
+
+      <span id="headerScorePill" class="pill score-pill hidden">
+        <span id="headerPoints">0</span>点
+      </span>
+
+      <span id="headerMedal" class="medal hidden" aria-label="いまのメダル">ー</span>
+    </div>
+  </header>
+
+  <!-- ==========================================
+       メインコンテンツ（1画面完結・スクロールなし）
+       ========================================== -->
+  <main class="wrap">
+
+    <!-- 画面0：出席番号（1〜14）えらび -->
+    <section id="numberScreen" class="screen number-screen hidden">
+      <div class="card number-card">
+        <div class="number-head">
+          <h1>しゅっせきばんごう を タップしよう</h1>
+          <span class="pill">6年生 社会・歴史</span>
+        </div>
+        <div id="numberGrid" class="number-grid"></div>
+      </div>
+    </section>
+
+    <!-- 画面1：ホーム（合計点・メダル＆時代えらび） -->
+    <section id="homeScreen" class="screen hidden">
+      <!-- 合計点・いまのメダル・つぎのメダルまでのバー -->
+      <div class="card home-status-card">
+        <div class="home-score-summary">
+          <div id="homeCurrentMedal" class="medal lg">ー</div>
+          <div>
+            <div style="font-size:12px; font-weight:900; color:var(--sub);">いまの合計</div>
+            <div class="home-score-num"><span id="homePoints">0</span>点</div>
+          </div>
+        </div>
+
+        <div class="home-progress-box">
+          <div class="home-progress-top">
+            <span id="nextMedalText">つぎの「銅メダル」まで あと 30点！</span>
+            <span class="rule-sub">1回で正解 3点 ／ 2回目 1点</span>
+          </div>
+          <div class="bar"><i id="nextMedalBar"></i></div>
+        </div>
+
+        <div id="medalStrip" class="medal-strip"></div>
+      </div>
+
+      <!-- 時代えらび（全11時代＋ランダム＝12ボタン） -->
+      <div class="card era-card">
+        <div class="era-head-row">
+          <h2 class="era-head-title">
+            <span>時代をえらんでスタート</span>
+            <span class="pill">4問・4たく</span>
+          </h2>
+          <div style="display:flex; align-items:center; gap:4px;">
+            <a class="text-reset-btn" href="../" target="_self">さらっとアプリ箱へ</a>
+            <button class="text-reset-btn" onclick="openResetModal()">きろくをけす</button>
+          </div>
+        </div>
+
+        <div id="eraGrid" class="era-grid"></div>
+      </div>
+    </section>
+
+    <!-- 画面2：クイズ画面 -->
+    <section id="quizScreen" class="screen hidden">
+      <!-- 問題カード（進みぐあい横バー＋オレンジ丸番号＋問題文） -->
+      <div class="card q-card">
+        <div class="bar"><i id="quizProgressBar"></i></div>
+
+        <div class="q-meta">
+          <span id="quizEraTitle" class="q-era-label">時代名</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span id="attemptPill" class="pill">1回目（3点）</span>
+            <span class="pill hi">今回 ＋<span id="sessionScore">0</span>点</span>
+          </div>
+        </div>
+
+        <div class="q-body">
+          <span id="questionNoBadge" class="no">1</span>
+          <p id="questionText" class="q"></p>
+        </div>
+      </div>
+
+      <!-- 4択ボタン -->
+      <div id="choicesGrid" class="choices"></div>
+
+      <!-- 解説＆2秒ロック領域 -->
+      <div id="feedbackCard" class="card fb-card idle">
+        <div id="feedbackIdleMsg">4つから 1つ えらんで タップしよう</div>
+
+        <div id="feedbackContent" class="hidden" style="display:flex; flex-direction:column; gap:6px;">
+          <div class="fb-head">
+            <div id="feedbackTitle" class="fb-title"></div>
+            <span id="lockPill" class="pill hi hidden">あと 2.0秒 よく読もう</span>
+          </div>
+
+          <div id="lockBarWrap" class="lock-bar hidden"><i id="lockBarFill"></i></div>
+
+          <div class="fb-row">
+            <p id="explanationText" class="fb-text"></p>
+            <button id="nextBtn" class="main next-btn hidden" onclick="nextQuestion()">つぎへ</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 画面3：結果画面 -->
+    <section id="resultScreen" class="screen hidden">
+      <div class="card result-card">
+        <div class="result-top">
+          <div>
+            <span id="resultEraPill" class="pill">時代名</span>
+            <h2 class="result-title">4問 おわり！</h2>
+          </div>
+
+          <div class="result-score-box">
+            <div style="font-size:12px; font-weight:900; color:var(--sub);">今回ゲット（12点まんてん）</div>
+            <div class="result-score-big">＋<span id="resultEarnedPoints">0</span>点</div>
+          </div>
+
+          <div style="display:flex; align-items:center; gap:10px;">
+            <div id="resultCurrentMedal" class="medal lg">ー</div>
+            <div style="text-align:left;">
+              <div style="font-size:12px; font-weight:900; color:var(--sub);">いまの合計</div>
+              <div style="font-size:24px; font-weight:900; color:var(--ink);"><span id="resultTotalPoints">0</span>点</div>
+            </div>
+          </div>
+        </div>
+
+        <div id="resultList" class="result-list"></div>
+
+        <div class="result-actions">
+          <button class="btn-ok" onclick="replayCurrentEra()">もう1回 この時代</button>
+          <button class="main" onclick="goHome()">時代えらびへ</button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==========================================
+       新メダル獲得 お祝いモーダル（派手にごほうび）
+       ========================================== -->
+  <div id="medalModal" class="modal-bg hidden">
+    <div class="card modal-box medal-modal-box">
+      <div style="font-size:14px; font-weight:900; color:#9e6600; margin-bottom:10px;">
+        ★ おめでとう！新しいメダルをゲット！ ★
+      </div>
+      <div style="display:flex; justify-content:center; margin:8px 0 12px;">
+        <div id="medalModalBadge" class="medal xl"></div>
+      </div>
+      <div id="medalModalName" style="font-size:26px; font-weight:900; color:var(--ink);">銅メダル</div>
+      <p id="medalModalMsg" style="margin:6px 0 18px; font-size:15px; font-weight:700; color:var(--sub);">
+        30点 たっせい！すごいね！
+      </p>
+      <button class="btn-hi" style="width:100%; min-height:54px; font-size:20px;" onclick="closeMedalModal()">
+        やったね！
+      </button>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       記録リセット確認モーダル（confirm 不使用）
+       ========================================== -->
+  <div id="resetModal" class="modal-bg hidden">
+    <div class="card modal-box">
+      <h3 id="resetModalTitle" style="margin:0 0 8px; font-size:20px; font-weight:900;">
+        きろくを けしますか？
+      </h3>
+      <p style="margin:0; font-size:14px; font-weight:700; color:var(--sub); line-height:1.6;">
+        ためた点数・メダル・正答率が 0 にもどります。
+      </p>
+      <div class="modal-btns">
+        <button onclick="closeResetModal()">やめる</button>
+        <button class="btn-hi" onclick="confirmReset()">けす</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 0. アプリ設定（コードの先頭）
+    // ==========================================
+    const CONFIG = { MODE: 'simple', APP_ID: 'saratto-history6', USE_NUMBER: false };
+    // MODE: 'simple'＝この端末のlocalStorageだけ / 'gas'＝あとでスプレッドシートに記録
+
+    // ==========================================
+    // 1. 保存まわり（必ずこの4つの関数だけを通す）
+    // ==========================================
+    let activeNumber = null; // 選ばれた出席番号（1〜14）。USE_NUMBER:false のときは null
+
+    function getNumber() {
+      return CONFIG.USE_NUMBER ? activeNumber : null;
+    }
+
+    function loadState(targetNumber) {
+      const empty = { points: 0, medal: null, items: {}, stats: {} };
+      try {
+        const num = targetNumber !== undefined ? targetNumber : getNumber();
+        const suffix = CONFIG.USE_NUMBER ? `_num_${num}` : '_default';
+        const key = `${CONFIG.APP_ID}_state${suffix}`;
+        const raw = localStorage.getItem(key);
+        if (!raw) return empty;
+        const parsed = JSON.parse(raw);
+        const points = Number(parsed.points) || 0;
+        return {
+          points,
+          medal: calcMedalId(points),
+          items: parsed.items && typeof parsed.items === 'object' ? parsed.items : {},
+          stats: parsed.stats && typeof parsed.stats === 'object' ? parsed.stats : {}
+        };
+      } catch (err) {
+        console.warn('loadState エラー:', err);
+        return empty;
+      }
+    }
+
+    function saveState(state, targetNumber) {
+      try {
+        const num = targetNumber !== undefined ? targetNumber : getNumber();
+        const suffix = CONFIG.USE_NUMBER ? `_num_${num}` : '_default';
+        const key = `${CONFIG.APP_ID}_state${suffix}`;
+        const points = Number(state.points) || 0;
+        const payload = {
+          points,
+          medal: calcMedalId(points),
+          items: state.items || {},
+          stats: state.stats || {}
+        };
+        localStorage.setItem(key, JSON.stringify(payload));
+      } catch (err) {
+        console.warn('saveState エラー:', err);
+      }
+    }
+
+    function sendRecord(rec) {
+      // rec = { number, correct, firstTry, itemId, points, total, time }
+      if (CONFIG.MODE === 'simple') return;
+      if (CONFIG.MODE === 'gas') {
+        // TODO: あとでスプレッドシート（GAS）への送信処理をここに差しかえる
+      }
+    }
+
+    // ==========================================
+    // 2. メダル定義（30銅・100銀・200金・500プラチナ）
+    // ==========================================
+    const MEDALS = [
+      { id: 'bronze',   points: 30,  short: '銅',   name: '銅メダル',       shine: false },
+      { id: 'silver',   points: 100, short: '銀',   name: '銀メダル',       shine: false },
+      { id: 'gold',     points: 200, short: '金',   name: '金メダル',       shine: true  },
+      { id: 'platinum', points: 500, short: '白金', name: 'プラチナメダル', shine: true  }
+    ];
+
+    function calcMedalId(points) {
+      let achieved = null;
+      for (const m of MEDALS) {
+        if (points >= m.points) achieved = m.id;
+      }
+      return achieved;
+    }
+
+    function getMedalById(id) {
+      return MEDALS.find(m => m.id === id) || null;
+    }
+
+    // ==========================================
+    // 3. 小学6年生 教科書レベル 歴史クイズデータ（全11時代）
+    //    ※ふりがなは小学4年生基準
+    // ==========================================
+    const ERAS = [
+      {
+        id: 'jomon_yayoi',
+        titleHtml: '<ruby>縄文<rt>じょうもん</rt></ruby>・<ruby>弥生<rt>やよい</rt></ruby>時代',
+        subHtml: '<ruby>狩<rt>か</rt></ruby>りから米づくりへ',
+        questions: [
+          {
+            id: 'jomon_1',
+            q: '<ruby>縄文<rt>じょうもん</rt></ruby>時代の人々が、食べた貝がらや動物の<ruby>骨<rt>ほね</rt></ruby>などをすてた場所を何といいますか？',
+            choices: ['貝づか', '古<ruby>墳<rt>ふん</rt></ruby>', '<ruby>高床倉庫<rt>たかゆかそうこ</rt></ruby>', '城あと'],
+            answer: 0,
+            hint: '「貝」がらなどが積み重なってできた場所だよ！',
+            explanation: '貝づかからは、貝がらだけでなく土器や道具も見つかり、当時のくらしを知る手がかりになっています。'
+          },
+          {
+            id: 'jomon_2',
+            q: '<ruby>縄文<rt>じょうもん</rt></ruby>時代に使われていた、なわの<ruby>模様<rt>もよう</rt></ruby>がついた土器を何といいますか？',
+            choices: ['<ruby>弥生<rt>やよい</rt></ruby>土器', '<ruby>縄文<rt>じょうもん</rt></ruby>土器', '<ruby>須恵器<rt>すえき</rt></ruby>', '<ruby>埴輪<rt>はにわ</rt></ruby>'],
+            answer: 1,
+            hint: '時代の名前にもなっている「なわの<ruby>文様<rt>もんよう</rt></ruby>」の土器だよ！',
+            explanation: '<ruby>縄文<rt>じょうもん</rt></ruby>土器は<ruby>厚手<rt>あつで</rt></ruby>で黒っぽく、木の実や魚などを<ruby>煮<rt>に</rt></ruby>たきするのに使われました。'
+          },
+          {
+            id: 'jomon_3',
+            q: '<ruby>弥生<rt>やよい</rt></ruby>時代に大陸から伝わり、人々のくらしを大きく変えたものは何ですか？',
+            choices: ['<ruby>鉄砲<rt>てっぽう</rt></ruby>', 'キリスト教', '米づくり', '漢字'],
+            answer: 2,
+            hint: '水田をつくって食料をたくわえられるようになったよ！',
+            explanation: '米づくり（<ruby>稲作<rt>いなさく</rt></ruby>）が始まったことで、人々は同じ場所に住み続け、ムラやクニができていきました。'
+          },
+          {
+            id: 'jomon_4',
+            q: '<ruby>弥生<rt>やよい</rt></ruby>時代に、お米をねずみや<ruby>湿気<rt>しっけ</rt></ruby>から守るために建てられた<ruby>倉庫<rt>そうこ</rt></ruby>を何といいますか？',
+            choices: ['<ruby>竪穴住居<rt>たてあなじゅうきょ</rt></ruby>', '<ruby>高床倉庫<rt>たかゆかそうこ</rt></ruby>', '<ruby>寝殿造<rt>しんでんづくり</rt></ruby>', '<ruby>書院造<rt>しょいんづくり</rt></ruby>'],
+            answer: 1,
+            hint: '<ruby>床<rt>ゆか</rt></ruby>を地面より高くして、ねずみ返しをつけた<ruby>倉庫<rt>そうこ</rt></ruby>だよ！',
+            explanation: '<ruby>高床倉庫<rt>たかゆかそうこ</rt></ruby>は風通しがよく、柱の上部に「ねずみ返し」をつけて大切なお米を守りました。'
+          },
+          {
+            id: 'jomon_5',
+            q: '3世<ruby>紀<rt>き</rt></ruby>ごろ、30ほどの国々をまとめて治めていた<ruby>邪馬台国<rt>やまたいこく</rt></ruby>の女王はだれですか？',
+            choices: ['<ruby>卑弥呼<rt>ひみこ</rt></ruby>', '<ruby>紫式部<rt>むらさきしきぶ</rt></ruby>', '<ruby>推古天皇<rt>すいこてんのう</rt></ruby>', '<ruby>清少納言<rt>せいしょうなごん</rt></ruby>'],
+            answer: 0,
+            hint: '中国の<ruby>皇帝<rt>こうてい</rt></ruby>に使いを送り、金印などを<ruby>贈<rt>おく</rt></ruby>られた女王だよ！',
+            explanation: '<ruby>邪馬台国<rt>やまたいこく</rt></ruby>の女王・<ruby>卑弥呼<rt>ひみこ</rt></ruby>は、<ruby>占<rt>うらな</rt></ruby>いや祭りごとによって人々をまとめました。'
+          },
+          {
+            id: 'jomon_6',
+            q: '<ruby>縄文<rt>じょうもん</rt></ruby>時代の人が住んでいた、地面をほって屋根をかけた家を何といいますか？',
+            choices: ['<ruby>高床倉庫<rt>たかゆかそうこ</rt></ruby>', '<ruby>竪穴住居<rt>たてあなじゅうきょ</rt></ruby>', '<ruby>正倉院<rt>しょうそういん</rt></ruby>', '長屋'],
+            answer: 1,
+            hint: '地面に<ruby>穴<rt>あな</rt></ruby>をほってつくった<ruby>住居<rt>じゅうきょ</rt></ruby>だよ！',
+            explanation: '<ruby>竪穴住居<rt>たてあなじゅうきょ</rt></ruby>は夏はすずしく、冬はあたたかい工夫がされていました。'
+          }
+        ]
+      },
+      {
+        id: 'kofun_asuka',
+        titleHtml: '古<ruby>墳<rt>ふん</rt></ruby>・<ruby>飛鳥<rt>あすか</rt></ruby>時代',
+        subHtml: '<ruby>聖徳太子<rt>しょうとくたいし</rt></ruby>の国づくり',
+        questions: [
+          {
+            id: 'kofun_1',
+            q: '<ruby>大王<rt>おおきみ</rt></ruby>などの有力者のお<ruby>墓<rt>はか</rt></ruby>としてつくられた、大きな<ruby>盛<rt>も</rt></ruby>り土のお<ruby>墓<rt>はか</rt></ruby>を何といいますか？',
+            choices: ['貝づか', '古<ruby>墳<rt>ふん</rt></ruby>', 'ピラミッド', 'お寺'],
+            answer: 1,
+            hint: 'まわりには「<ruby>埴輪<rt>はにわ</rt></ruby>」が並べられていた<ruby>巨大<rt>きょだい</rt></ruby>なお<ruby>墓<rt>はか</rt></ruby>だよ！',
+            explanation: '古<ruby>墳<rt>ふん</rt></ruby>は、それだけ多くの人を動かせる強い力をもった王がいたことを示しています。'
+          },
+          {
+            id: 'kofun_2',
+            q: '大阪府にある、日本最大の<ruby>前方後円墳<rt>ぜんぽうこうえんふん</rt></ruby>はどれですか？',
+            choices: ['<ruby>大仙古墳<rt>だいせんこふん</rt></ruby>', '<ruby>法隆寺<rt>ほうりゅうじ</rt></ruby>', '東大寺', '<ruby>平城京<rt>へいじょうきょう</rt></ruby>'],
+            answer: 0,
+            hint: '<ruby>堺市<rt>さかいし</rt></ruby>にある、かぎ<ruby>穴<rt>あな</rt></ruby>の形をした<ruby>巨大<rt>きょだい</rt></ruby>な古<ruby>墳<rt>ふん</rt></ruby>だよ！',
+            explanation: '<ruby>大仙古墳<rt>だいせんこふん</rt></ruby>（<ruby>仁徳天皇陵<rt>にんとくてんのうりょう</rt></ruby>古<ruby>墳<rt>ふん</rt></ruby>）は、全長が約486メートルもあります。'
+          },
+          {
+            id: 'kofun_3',
+            q: '<ruby>天皇<rt>てんのう</rt></ruby>中心の国づくりをめざし、十七条の<ruby>憲法<rt>けんぽう</rt></ruby>をつくった人物はだれですか？',
+            choices: ['<ruby>聖武天皇<rt>しょうむてんのう</rt></ruby>', '<ruby>聖徳太子<rt>しょうとくたいし</rt></ruby>', '<ruby>藤原道長<rt>ふじわらのみちなが</rt></ruby>', '<ruby>源頼朝<rt>みなもとのよりとも</rt></ruby>'],
+            answer: 1,
+            hint: '「和をもって<ruby>貴<rt>とうと</rt></ruby>しとなす」という言葉で有名だよ！',
+            explanation: '<ruby>聖徳太子<rt>しょうとくたいし</rt></ruby>は、<ruby>冠位十二階<rt>かんいじゅうにかい</rt></ruby>や十七条の<ruby>憲法<rt>けんぽう</rt></ruby>を定め、役人の心がまえを示しました。'
+          },
+          {
+            id: 'kofun_4',
+            q: '<ruby>聖徳太子<rt>しょうとくたいし</rt></ruby>が、中国の進んだ文化や<ruby>制度<rt>せいど</rt></ruby>を学ぶために送った使いを何といいますか？',
+            choices: ['<ruby>遣唐使<rt>けんとうし</rt></ruby>', '<ruby>遣隋使<rt>けんずいし</rt></ruby>', '<ruby>参勤交代<rt>さんきんこうたい</rt></ruby>', '黒船'],
+            answer: 1,
+            hint: '<ruby>小野妹子<rt>おののいもこ</rt></ruby>たちが「<ruby>隋<rt>ずい</rt></ruby>」という国へ送られたよ！',
+            explanation: '<ruby>聖徳太子<rt>しょうとくたいし</rt></ruby>は<ruby>小野妹子<rt>おののいもこ</rt></ruby>らを<ruby>遣隋使<rt>けんずいし</rt></ruby>として送り、対等なつきあいを求めました。'
+          },
+          {
+            id: 'kofun_5',
+            q: '645年、<ruby>中大兄皇子<rt>なかのおおえのおうじ</rt></ruby>と<ruby>中臣鎌足<rt>なかとみのかまたり</rt></ruby>が始めた<ruby>政治<rt>せいじ</rt></ruby>の<ruby>改革<rt>かいかく</rt></ruby>を何といいますか？',
+            choices: ['大化の<ruby>改新<rt>かいしん</rt></ruby>', '明治<ruby>維新<rt>いしん</rt></ruby>', '<ruby>応仁<rt>おうにん</rt></ruby>の<ruby>乱<rt>らん</rt></ruby>', '楽市・楽座'],
+            answer: 0,
+            hint: '日本で最初の年号「大化」が使われた<ruby>改革<rt>かいかく</rt></ruby>だよ！',
+            explanation: '<ruby>蘇我氏<rt>そがし</rt></ruby>を<ruby>倒<rt>たお</rt></ruby>したあと、土地や人々を国が直接治める仕組みをつくりました。'
+          },
+          {
+            id: 'kofun_6',
+            q: '<ruby>聖徳太子<rt>しょうとくたいし</rt></ruby>が建てた、世界最古の木造<ruby>建築<rt>けんちく</rt></ruby>として知られるお寺はどこですか？',
+            choices: ['東大寺', '<ruby>法隆寺<rt>ほうりゅうじ</rt></ruby>', '<ruby>金閣寺<rt>きんかくじ</rt></ruby>', '清水寺'],
+            answer: 1,
+            hint: '奈良県の<ruby>斑鳩<rt>いかるが</rt></ruby>にある、<ruby>五重塔<rt>ごじゅうのとう</rt></ruby>が有名なお寺だよ！',
+            explanation: '<ruby>法隆寺<rt>ほうりゅうじ</rt></ruby>は世界文化<ruby>遺産<rt>いさん</rt></ruby>にも登録されている、1300年以上前の木造<ruby>建築<rt>けんちく</rt></ruby>です。'
+          }
+        ]
+      },
+      {
+        id: 'nara',
+        titleHtml: '奈良時代',
+        subHtml: '大仏づくりと<ruby>天平<rt>てんぴょう</rt></ruby>文化',
+        questions: [
+          {
+            id: 'nara_1',
+            q: '<ruby>聖武天皇<rt>しょうむてんのう</rt></ruby>が、仏教の力で国を守ろうとして奈良につくった大きな仏<ruby>像<rt>ぞう</rt></ruby>は何ですか？',
+            choices: ['東大寺の大仏', '<ruby>金剛力士像<rt>こんごうりきしぞう</rt></ruby>', '<ruby>弥勒菩薩像<rt>みろくぼさつぞう</rt></ruby>', '<ruby>阿修羅像<rt>あしゅらぞう</rt></ruby>'],
+            answer: 0,
+            hint: '<ruby>行基<rt>ぎょうき</rt></ruby>たちの協力も得てつくられた、高さ約15メートルの仏<ruby>像<rt>ぞう</rt></ruby>だよ！',
+            explanation: '病気や<ruby>飢饉<rt>ききん</rt></ruby>が続き不安だった世の中を、仏教の力で安定させようとつくられました。'
+          },
+          {
+            id: 'nara_2',
+            q: '奈良時代に、日本の歴史や神話をまとめてつくられた本はどれですか？',
+            choices: ['<ruby>古事記<rt>こじき</rt></ruby>', '<ruby>源氏<rt>げんじ</rt></ruby>物語', '<ruby>枕草子<rt>まくらのそうし</rt></ruby>', '解体新書'],
+            answer: 0,
+            hint: '「日本書<ruby>紀<rt>き</rt></ruby>」とともに奈良時代につくられた歴史書だよ！',
+            explanation: '<ruby>古事記<rt>こじき</rt></ruby>や日本書<ruby>紀<rt>き</rt></ruby>、各地のようすをまとめた「風土記」がこの時代につくられました。'
+          },
+          {
+            id: 'nara_3',
+            q: '奈良時代の<ruby>農民<rt>のうみん</rt></ruby>のくらしの苦しさを「<ruby>貧窮問答歌<rt>ひんきゅうもんどうか</rt></ruby>」によんだ人物はだれですか？',
+            choices: ['<ruby>山上憶良<rt>やまのうえのおくら</rt></ruby>', '<ruby>松尾芭蕉<rt>まつおばしょう</rt></ruby>', '<ruby>紫式部<rt>むらさきしきぶ</rt></ruby>', '<ruby>雪舟<rt>せっしゅう</rt></ruby>'],
+            answer: 0,
+            hint: '日本最古の歌集「<ruby>万葉集<rt>まんようしゅう</rt></ruby>」に歌がおさめられているよ！',
+            explanation: '当時の<ruby>農民<rt>のうみん</rt></ruby>は、重い<ruby>税<rt>ぜい</rt></ruby>や<ruby>兵役<rt>へいえき</rt></ruby>などでとても苦しいくらしをしていました。'
+          },
+          {
+            id: 'nara_4',
+            q: '目が見えなくなるなどの苦しみを乗りこえ、日本に正しい仏教を伝えた中国の<ruby>僧<rt>そう</rt></ruby>はだれですか？',
+            choices: ['<ruby>鑑真<rt>がんじん</rt></ruby>', 'ザビエル', '<ruby>空海<rt>くうかい</rt></ruby>', '<ruby>行基<rt>ぎょうき</rt></ruby>'],
+            answer: 0,
+            hint: '5回も<ruby>航海<rt>こうかい</rt></ruby>に失敗しながら、6回目でやっと日本にたどり着いたよ！',
+            explanation: '<ruby>鑑真<rt>がんじん</rt></ruby>は奈良に<ruby>唐招提寺<rt>とうしょうだいじ</rt></ruby>を建て、仏教の教えや医学などを伝えました。'
+          },
+          {
+            id: 'nara_5',
+            q: '東大寺の宝物をおさめるために建てられた、<ruby>校倉造<rt>あぜくらづくり</rt></ruby>の建物は何ですか？',
+            choices: ['<ruby>正倉院<rt>しょうそういん</rt></ruby>', '<ruby>銀閣<rt>ぎんかく</rt></ruby>', '<ruby>鳳凰堂<rt>ほうおうどう</rt></ruby>', '<ruby>五重塔<rt>ごじゅうのとう</rt></ruby>'],
+            answer: 0,
+            hint: 'シルクロードを通って日本に来た宝物が1200年以上守られた<ruby>倉庫<rt>そうこ</rt></ruby>だよ！',
+            explanation: '<ruby>正倉院<rt>しょうそういん</rt></ruby>は<ruby>床<rt>ゆか</rt></ruby>が高く、<ruby>湿気<rt>しっけ</rt></ruby>を調節する仕組みで<ruby>貴重<rt>きちょう</rt></ruby>な宝物を守りました。'
+          },
+          {
+            id: 'nara_6',
+            q: '奈良の都（<ruby>平城京<rt>へいじょうきょう</rt></ruby>）は、中国のどの都をお手本にしてつくられましたか？',
+            choices: ['<ruby>長安<rt>ちょうあん</rt></ruby>', '<ruby>北京<rt>ペキン</rt></ruby>', '<ruby>上海<rt>シャンハイ</rt></ruby>', '<ruby>香港<rt>ホンコン</rt></ruby>'],
+            answer: 0,
+            hint: '当時の大国「<ruby>唐<rt>とう</rt></ruby>」の都の名前だよ！',
+            explanation: '<ruby>平城京<rt>へいじょうきょう</rt></ruby>は<ruby>唐<rt>とう</rt></ruby>の都・<ruby>長安<rt>ちょうあん</rt></ruby>をお手本に、ごばんの目のように道路が整えられました。'
+          }
+        ]
+      },
+      {
+        id: 'heian',
+        titleHtml: '平安時代',
+        subHtml: '<ruby>貴族<rt>きぞく</rt></ruby>と国風文化',
+        questions: [
+          {
+            id: 'heian_1',
+            q: '794年に<ruby>桓武天皇<rt>かんむてんのう</rt></ruby>が都を移した「平安京」は、現在の何府（県）にありますか？',
+            choices: ['奈良県', '京都府', '大阪府', '滋賀県'],
+            answer: 1,
+            hint: '1000年以上もの間、日本の都として<ruby>栄<rt>さか</rt></ruby>えた場所だよ！',
+            explanation: '<ruby>桓武天皇<rt>かんむてんのう</rt></ruby>は<ruby>政治<rt>せいじ</rt></ruby>を新しくするため、794年に平安京（今の京都市）へ都を移しました。'
+          },
+          {
+            id: 'heian_2',
+            q: '<ruby>娘<rt>むすめ</rt></ruby>を<ruby>天皇<rt>てんのう</rt></ruby>のきさきにして大きな力をもち、「この世をば…」の歌をよんだ<ruby>貴族<rt>きぞく</rt></ruby>はだれですか？',
+            choices: ['<ruby>藤原道長<rt>ふじわらのみちなが</rt></ruby>', '<ruby>平清盛<rt>たいらのきよもり</rt></ruby>', '<ruby>源頼朝<rt>みなもとのよりとも</rt></ruby>', '<ruby>聖徳太子<rt>しょうとくたいし</rt></ruby>'],
+            answer: 0,
+            hint: '<ruby>摂政<rt>せっしょう</rt></ruby>や<ruby>関白<rt>かんぱく</rt></ruby>になって<ruby>政治<rt>せいじ</rt></ruby>を動かした<ruby>藤原氏<rt>ふじわらし</rt></ruby>の代表だよ！',
+            explanation: '<ruby>藤原道長<rt>ふじわらのみちなが</rt></ruby>は、自分の<ruby>娘<rt>むすめ</rt></ruby>3人を<ruby>天皇<rt>てんのう</rt></ruby>のきさきにし、<ruby>天皇<rt>てんのう</rt></ruby>を上回るほどの力をもちました。'
+          },
+          {
+            id: 'heian_3',
+            q: '平安時代に、かな文字を使って「<ruby>源氏<rt>げんじ</rt></ruby>物語」を書いた女性はだれですか？',
+            choices: ['<ruby>清少納言<rt>せいしょうなごん</rt></ruby>', '<ruby>紫式部<rt>むらさきしきぶ</rt></ruby>', '<ruby>卑弥呼<rt>ひみこ</rt></ruby>', '<ruby>北条政子<rt>ほうじょうまさこ</rt></ruby>'],
+            answer: 1,
+            hint: '<ruby>光源氏<rt>ひかるげんじ</rt></ruby>を主人公にした長い物語を書いたよ！',
+            explanation: '<ruby>紫式部<rt>むらさきしきぶ</rt></ruby>が書いた「<ruby>源氏<rt>げんじ</rt></ruby>物語」は、世界でも最も古い長編小説の一つとして有名です。'
+          },
+          {
+            id: 'heian_4',
+            q: '平安時代に「<ruby>枕草子<rt>まくらのそうし</rt></ruby>」を書いた女性はだれですか？',
+            choices: ['<ruby>紫式部<rt>むらさきしきぶ</rt></ruby>', '<ruby>清少納言<rt>せいしょうなごん</rt></ruby>', '<ruby>小野小町<rt>おののこまち</rt></ruby>', '<ruby>与謝野晶子<rt>よさのあきこ</rt></ruby>'],
+            answer: 1,
+            hint: '「春はあけぼの…」の書き出しで有名な<ruby>随筆<rt>ずいひつ</rt></ruby>を書いたよ！',
+            explanation: '<ruby>清少納言<rt>せいしょうなごん</rt></ruby>は、日々のくらしや自然の美しさなどをゆたかに書き残しました。'
+          },
+          {
+            id: 'heian_5',
+            q: '平安時代の終わりに、<ruby>武士<rt>ぶし</rt></ruby>として初めて<ruby>太政大臣<rt>だいじょうだいじん</rt></ruby>になり、<ruby>日宋貿易<rt>にっそうぼうえき</rt></ruby>を進めた人物はだれですか？',
+            choices: ['<ruby>平清盛<rt>たいらのきよもり</rt></ruby>', '<ruby>源義経<rt>みなもとのよしつね</rt></ruby>', '<ruby>足利尊氏<rt>あしかがたかうじ</rt></ruby>', '<ruby>織田信長<rt>おだのぶなが</rt></ruby>'],
+            answer: 0,
+            hint: '広島県の<ruby>厳島<rt>いつくしま</rt></ruby>神社を大切にし、<ruby>平氏<rt>へいし</rt></ruby>の中心となった人物だよ！',
+            explanation: '<ruby>平清盛<rt>たいらのきよもり</rt></ruby>は神戸の港を整え、中国（<ruby>宋<rt>そう</rt></ruby>）との<ruby>貿易<rt>ぼうえき</rt></ruby>で大きな利益を得ました。'
+          },
+          {
+            id: 'heian_6',
+            q: '<ruby>藤原頼通<rt>ふじわらのよりみち</rt></ruby>が建てた、10円玉のデザインにもなっている建物は何ですか？',
+            choices: ['<ruby>平等院鳳凰堂<rt>びょうどういんほうおうどう</rt></ruby>', '<ruby>金閣<rt>きんかく</rt></ruby>', '<ruby>法隆寺<rt>ほうりゅうじ</rt></ruby>', '東大寺'],
+            answer: 0,
+            hint: '京都府の<ruby>宇治市<rt>うじし</rt></ruby>にある、<ruby>極楽浄土<rt>ごくらくじょうど</rt></ruby>をイメージした建物だよ！',
+            explanation: '<ruby>藤原道長<rt>ふじわらのみちなが</rt></ruby>の子・<ruby>頼通<rt>よりみち</rt></ruby>が建てた<ruby>平等院鳳凰堂<rt>びょうどういんほうおうどう</rt></ruby>は、国風文化を代表する建物です。'
+          }
+        ]
+      },
+      {
+        id: 'kamakura',
+        titleHtml: '<ruby>鎌倉<rt>かまくら</rt></ruby>時代',
+        subHtml: '<ruby>武士<rt>ぶし</rt></ruby>の始まりと<ruby>元寇<rt>げんこう</rt></ruby>',
+        questions: [
+          {
+            id: 'kamakura_1',
+            q: '1192年ごろ、<ruby>鎌倉<rt>かまくら</rt></ruby>に<ruby>幕府<rt>ばくふ</rt></ruby>を開き、初代<ruby>将軍<rt>しょうぐん</rt></ruby>になった人物はだれですか？',
+            choices: ['<ruby>源頼朝<rt>みなもとのよりとも</rt></ruby>', '<ruby>徳川家康<rt>とくがわいえやす</rt></ruby>', '<ruby>足利尊氏<rt>あしかがたかうじ</rt></ruby>', '<ruby>平清盛<rt>たいらのきよもり</rt></ruby>'],
+            answer: 0,
+            hint: '<ruby>平氏<rt>へいし</rt></ruby>を<ruby>倒<rt>たお</rt></ruby>して、<ruby>征夷大将軍<rt>せいいたいしょうぐん</rt></ruby>に任命された<ruby>源氏<rt>げんじ</rt></ruby>のリーダーだよ！',
+            explanation: '<ruby>源頼朝<rt>みなもとのよりとも</rt></ruby>は<ruby>鎌倉<rt>かまくら</rt></ruby>に<ruby>幕府<rt>ばくふ</rt></ruby>を開き、ここから約700年続く<ruby>武士<rt>ぶし</rt></ruby>の世の中が始まりました。'
+          },
+          {
+            id: 'kamakura_2',
+            q: '<ruby>将軍<rt>しょうぐん</rt></ruby>が<ruby>武士<rt>ぶし</rt></ruby>に土地の<ruby>権利<rt>けんり</rt></ruby>を<ruby>認<rt>みと</rt></ruby>め、<ruby>武士<rt>ぶし</rt></ruby>が<ruby>将軍<rt>しょうぐん</rt></ruby>のために戦う仕組みを何といいますか？',
+            choices: ['<ruby>御恩<rt>ごおん</rt></ruby>と<ruby>奉公<rt>ほうこう</rt></ruby>', '<ruby>参勤交代<rt>さんきんこうたい</rt></ruby>', '楽市・楽座', '四民平等'],
+            answer: 0,
+            hint: '<ruby>将軍<rt>しょうぐん</rt></ruby>からの「<ruby>御恩<rt>ごおん</rt></ruby>」と、<ruby>御家人<rt>ごけにん</rt></ruby>からの「<ruby>奉公<rt>ほうこう</rt></ruby>」の結びつきだよ！',
+            explanation: '土地を守ってもらう「<ruby>御恩<rt>ごおん</rt></ruby>」と、いざという時に戦う「<ruby>奉公<rt>ほうこう</rt></ruby>」で強い信頼関係を結びました。'
+          },
+          {
+            id: 'kamakura_3',
+            q: '<ruby>鎌倉<rt>かまくら</rt></ruby>時代、<ruby>北条泰時<rt>ほうじょうやすとき</rt></ruby>がつくった<ruby>武士<rt>ぶし</rt></ruby>のための最初のきまり（法律）を何といいますか？',
+            choices: ['十七条の<ruby>憲法<rt>けんぽう</rt></ruby>', '<ruby>御成敗式目<rt>ごせいばいしきもく</rt></ruby>', '日本国<ruby>憲法<rt>けんぽう</rt></ruby>', '<ruby>普通<rt>ふつう</rt></ruby>選挙法'],
+            answer: 1,
+            hint: '全部で51か条からなり、<ruby>裁判<rt>さいばん</rt></ruby>を公平に行うためにつくられたきまりだよ！',
+            explanation: '<ruby>執権<rt>しっけん</rt></ruby>の<ruby>北条泰時<rt>ほうじょうやすとき</rt></ruby>がつくった<ruby>御成敗式目<rt>ごせいばいしきもく</rt></ruby>は、その後の<ruby>武士<rt>ぶし</rt></ruby>の法律の手本になりました。'
+          },
+          {
+            id: 'kamakura_4',
+            q: '13世<ruby>紀<rt>き</rt></ruby>の後半、モンゴル帝国（元）が2度にわたって日本にせめてきた出来事を何といいますか？',
+            choices: ['<ruby>元寇<rt>げんこう</rt></ruby>', '<ruby>応仁<rt>おうにん</rt></ruby>の<ruby>乱<rt>らん</rt></ruby>', '<ruby>関ヶ原<rt>せきがはら</rt></ruby>の戦い', '大化の<ruby>改新<rt>かいしん</rt></ruby>'],
+            answer: 0,
+            hint: '<ruby>北条時宗<rt>ほうじょうときむね</rt></ruby>を中心に、九州の<ruby>博多<rt>はかた</rt></ruby>などで集団戦法の<ruby>敵<rt>てき</rt></ruby>と戦ったよ！',
+            explanation: '<ruby>元寇<rt>げんこう</rt></ruby>をしりぞけましたが、<ruby>幕府<rt>ばくふ</rt></ruby>が十分な<ruby>御恩<rt>ごおん</rt></ruby>をあたえられず不満が高まりました。'
+          },
+          {
+            id: 'kamakura_5',
+            q: '東大寺南大門にある、力強い「<ruby>金剛力士像<rt>こんごうりきしぞう</rt></ruby>」をつくった仏<ruby>師<rt>し</rt></ruby>はだれですか？',
+            choices: ['<ruby>運慶<rt>うんけい</rt></ruby>', '<ruby>雪舟<rt>せっしゅう</rt></ruby>', '<ruby>千利休<rt>せんのりきゅう</rt></ruby>', '<ruby>鑑真<rt>がんじん</rt></ruby>'],
+            answer: 0,
+            hint: '<ruby>快慶<rt>かいけい</rt></ruby>たちと協力して、<ruby>筋肉<rt>きんにく</rt></ruby>までリアルにほり上げた<ruby>鎌倉<rt>かまくら</rt></ruby>時代の彫刻家だよ！',
+            explanation: '<ruby>運慶<rt>うんけい</rt></ruby>や<ruby>快慶<rt>かいけい</rt></ruby>がつくった<ruby>金剛力士像<rt>こんごうりきしぞう</rt></ruby>は、<ruby>武士<rt>ぶし</rt></ruby>の時代らしい力強さにあふれています。'
+          },
+          {
+            id: 'kamakura_6',
+            q: '<ruby>源頼朝<rt>みなもとのよりとも</rt></ruby>の弟で、<ruby>壇ノ浦<rt>だんのうら</rt></ruby>の戦いで<ruby>平氏<rt>へいし</rt></ruby>をほろぼすのに活躍した<ruby>武将<rt>ぶしょう</rt></ruby>はだれですか？',
+            choices: ['<ruby>源義経<rt>みなもとのよしつね</rt></ruby>', '<ruby>豊臣秀吉<rt>とよとみひでよし</rt></ruby>', '<ruby>武田信玄<rt>たけだしんげん</rt></ruby>', '<ruby>坂本龍馬<rt>さかもとりょうま</rt></ruby>'],
+            answer: 0,
+            hint: '<ruby>牛若丸<rt>うしわかまる</rt></ruby>ともよばれ、戦い方がとても上手だった<ruby>頼朝<rt>よりとも</rt></ruby>の弟だよ！',
+            explanation: '<ruby>源義経<rt>みなもとのよしつね</rt></ruby>は一の谷や屋島、<ruby>壇ノ浦<rt>だんのうら</rt></ruby>の戦いで<ruby>平氏<rt>へいし</rt></ruby>を追い詰めました。'
+          }
+        ]
+      },
+      {
+        id: 'muromachi',
+        titleHtml: '室町時代',
+        subHtml: '<ruby>金閣<rt>きんかく</rt></ruby>・<ruby>銀閣<rt>ぎんかく</rt></ruby>と伝統文化',
+        questions: [
+          {
+            id: 'muromachi_1',
+            q: '京都の室町に<ruby>幕府<rt>ばくふ</rt></ruby>を開いた、室町<ruby>幕府<rt>ばくふ</rt></ruby>の初代<ruby>将軍<rt>しょうぐん</rt></ruby>はだれですか？',
+            choices: ['<ruby>足利尊氏<rt>あしかがたかうじ</rt></ruby>', '<ruby>足利義満<rt>あしかがよしみつ</rt></ruby>', '<ruby>源頼朝<rt>みなもとのよりとも</rt></ruby>', '<ruby>徳川家康<rt>とくがわいえやす</rt></ruby>'],
+            answer: 0,
+            hint: '<ruby>鎌倉幕府<rt>かまくらばくふ</rt></ruby>を<ruby>倒<rt>たお</rt></ruby>すのに活躍し、京都に<ruby>幕府<rt>ばくふ</rt></ruby>を開いた<ruby>足利氏<rt>あしかがし</rt></ruby>の人物だよ！',
+            explanation: '<ruby>足利尊氏<rt>あしかがたかうじ</rt></ruby>は1338年に<ruby>征夷大将軍<rt>せいいたいしょうぐん</rt></ruby>になり、京都の室町に<ruby>幕府<rt>ばくふ</rt></ruby>を開きました。'
+          },
+          {
+            id: 'muromachi_2',
+            q: '京都に<ruby>金閣<rt>きんかく</rt></ruby>を建て、<ruby>明<rt>みん</rt></ruby>（中国）との<ruby>貿易<rt>ぼうえき</rt></ruby>を進めた3代<ruby>将軍<rt>しょうぐん</rt></ruby>はだれですか？',
+            choices: ['<ruby>足利義満<rt>あしかがよしみつ</rt></ruby>', '<ruby>足利義政<rt>あしかがよしまさ</rt></ruby>', '<ruby>織田信長<rt>おだのぶなが</rt></ruby>', '<ruby>豊臣秀吉<rt>とよとみひでよし</rt></ruby>'],
+            answer: 0,
+            hint: '南北朝の対立をまとめ、室町<ruby>幕府<rt>ばくふ</rt></ruby>の力を最も強くした<ruby>将軍<rt>しょうぐん</rt></ruby>だよ！',
+            explanation: '<ruby>足利義満<rt>あしかがよしみつ</rt></ruby>は<ruby>金閣<rt>きんかく</rt></ruby>を建て、公家と<ruby>武家<rt>ぶけ</rt></ruby>の文化が合わさった北山文化を育てました。'
+          },
+          {
+            id: 'muromachi_3',
+            q: '京都に<ruby>銀閣<rt>ぎんかく</rt></ruby>を建て、落ち着いた美しさを大切にする東山文化を育てた8代<ruby>将軍<rt>しょうぐん</rt></ruby>はだれですか？',
+            choices: ['<ruby>足利義政<rt>あしかがよしまさ</rt></ruby>', '<ruby>足利義満<rt>あしかがよしみつ</rt></ruby>', '<ruby>徳川家光<rt>とくがわいえみつ</rt></ruby>', '<ruby>源義経<rt>みなもとのよしつね</rt></ruby>'],
+            answer: 0,
+            hint: '<ruby>銀閣<rt>ぎんかく</rt></ruby>には、今の和室のもとになった「<ruby>書院造<rt>しょいんづくり</rt></ruby>」が取り入れられているよ！',
+            explanation: '<ruby>足利義政<rt>あしかがよしまさ</rt></ruby>がつくった<ruby>銀閣<rt>ぎんかく</rt></ruby>は、わび・さびを大切にする東山文化の<ruby>象徴<rt>しょうちょう</rt></ruby>です。'
+          },
+          {
+            id: 'muromachi_4',
+            q: '室町時代に始まり、現在も日本の伝統<ruby>芸能<rt>げいのう</rt></ruby>として受けつがれているものはどれですか？',
+            choices: ['<ruby>能<rt>のう</rt></ruby>・<ruby>狂言<rt>きょうげん</rt></ruby>', 'サッカー', 'オペラ', 'バレエ'],
+            answer: 0,
+            hint: '<ruby>観阿弥<rt>かんあみ</rt></ruby>・<ruby>世阿弥<rt>ぜあみ</rt></ruby>の親子がまとめた、お面をつけて<ruby>舞<rt>ま</rt></ruby>う<ruby>舞台<rt>ぶたい</rt></ruby>だよ！',
+            explanation: '室町時代には、<ruby>能<rt>のう</rt></ruby>・<ruby>狂言<rt>きょうげん</rt></ruby>のほか、生け花や茶の湯など、今の日本文化のもとが生まれました。'
+          },
+          {
+            id: 'muromachi_5',
+            q: '1467年に京都で始まり、約11年間も続いて都が焼け野原になった大きな戦いを何といいますか？',
+            choices: ['<ruby>応仁<rt>おうにん</rt></ruby>の<ruby>乱<rt>らん</rt></ruby>', '<ruby>元寇<rt>げんこう</rt></ruby>', '<ruby>関ヶ原<rt>せきがはら</rt></ruby>の戦い', '西南戦争'],
+            answer: 0,
+            hint: '<ruby>将軍<rt>しょうぐん</rt></ruby>のあとつぎ争いから始まり、ここから戦国時代へと向かっていったよ！',
+            explanation: '<ruby>応仁<rt>おうにん</rt></ruby>の<ruby>乱<rt>らん</rt></ruby>のあと、<ruby>幕府<rt>ばくふ</rt></ruby>の力が<ruby>衰<rt>おとろ</rt></ruby>え、全国の大名が力を争う戦国時代に入りました。'
+          },
+          {
+            id: 'muromachi_6',
+            q: '室町時代に<ruby>水墨画<rt>すいぼくが</rt></ruby>（<ruby>墨<rt>すみ</rt></ruby>のこさで<ruby>描<rt>えが</rt></ruby>く絵）を完成させたお<ruby>坊<rt>ぼう</rt></ruby>さんはだれですか？',
+            choices: ['<ruby>雪舟<rt>せっしゅう</rt></ruby>', '<ruby>運慶<rt>うんけい</rt></ruby>', '<ruby>葛飾北斎<rt>かつしかほくさい</rt></ruby>', '<ruby>歌川広重<rt>うたがわひろしげ</rt></ruby>'],
+            answer: 0,
+            hint: '子どものころ、<ruby>涙<rt>なみだ</rt></ruby>を足の親指につけて<ruby>床<rt>ゆか</rt></ruby>にねずみを<ruby>描<rt>えが</rt></ruby>いた伝説でも有名だよ！',
+            explanation: '<ruby>雪舟<rt>せっしゅう</rt></ruby>は<ruby>明<rt>みん</rt></ruby>（中国）でも学び、日本らしい力強い<ruby>水墨画<rt>すいぼくが</rt></ruby>を完成させました。'
+          }
+        ]
+      },
+      {
+        id: 'sengoku_azuchi',
+        titleHtml: '戦国・<ruby>安土桃山<rt>あづちももやま</rt></ruby>',
+        subHtml: '<ruby>織田信長<rt>おだのぶなが</rt></ruby>と<ruby>豊臣秀吉<rt>とよとみひでよし</rt></ruby>',
+        questions: [
+          {
+            id: 'sengoku_1',
+            q: '1543年、ポルトガル人によって<ruby>種子島<rt>たねがしま</rt></ruby>に伝えられ、戦い方を大きく変えたものは何ですか？',
+            choices: ['<ruby>鉄砲<rt>てっぽう</rt></ruby>', '<ruby>羅針盤<rt>らしんばん</rt></ruby>', '蒸気機関車', '飛行機'],
+            answer: 0,
+            hint: '火薬の力で<ruby>弾<rt>たま</rt></ruby>を飛ばす<ruby>武器<rt>ぶき</rt></ruby>で、戦国大名たちが競って手に入れようとしたよ！',
+            explanation: '<ruby>鉄砲<rt>てっぽう</rt></ruby>の伝来により、これまでの<ruby>騎馬<rt>きば</rt></ruby>戦から集団による戦い方へと変わりました。'
+          },
+          {
+            id: 'sengoku_2',
+            q: '1549年に日本へやってきて、キリスト教を伝えたスペインの<ruby>宣教師<rt>せんきょうし</rt></ruby>はだれですか？',
+            choices: ['ザビエル', 'ペリー', 'コロンブス', 'マルコ・ポーロ'],
+            answer: 0,
+            hint: '鹿児島に上陸し、西日本を中心にキリスト教を広めたよ！',
+            explanation: 'ザビエルはキリスト教とともに、時計やメガネなどのヨーロッパの品物も伝えました。'
+          },
+          {
+            id: 'sengoku_3',
+            q: '<ruby>長篠<rt>ながしの</rt></ruby>の戦いで<ruby>鉄砲<rt>てっぽう</rt></ruby>をうまく使って勝利し、天下<ruby>統一<rt>とういつ</rt></ruby>を進めた<ruby>武将<rt>ぶしょう</rt></ruby>はだれですか？',
+            choices: ['<ruby>織田信長<rt>おだのぶなが</rt></ruby>', '<ruby>武田信玄<rt>たけだしんげん</rt></ruby>', '<ruby>上杉謙信<rt>うえすぎけんしん</rt></ruby>', '<ruby>伊達政宗<rt>だてまさむね</rt></ruby>'],
+            answer: 0,
+            hint: '滋賀県の<ruby>琵琶湖<rt>びわこ</rt></ruby>のほとりに、<ruby>豪華<rt>ごうか</rt></ruby>な<ruby>安土城<rt>あづちじょう</rt></ruby>を建てた<ruby>武将<rt>ぶしょう</rt></ruby>だよ！',
+            explanation: '<ruby>織田信長<rt>おだのぶなが</rt></ruby>は室町<ruby>幕府<rt>ばくふ</rt></ruby>をほろぼし、天下<ruby>統一<rt>とういつ</rt></ruby>まであと一歩というところで<ruby>本能寺<rt>ほんのうじ</rt></ruby>で<ruby>倒<rt>たお</rt></ruby>れました。'
+          },
+          {
+            id: 'sengoku_4',
+            q: '<ruby>織田信長<rt>おだのぶなが</rt></ruby>のあとをついで天下<ruby>統一<rt>とういつ</rt></ruby>をなしとげ、<ruby>太閤検地<rt>たいこうけんち</rt></ruby>や刀<ruby>狩<rt>が</rt></ruby>りを行った<ruby>武将<rt>ぶしょう</rt></ruby>はだれですか？',
+            choices: ['<ruby>豊臣秀吉<rt>とよとみひでよし</rt></ruby>', '<ruby>徳川家康<rt>とくがわいえやす</rt></ruby>', '<ruby>明智光秀<rt>あけちみつひで</rt></ruby>', '<ruby>源頼朝<rt>みなもとのよりとも</rt></ruby>'],
+            answer: 0,
+            hint: '<ruby>農民<rt>のうみん</rt></ruby>の出身から出世して<ruby>関白<rt>かんぱく</rt></ruby>になり、大阪城を建てた人物だよ！',
+            explanation: '<ruby>豊臣秀吉<rt>とよとみひでよし</rt></ruby>は刀<ruby>狩<rt>が</rt></ruby>りで<ruby>農民<rt>のうみん</rt></ruby>から<ruby>武器<rt>ぶき</rt></ruby>を取り上げ、<ruby>武士<rt>ぶし</rt></ruby>と<ruby>農民<rt>のうみん</rt></ruby>の身分を分けました。'
+          },
+          {
+            id: 'sengoku_5',
+            q: '商人が自由に商売できるように、<ruby>織田信長<rt>おだのぶなが</rt></ruby>が市場の<ruby>税<rt>ぜい</rt></ruby>をなくした<ruby>政策<rt>せいさく</rt></ruby>を何といいますか？',
+            choices: ['楽市・楽座', '<ruby>参勤交代<rt>さんきんこうたい</rt></ruby>', '<ruby>鎖国<rt>さこく</rt></ruby>', '<ruby>太閤検地<rt>たいこうけんち</rt></ruby>'],
+            answer: 0,
+            hint: '「楽」しく自由に商売ができる市と座という意味だよ！',
+            explanation: '<ruby>織田信長<rt>おだのぶなが</rt></ruby>は楽市・楽座や関所の廃止を行い、城下町の商業を大きく発展させました。'
+          },
+          {
+            id: 'sengoku_6',
+            q: '<ruby>千利休<rt>せんのりきゅう</rt></ruby>が完成させた、お茶をたててもてなす文化を何といいますか？',
+            choices: ['茶の湯', '<ruby>歌舞伎<rt>かぶき</rt></ruby>', '<ruby>浮世絵<rt>うきよえ</rt></ruby>', '<ruby>俳句<rt>はいく</rt></ruby>'],
+            answer: 0,
+            hint: '<ruby>豊臣秀吉<rt>とよとみひでよし</rt></ruby>も愛し、相手をうやまう気持ちを大切にする日本の伝統文化だよ！',
+            explanation: '<ruby>千利休<rt>せんのりきゅう</rt></ruby>は小さな茶室で心を込めてお茶をたてる「わび茶」を完成させました。'
+          }
+        ]
+      },
+      {
+        id: 'edo',
+        titleHtml: '<ruby>江戸<rt>えど</rt></ruby>時代',
+        subHtml: '<ruby>徳川家康<rt>とくがわいえやす</rt></ruby>と260年の平和',
+        questions: [
+          {
+            id: 'edo_1',
+            q: '1600年の<ruby>関ヶ原<rt>せきがはら</rt></ruby>の戦いに勝ち、1603年に<ruby>江戸幕府<rt>えどばくふ</rt></ruby>を開いた人物はだれですか？',
+            choices: ['<ruby>徳川家康<rt>とくがわいえやす</rt></ruby>', '<ruby>徳川家光<rt>とくがわいえみつ</rt></ruby>', '<ruby>豊臣秀吉<rt>とよとみひでよし</rt></ruby>', '<ruby>織田信長<rt>おだのぶなが</rt></ruby>'],
+            answer: 0,
+            hint: '<ruby>江戸<rt>えど</rt></ruby>（今の東京）に<ruby>幕府<rt>ばくふ</rt></ruby>を開き、260年以上続く徳川家の時代をつくったよ！',
+            explanation: '<ruby>徳川家康<rt>とくがわいえやす</rt></ruby>は大名の配置を工夫し、戦乱のない安定した世の中をつくりました。'
+          },
+          {
+            id: 'edo_2',
+            q: '3代<ruby>将軍<rt>しょうぐん</rt></ruby>・<ruby>徳川家光<rt>とくがわいえみつ</rt></ruby>が、大名を1年おきに<ruby>江戸<rt>えど</rt></ruby>と<ruby>領地<rt>りょうち</rt></ruby>に行き来させた<ruby>制度<rt>せいど</rt></ruby>を何といいますか？',
+            choices: ['<ruby>参勤交代<rt>さんきんこうたい</rt></ruby>', '楽市・楽座', '<ruby>御恩<rt>ごおん</rt></ruby>と<ruby>奉公<rt>ほうこう</rt></ruby>', '学童<ruby>疎開<rt>そかい</rt></ruby>'],
+            answer: 0,
+            hint: '大名行列でお金を使わせ、<ruby>幕府<rt>ばくふ</rt></ruby>に逆らう力を弱めるねらいがあったよ！',
+            explanation: '<ruby>参勤交代<rt>さんきんこうたい</rt></ruby>のおかげで、東海道などの<ruby>街道<rt>かいどう</rt></ruby>や宿場町が大きく発展しました。'
+          },
+          {
+            id: 'edo_3',
+            q: '<ruby>江戸<rt>えど</rt></ruby>時代、外国との<ruby>貿易<rt>ぼうえき</rt></ruby>を<ruby>制限<rt>せいげん</rt></ruby>し、オランダや中国とだけ長崎で<ruby>貿易<rt>ぼうえき</rt></ruby>した<ruby>政策<rt>せいさく</rt></ruby>を何といいますか？',
+            choices: ['<ruby>鎖国<rt>さこく</rt></ruby>', '文明開化', '<ruby>日宋貿易<rt>にっそうぼうえき</rt></ruby>', '開国'],
+            answer: 0,
+            hint: 'キリスト教の広がりを防ぎ、<ruby>幕府<rt>ばくふ</rt></ruby>が<ruby>貿易<rt>ぼうえき</rt></ruby>をひとりじめするために国を閉ざしたよ！',
+            explanation: '<ruby>鎖国<rt>さこく</rt></ruby>中も、長崎でオランダや中国と貿易を続け、朝鮮通信使などとも交流がありました。'
+          },
+          {
+            id: 'edo_4',
+            q: '<ruby>江戸<rt>えど</rt></ruby>時代に、全国を歩いて正確な日本地図をつくった人物はだれですか？',
+            choices: ['<ruby>伊能忠敬<rt>いのうただたか</rt></ruby>', '<ruby>杉田玄白<rt>すぎたげんぱく</rt></ruby>', '<ruby>松尾芭蕉<rt>まつおばしょう</rt></ruby>', '<ruby>福沢諭吉<rt>ふくざわゆきち</rt></ruby>'],
+            answer: 0,
+            hint: '50さいを過ぎてから勉強を始め、自分の足で歩いて<ruby>測量<rt>そくりょう</rt></ruby>したよ！',
+            explanation: '<ruby>伊能忠敬<rt>いのうただたか</rt></ruby>がつくった日本地図は、現代の地図と重ねてもほとんどずれないほど正確でした。'
+          },
+          {
+            id: 'edo_5',
+            q: '<ruby>江戸<rt>えど</rt></ruby>時代後半に、オランダの医学書を<ruby>翻訳<rt>ほんやく</rt></ruby>して「解体新書」を出した人物はだれですか？',
+            choices: ['<ruby>杉田玄白<rt>すぎたげんぱく</rt></ruby>', '<ruby>野口英世<rt>のぐちひでよ</rt></ruby>', '<ruby>本居宣長<rt>もとおりのりなが</rt></ruby>', '<ruby>歌川広重<rt>うたがわひろしげ</rt></ruby>'],
+            answer: 0,
+            hint: '<ruby>前野良沢<rt>まえのりょうたく</rt></ruby>たちと協力して、<ruby>蘭学<rt>らんがく</rt></ruby>（オランダの学問）を発展させたお医者さんだよ！',
+            explanation: '「解体新書」の出版をきっかけに、ヨーロッパの科学や医学を学ぶ「<ruby>蘭学<rt>らんがく</rt></ruby>」が広がりました。'
+          },
+          {
+            id: 'edo_6',
+            q: '1853年、4<ruby>隻<rt>せき</rt></ruby>の黒船をひきいて<ruby>浦賀<rt>うらが</rt></ruby>（神奈川県）にやってきたアメリカの使者はだれですか？',
+            choices: ['ペリー', 'ザビエル', 'マッカーサー', 'リンカーン'],
+            answer: 0,
+            hint: '大<ruby>統領<rt>とうりょう</rt></ruby>の手紙を持ってきて、日本に開国を求めたアメリカの軍人だよ！',
+            explanation: 'ペリーの来航をきっかけに、日本は200年以上続いた<ruby>鎖国<rt>さこく</rt></ruby>を終えて開国することになりました。'
+          }
+        ]
+      },
+      {
+        id: 'meiji',
+        titleHtml: '明治時代',
+        subHtml: '明治<ruby>維新<rt>いしん</rt></ruby>と近代国家',
+        questions: [
+          {
+            id: 'meiji_1',
+            q: '<ruby>江戸幕府<rt>えどばくふ</rt></ruby>を<ruby>倒<rt>たお</rt></ruby>すために、<ruby>薩摩藩<rt>さつまはん</rt></ruby>と<ruby>長州藩<rt>ちょうしゅうはん</rt></ruby>が手を組んだ同めいを仲立ちした人物はだれですか？',
+            choices: ['<ruby>坂本龍馬<rt>さかもとりょうま</rt></ruby>', '<ruby>西郷隆盛<rt>さいごうたかもり</rt></ruby>', '<ruby>伊藤博文<rt>いとうひろぶみ</rt></ruby>', '<ruby>大久保利通<rt>おおくぼとしみち</rt></ruby>'],
+            answer: 0,
+            hint: '<ruby>土佐藩<rt>とさはん</rt></ruby>（今の高知県）出身で、新しい日本の仕組みを考えた人物だよ！',
+            explanation: '<ruby>坂本龍馬<rt>さかもとりょうま</rt></ruby>の仲立ちで<ruby>薩長<rt>さっちょう</rt></ruby>同めいが結ばれ、<ruby>大政奉還<rt>たいせいほうかん</rt></ruby>・明治<ruby>維新<rt>いしん</rt></ruby>へとつながりました。'
+          },
+          {
+            id: 'meiji_2',
+            q: '明治<ruby>政府<rt>せいふ</rt></ruby>が進めた、<ruby>欧米<rt>おうべい</rt></ruby>の文化や<ruby>技術<rt>ぎじゅつ</rt></ruby>を取り入れて生活が変わった動きを何といいますか？',
+            choices: ['文明開化', '<ruby>元禄<rt>げんろく</rt></ruby>文化', '高度<ruby>経済<rt>けいざい</rt></ruby>成長', '<ruby>鎖国<rt>さこく</rt></ruby>'],
+            answer: 0,
+            hint: 'ガス灯やレンガ造りの建物、洋服やざんぎり頭など、新しい文化が広がったよ！',
+            explanation: '文明開化によって、郵便や太陽<ruby>暦<rt>れき</rt></ruby>（今のカレンダー）、学校<ruby>制度<rt>せいど</rt></ruby>なども始まりました。'
+          },
+          {
+            id: 'meiji_3',
+            q: '1872年（明治5年）、日本で最初に鉄道が開通したのは、新橋とどこの間ですか？',
+            choices: ['横浜', '大阪', '京都', '札幌'],
+            answer: 0,
+            hint: '東京の新橋から、神奈川県の港町まで蒸気機関車が走ったよ！',
+            explanation: '新橋〜横浜間（約29キロ）を約53分で結び、当時の人々をおどろかせました。'
+          },
+          {
+            id: 'meiji_4',
+            q: '1889年に発布された、日本で最初の近代的な<ruby>憲法<rt>けんぽう</rt></ruby>を何といいますか？',
+            choices: ['大日本帝国<ruby>憲法<rt>けんぽう</rt></ruby>', '日本国<ruby>憲法<rt>けんぽう</rt></ruby>', '十七条の<ruby>憲法<rt>けんぽう</rt></ruby>', '<ruby>御成敗式目<rt>ごせいばいしきもく</rt></ruby>'],
+            answer: 0,
+            hint: '<ruby>伊藤博文<rt>いとうひろぶみ</rt></ruby>らが中心となってつくり、次の年には帝国議会が開かれたよ！',
+            explanation: '大日本帝国<ruby>憲法<rt>けんぽう</rt></ruby>にもとづいて政治を行う国になり、次の年には帝国議会が開かれました。'
+          },
+          {
+            id: 'meiji_5',
+            q: '<ruby>黄熱病<rt>おうねつびょう</rt></ruby>などの研究に命をかけ、世界の医学に<ruby>貢献<rt>こうけん</rt></ruby>した日本の細菌学者はだれですか？',
+            choices: ['<ruby>野口英世<rt>のぐちひでよ</rt></ruby>', '<ruby>福沢諭吉<rt>ふくざわゆきち</rt></ruby>', '<ruby>北里柴三郎<rt>きたさとしばさぶろう</rt></ruby>', '<ruby>夏目漱石<rt>なつめそうせき</rt></ruby>'],
+            answer: 0,
+            hint: '福島県出身で、アメリカやアフリカで病気の研究に尽くした博士だよ！',
+            explanation: '<ruby>野口英世<rt>のぐちひでよ</rt></ruby>は、幼いころの左手のやけどを乗りこえ、世界の医学発展に大きく<ruby>貢献<rt>こうけん</rt></ruby>しました。'
+          },
+          {
+            id: 'meiji_6',
+            q: '明治時代に、それまでの「<ruby>武士<rt>ぶし</rt></ruby>・<ruby>農民<rt>のうみん</rt></ruby>・町人」などの身分をなくして平等に近づけた<ruby>改革<rt>かいかく</rt></ruby>を何といいますか？',
+            choices: ['四民平等', '<ruby>御恩<rt>ごおん</rt></ruby>と<ruby>奉公<rt>ほうこう</rt></ruby>', '刀<ruby>狩<rt>が</rt></ruby>り', '<ruby>廃藩置県<rt>はいはんちけん</rt></ruby>'],
+            answer: 0,
+            hint: 'すべての国民が名字を名乗れるようになり、仕事も自由に選べるようになったよ！',
+            explanation: '四民平等により、<ruby>江戸<rt>えど</rt></ruby>時代までのきびしい身分<ruby>制度<rt>せいど</rt></ruby>が改められました。'
+          }
+        ]
+      },
+      {
+        id: 'taisho_showa',
+        titleHtml: '大正・昭和時代',
+        subHtml: '民主主義と戦争の時代',
+        questions: [
+          {
+            id: 'taisho_1',
+            q: '大正時代の1925年にできた、満25さい以上のすべての男子に選挙<ruby>権<rt>けん</rt></ruby>をあたえる法律を何といいますか？',
+            choices: ['<ruby>普通<rt>ふつう</rt></ruby>選挙法', '日本国<ruby>憲法<rt>けんぽう</rt></ruby>', '<ruby>御成敗式目<rt>ごせいばいしきもく</rt></ruby>', '教育基本法'],
+            answer: 0,
+            hint: '<ruby>税金<rt>ぜいきん</rt></ruby>をたくさんおさめた人だけにしか選挙<ruby>権<rt>けん</rt></ruby>がなかったのを改めた法律だよ！',
+            explanation: '<ruby>普通<rt>ふつう</rt></ruby>選挙法ができたことで、選挙できる人が約4倍に増えました（女性の選挙<ruby>権<rt>けん</rt></ruby>は戦後に実現）。'
+          },
+          {
+            id: 'taisho_2',
+            q: '1923年9月1日、関東地方をおそい、東京や横浜などに大きな<ruby>被害<rt>ひがい</rt></ruby>を出した大<ruby>地震<rt>じしん</rt></ruby>を何といいますか？',
+            choices: ['関東大<ruby>震災<rt>しんさい</rt></ruby>', '<ruby>阪神<rt>はんしん</rt></ruby>・淡路大<ruby>震災<rt>しんさい</rt></ruby>', '東日本大<ruby>震災<rt>しんさい</rt></ruby>', '熊本<ruby>地震<rt>じしん</rt></ruby>'],
+            answer: 0,
+            hint: '9月1日が「<ruby>防災<rt>ぼうさい</rt></ruby>の日」になったきっかけの大<ruby>地震<rt>じしん</rt></ruby>だよ！',
+            explanation: '関東大<ruby>震災<rt>しんさい</rt></ruby>では、昼食の準備中だったため大きな火災も発生し、10万人以上が<ruby>犠牲<rt>ぎせい</rt></ruby>になりました。'
+          },
+          {
+            id: 'taisho_3',
+            q: '1945年8月、広島と長崎に落とされた、大きな<ruby>被害<rt>ひがい</rt></ruby>をもたらした<ruby>爆弾<rt>ばくだん</rt></ruby>を何といいますか？',
+            choices: ['原子<ruby>爆弾<rt>ばくだん</rt></ruby>', '<ruby>機雷<rt>きらい</rt></ruby>', '手りゅう<ruby>弾<rt>だん</rt></ruby>', '大<ruby>砲<rt>ほう</rt></ruby>'],
+            answer: 0,
+            hint: '8月6日に広島、8月9日に長崎へ落とされ、今も平和の大切さをうったえ続けているよ。',
+            explanation: '日本は世界でただ一つの<ruby>被爆国<rt>ひばくこく</rt></ruby>として、<ruby>核兵器<rt>かくへいき</rt></ruby>のない平和な世界をうったえ続けています。'
+          },
+          {
+            id: 'taisho_4',
+            q: '第二次世界大戦中、<ruby>空襲<rt>くうしゅう</rt></ruby>から子どもたちの命を守るために、親元をはなれて田舎へ移り住んだことを何といいますか？',
+            choices: ['学童<ruby>疎開<rt>そかい</rt></ruby>', '修学旅行', '<ruby>参勤交代<rt>さんきんこうたい</rt></ruby>', '林間学校'],
+            answer: 0,
+            hint: '都市部の小学生が、お寺や旅館などに集団で移り住んだよ。',
+            explanation: '学童<ruby>疎開<rt>そかい</rt></ruby>では、子どもたちが家族と離れてさみしさや食料不足にたえながら生活しました。'
+          },
+          {
+            id: 'taisho_5',
+            q: '大正時代に、国民の意見をもっと<ruby>政治<rt>せいじ</rt></ruby>にいかそうと広がった運動を何といいますか？',
+            choices: ['大正デモクラシー', '文明開化', '明治<ruby>維新<rt>いしん</rt></ruby>', '楽市・楽座'],
+            answer: 0,
+            hint: '「デモクラシー」は日本語で「民主主義」という意味だよ！',
+            explanation: '大正デモクラシーの高まりによって、政党<ruby>政治<rt>せいじ</rt></ruby>や<ruby>普通<rt>ふつう</rt></ruby>選挙法の実現につながりました。'
+          },
+          {
+            id: 'taisho_6',
+            q: '戦争中、食料や衣料などが不足し、きっぷと引きかえに決まった量だけ受け取る仕組みを何といいますか？',
+            choices: ['配給<ruby>制<rt>せい</rt></ruby>', '自由<ruby>貿易<rt>ぼうえき</rt></ruby>', '通信販売', '<ruby>年貢<rt>ねんぐ</rt></ruby>'],
+            answer: 0,
+            hint: 'お金があっても自由には買えず、お米や砂糖などが決まった分だけ配られたよ。',
+            explanation: '戦争が長引くと物資が不足し、国民のくらしはとても苦しいものになりました。'
+          }
+        ]
+      },
+      {
+        id: 'modern',
+        titleHtml: '戦後〜現代',
+        subHtml: '平和と日本の発展',
+        questions: [
+          {
+            id: 'modern_1',
+            q: '1946年に公布された、「国民主<ruby>権<rt>けん</rt></ruby>」「基本的人<ruby>権<rt>けん</rt></ruby>の<ruby>尊重<rt>そんちょう</rt></ruby>」「平和主義」の3原則をもつ現在の<ruby>憲法<rt>けんぽう</rt></ruby>を何といいますか？',
+            choices: ['日本国<ruby>憲法<rt>けんぽう</rt></ruby>', '大日本帝国<ruby>憲法<rt>けんぽう</rt></ruby>', '十七条の<ruby>憲法<rt>けんぽう</rt></ruby>', '<ruby>御成敗式目<rt>ごせいばいしきもく</rt></ruby>'],
+            answer: 0,
+            hint: '5月3日の「<ruby>憲法<rt>けんぽう</rt></ruby>記念日」に始まった、今の日本の<ruby>憲法<rt>けんぽう</rt></ruby>だよ！',
+            explanation: '日本国<ruby>憲法<rt>けんぽう</rt></ruby>により、国民が国の主人公となり、個人の<ruby>権利<rt>けんり</rt></ruby>や平和が大切にされるようになりました。'
+          },
+          {
+            id: 'modern_2',
+            q: '1956年、日本が加わって国際社会への<ruby>復帰<rt>ふっき</rt></ruby>をはたした、世界の平和と安全を守る国際機関は何ですか？',
+            choices: ['国際連合', 'ユネスコ', 'IOC', 'NASA'],
+            answer: 0,
+            hint: 'アメリカのニューヨークに本部があり、世界の多くの国が参加している組織だよ！',
+            explanation: '国際連合（国連）に加わったことで、日本は国際社会の一員として世界の平和や協力に関わるようになりました。'
+          },
+          {
+            id: 'modern_3',
+            q: '1964年、アジアで初めて日本（東京）で開かれた世界的なスポーツの大会は何ですか？',
+            choices: ['オリンピック', 'ワールドカップ', '甲子園', '箱根駅伝'],
+            answer: 0,
+            hint: '2021年にも東京で開かれた、4年に1度のスポーツの祭典だよ！',
+            explanation: '1964年の東京オリンピックは、戦後の<ruby>復興<rt>ふっこう</rt></ruby>を世界に示す大きな出来事でした。'
+          },
+          {
+            id: 'modern_4',
+            q: '1964年に東京〜新大阪間で開通し、日本の<ruby>経済<rt>けいざい</rt></ruby>成長を支えた高速鉄道は何ですか？',
+            choices: ['東海道新<ruby>幹<rt>かん</rt></ruby>線', '山手線', '蒸気機関車', 'モノレール'],
+            answer: 0,
+            hint: '時速200キロをこえるスピードで走り、「<ruby>夢<rt>ゆめ</rt></ruby>の超特急」とよばれたよ！',
+            explanation: '東海道新<ruby>幹<rt>かん</rt></ruby>線の開通により、東京と大阪の移動時間が大きく短くなりました。'
+          },
+          {
+            id: 'modern_5',
+            q: '1950年代半ばから1970年代初めにかけて、日本の<ruby>経済<rt>けいざい</rt></ruby>が大きく成長したことを何といいますか？',
+            choices: ['高度<ruby>経済<rt>けいざい</rt></ruby>成長', '文明開化', 'バブル<ruby>崩壊<rt>ほうかい</rt></ruby>', '産業革命'],
+            answer: 0,
+            hint: 'テレビ・冷<ruby>蔵<rt>ぞう</rt></ruby>庫・洗たく機の「三種の神器」が家庭に広がった時代だよ！',
+            explanation: '高度<ruby>経済<rt>けいざい</rt></ruby>成長によってくらしは便利になりましたが、一方で公害などの問題も起きました。'
+          },
+          {
+            id: 'modern_6',
+            q: '1972年、アメリカから日本に<ruby>返還<rt>へんかん</rt></ruby>された県はどこですか？',
+            choices: ['<ruby>沖<rt>おき</rt></ruby>縄県', '北海道', '鹿児島県', '長崎県'],
+            answer: 0,
+            hint: '日本の最も南西にある、美しい海と<ruby>琉球<rt>りゅうきゅう</rt></ruby>王国の歴史をもつ県だよ！',
+            explanation: '<ruby>沖<rt>おき</rt></ruby>縄県は戦後27年間アメリカの<ruby>統治<rt>とうち</rt></ruby>下にありましたが、人々の願いによって1972年に日本へ<ruby>復帰<rt>ふっき</rt></ruby>しました。'
+          }
+        ]
+      }
+    ];
+
+    // ==========================================
+    // 4. 進行状態＆サウンド（Web Audio API）
+    // ==========================================
+    let soundOn = true;
+    let audioCtx = null;
+
+    let currentQuiz = {
+      eraId: null,
+      eraTitleHtml: '',
+      questions: [],
+      currentIndex: 0,
+      attempt: 1,
+      wrongIndices: [],
+      sessionPoints: 0,
+      history: [],
+      isLocked: false,
+      lockTimerId: null
+    };
+
+    function getAudioCtx() {
+      try {
+        if (!audioCtx) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (Ctx) audioCtx = new Ctx();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      } catch (e) {
+        return null;
+      }
+      return audioCtx;
+    }
+
+    function playTone(freq, type, dur, delay = 0, vol = 0.14) {
+      if (!soundOn) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      try {
+        const t = ctx.currentTime + delay;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, t);
+        gain.gain.setValueAtTime(vol, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + dur);
+      } catch (e) {}
+    }
+
+    function playTap()     { playTone(540, 'sine', 0.06, 0, 0.08); }
+    function playOk1()     { playTone(523.25, 'triangle', 0.11, 0, 0.17); playTone(659.25, 'triangle', 0.11, 0.08, 0.17); playTone(783.99, 'triangle', 0.22, 0.16, 0.2); }
+    function playOk2()     { playTone(587.33, 'triangle', 0.11, 0, 0.15); playTone(783.99, 'triangle', 0.2, 0.09, 0.17); }
+    function playNg()      { playTone(230, 'sawtooth', 0.14, 0, 0.08); playTone(185, 'sawtooth', 0.2, 0.12, 0.08); }
+    function playFanfare() {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => {
+        playTone(f, 'triangle', 0.28, i * 0.09, 0.18);
+      });
+    }
+
+    function toggleSound() {
+      soundOn = !soundOn;
+      document.getElementById('soundIcon').textContent = soundOn ? '🔊' : '🔇';
+      if (soundOn) playTap();
+    }
+
+    // ==========================================
+    // 5. メダルバッジ描画ヘルパー＆ヘッダー更新
+    // ==========================================
+    function applyMedalBadge(el, medalId, sizeCls = '', showPt = false) {
+      const m = getMedalById(medalId);
+      if (m) {
+        el.className = `medal ${sizeCls} ${m.id} ${m.shine ? 'shine' : ''}`.trim();
+        el.innerHTML = showPt
+          ? `<span>${m.short}</span><span class="medal-pt">${m.points}点</span>`
+          : `<span>${m.short}</span>`;
+      } else {
+        el.className = `medal ${sizeCls}`.trim();
+        el.innerHTML = '<span>ー</span>';
+      }
+    }
+
+    function updateHeaderStatus(state, bump = false) {
+      const numBtn = document.getElementById('headerNumBtn');
+      const scorePill = document.getElementById('headerScorePill');
+      const medalEl = document.getElementById('headerMedal');
+
+      if (CONFIG.USE_NUMBER && getNumber() === null) {
+        numBtn.classList.add('hidden');
+        scorePill.classList.add('hidden');
+        medalEl.classList.add('hidden');
+        return;
+      }
+
+      if (CONFIG.USE_NUMBER) {
+        numBtn.classList.remove('hidden');
+        document.getElementById('headerNumText').textContent = `${getNumber()}ばん`;
+      } else {
+        numBtn.classList.add('hidden');
+      }
+
+      scorePill.classList.remove('hidden');
+      medalEl.classList.remove('hidden');
+      document.getElementById('headerPoints').textContent = state.points;
+      applyMedalBadge(medalEl, state.medal);
+
+      if (bump) {
+        scorePill.classList.remove('bump');
+        void scorePill.offsetWidth; // リフローでアニメーション再発火
+        scorePill.classList.add('bump');
+      }
+    }
+
+    // ==========================================
+    // 6. 画面切り替え＆出席番号えらび（1〜14）
+    // ==========================================
+    function showOnlyScreen(id) {
+      ['numberScreen', 'homeScreen', 'quizScreen', 'resultScreen'].forEach(sec => {
+        document.getElementById(sec).classList.toggle('hidden', sec !== id);
+      });
+    }
+
+    function openNumberScreen() {
+      if (!CONFIG.USE_NUMBER) return;
+      clearLockTimer();
+      playTap();
+      activeNumber = null;
+      renderNumberScreen();
+    }
+
+    function renderNumberScreen() {
+      showOnlyScreen('numberScreen');
+      updateHeaderStatus({ points: 0, medal: null });
+
+      const grid = document.getElementById('numberGrid');
+      let html = '';
+      for (let i = 1; i <= 14; i++) {
+        const st = loadState(i);
+        const hasCls = st.points > 0 ? 'has-pt' : '';
+        const m = getMedalById(st.medal);
+        const sub = st.points > 0 ? `${st.points}点${m ? '・' + m.short : ''}` : 'ばん';
+        html += `
+          <button class="num-btn ${hasCls}" onclick="selectNumber(${i})">
+            <span class="num-btn-digit">${i}</span>
+            <span class="num-btn-sub">${sub}</span>
+          </button>
+        `;
+      }
+      grid.innerHTML = html;
+    }
+
+    function selectNumber(num) {
+      playTap();
+      activeNumber = num;
+      renderHome();
+    }
+
+    function handleBrandClick() {
+      if (CONFIG.USE_NUMBER && getNumber() === null) return;
+      goHome();
+    }
+
+    function goHome() {
+      clearLockTimer();
+      playTap();
+      renderHome();
+    }
+
+    // ==========================================
+    // 7. ホーム画面描画（合計点・メダル・時代ボタン）
+    // ==========================================
+    function renderHome() {
+      if (CONFIG.USE_NUMBER && getNumber() === null) {
+        renderNumberScreen();
+        return;
+      }
+
+      showOnlyScreen('homeScreen');
+      const state = loadState();
+      updateHeaderStatus(state);
+
+      // ホームの合計点＆現在のメダル
+      document.getElementById('homePoints').textContent = state.points;
+      applyMedalBadge(document.getElementById('homeCurrentMedal'), state.medal, 'lg');
+
+      // つぎのメダルまでのバー
+      const nextMedal = MEDALS.find(m => state.points < m.points);
+      const nextTextEl = document.getElementById('nextMedalText');
+      const nextBarEl = document.getElementById('nextMedalBar');
+
+      if (nextMedal) {
+        const idx = MEDALS.indexOf(nextMedal);
+        const prevPts = idx > 0 ? MEDALS[idx - 1].points : 0;
+        const remain = nextMedal.points - state.points;
+        const pct = Math.min(100, Math.max(0, ((state.points - prevPts) / (nextMedal.points - prevPts)) * 100));
+        nextTextEl.innerHTML = `つぎの「${nextMedal.name}」まで あと <span style="color:var(--hi);">${remain}点</span>！`;
+        nextBarEl.style.width = `${pct}%`;
+      } else {
+        nextTextEl.textContent = 'プラチナメダル達成！ぜんぶコンプリート！';
+        nextBarEl.style.width = '100%';
+      }
+
+      // 4つのメダル一覧（銅30・銀100・金200・プラチナ500）
+      document.getElementById('medalStrip').innerHTML = MEDALS.map(m => {
+        const unlocked = state.points >= m.points;
+        const cls = unlocked
+          ? `medal lg ${m.id} ${m.shine ? 'shine' : ''}`
+          : 'medal lg';
+        return `
+          <div class="medal-slot">
+            <div class="${cls}">
+              <span>${m.short}</span>
+              <span class="medal-pt">${m.points}点</span>
+            </div>
+            <span class="medal-slot-label">${unlocked ? 'GET' : `${m.points}点`}</span>
+          </div>
+        `;
+      }).join('');
+
+      // 時代ボタン（11時代＋ランダム＝12ボタン）
+      const eraHtml = ERAS.map((era, idx) => {
+        const stat = state.stats[era.id] || { answered: 0, correct: 0 };
+        const rate = stat.answered > 0 ? Math.round((stat.correct / stat.answered) * 100) : null;
+
+        let shine = 0;
+        let rateHtml = '';
+        if (rate !== null) {
+          if (rate >= 95) shine = 3;
+          else if (rate >= 80) shine = 2;
+          else if (rate >= 50) shine = 1;
+          const star = shine === 3 ? '★ ' : shine === 2 ? '☆ ' : '';
+          rateHtml = `<span class="era-rate">${star}${rate}%</span>`;
+        }
+
+        return `
+          <button class="era-btn" data-shine="${shine}" onclick="startQuiz('${era.id}')">
+            <div class="era-btn-top">
+              <span class="era-idx">${idx + 1}</span>
+              ${rateHtml}
+            </div>
+            <div class="era-name">${era.titleHtml}</div>
+            <div class="era-sub">${era.subHtml}</div>
+          </button>
+        `;
+      }).join('');
+
+      const allStat = state.stats['all'] || { answered: 0, correct: 0 };
+      const allRate = allStat.answered > 0 ? Math.round((allStat.correct / allStat.answered) * 100) : null;
+      const randomHtml = `
+        <button class="era-btn random" onclick="startQuiz('all')">
+          <div class="era-btn-top">
+            <span class="era-idx">まとめ</span>
+            ${allRate !== null ? `<span class="era-rate" style="background:rgba(255,255,255,0.22); color:#fff;">${allRate}%</span>` : ''}
+          </div>
+          <div class="era-name">全時代ランダム</div>
+          <div class="era-sub">ぜんぶの時代から4問</div>
+        </button>
+      `;
+
+      document.getElementById('eraGrid').innerHTML = eraHtml + randomHtml;
+    }
+
+    // ==========================================
+    // 8. クイズ開始・出題・2秒ロック・1問ごと記録
+    // ==========================================
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function startQuiz(eraId) {
+      playTap();
+      clearLockTimer();
+
+      let pool = [];
+      let titleHtml = '';
+      if (eraId === 'all') {
+        pool = ERAS.flatMap(e => e.questions);
+        titleHtml = '全時代ランダム';
+      } else {
+        const era = ERAS.find(e => e.id === eraId);
+        if (!era) return;
+        pool = era.questions;
+        titleHtml = era.titleHtml;
+      }
+
+      const picked = shuffle(pool).slice(0, 4).map(q => {
+        const opts = shuffle(q.choices.map((text, idx) => ({ text, ok: idx === q.answer })));
+        return {
+          id: q.id,
+          q: q.q,
+          choices: opts.map(o => o.text),
+          answer: opts.findIndex(o => o.ok),
+          hint: q.hint,
+          explanation: q.explanation
+        };
+      });
+
+      currentQuiz = {
+        eraId,
+        eraTitleHtml: titleHtml,
+        questions: picked,
+        currentIndex: 0,
+        attempt: 1,
+        wrongIndices: [],
+        sessionPoints: 0,
+        history: [],
+        isLocked: false,
+        lockTimerId: null
+      };
+
+      showOnlyScreen('quizScreen');
+      document.getElementById('quizEraTitle').innerHTML = titleHtml;
+      renderQuestion();
+    }
+
+    function replayCurrentEra() {
+      if (currentQuiz.eraId) startQuiz(currentQuiz.eraId);
+      else goHome();
+    }
+
+    function renderQuestion() {
+      clearLockTimer();
+      const qObj = currentQuiz.questions[currentQuiz.currentIndex];
+      currentQuiz.attempt = 1;
+      currentQuiz.wrongIndices = [];
+      currentQuiz.isLocked = false;
+
+      const qNum = currentQuiz.currentIndex + 1;
+      document.getElementById('questionNoBadge').textContent = qNum;
+      document.getElementById('quizProgressBar').style.width = `${(qNum / 4) * 100}%`;
+      document.getElementById('sessionScore').textContent = currentQuiz.sessionPoints;
+      document.getElementById('questionText').innerHTML = qObj.q;
+
+      updateAttemptPill();
+
+      const fb = document.getElementById('feedbackCard');
+      fb.className = 'card fb-card idle';
+      document.getElementById('feedbackIdleMsg').classList.remove('hidden');
+      document.getElementById('feedbackContent').classList.add('hidden');
+      document.getElementById('nextBtn').classList.add('hidden');
+      document.getElementById('lockPill').classList.add('hidden');
+      document.getElementById('lockBarWrap').classList.add('hidden');
+
+      renderChoices(false, false);
+    }
+
+    function updateAttemptPill() {
+      const pill = document.getElementById('attemptPill');
+      if (currentQuiz.attempt === 1) {
+        pill.className = 'pill';
+        pill.textContent = '1回目（3点）';
+      } else {
+        pill.className = 'pill hi';
+        pill.textContent = '2回目（1点）';
+      }
+    }
+
+    function renderChoices(finished, revealCorrect) {
+      const qObj = currentQuiz.questions[currentQuiz.currentIndex];
+      const marks = ['ア', 'イ', 'ウ', 'エ'];
+
+      document.getElementById('choicesGrid').innerHTML = qObj.choices.map((textHtml, idx) => {
+        const isWrong = currentQuiz.wrongIndices.includes(idx);
+        const isAns = idx === qObj.answer;
+
+        let cls = '';
+        let tag = '';
+        let disabled = '';
+
+        if (finished) {
+          disabled = 'disabled';
+          if (isAns && revealCorrect) {
+            cls = 'ok';
+            tag = '<span class="choice-tag">○ 正解</span>';
+          } else if (isWrong) {
+            cls = 'ng';
+            tag = '<span class="choice-tag">×</span>';
+          } else {
+            cls = 'dim';
+          }
+        } else {
+          if (isWrong) {
+            disabled = 'disabled';
+            cls = 'ng';
+            tag = '<span class="choice-tag">×</span>';
+          } else if (currentQuiz.isLocked) {
+            disabled = 'disabled';
+            cls = 'dim';
+          }
+        }
+
+        return `
+          <button class="choice-btn ${cls}" onclick="handleChoice(${idx})" ${disabled}>
+            <span class="choice-mark">${marks[idx]}</span>
+            <span class="choice-text">${textHtml}</span>
+            ${tag}
+          </button>
+        `;
+      }).join('');
+    }
+
+    function recordAnswerAndSave(qObj, isCorrect, firstTry, earnedPoints) {
+      const state = loadState();
+      const oldPoints = state.points;
+      const newPoints = oldPoints + earnedPoints;
+
+      state.points = newPoints;
+      state.medal = calcMedalId(newPoints);
+
+      // できた項目（問題単位）を記録
+      if (!state.items[qObj.id]) {
+        state.items[qObj.id] = { tries: 0, correct: 0 };
+      }
+      state.items[qObj.id].tries += 1;
+      if (isCorrect) state.items[qObj.id].correct += 1;
+
+      // 時代別の正答率（ボタンの輝き用）を記録
+      const eraKey = currentQuiz.eraId || 'all';
+      if (!state.stats[eraKey]) {
+        state.stats[eraKey] = { answered: 0, correct: 0 };
+      }
+      state.stats[eraKey].answered += 1;
+      if (isCorrect) state.stats[eraKey].correct += 1;
+
+      saveState(state);
+
+      // 1問ごとの記録を送信（simpleモード時は何もしない）
+      sendRecord({
+        number: getNumber(),
+        correct: isCorrect,
+        firstTry: firstTry,
+        itemId: qObj.id,
+        points: earnedPoints,
+        total: newPoints,
+        time: new Date().toISOString()
+      });
+
+      // ヘッダーの点数とメダルを即時更新
+      updateHeaderStatus(state, earnedPoints > 0);
+
+      // 新メダルに到達したかチェック
+      const newlyUnlocked = MEDALS.filter(m => oldPoints < m.points && newPoints >= m.points);
+      if (newlyUnlocked.length > 0) {
+        const topNew = newlyUnlocked[newlyUnlocked.length - 1];
+        setTimeout(() => showMedalCelebration(topNew), 380);
+      }
+    }
+
+    function handleChoice(idx) {
+      if (currentQuiz.isLocked || currentQuiz.wrongIndices.includes(idx)) return;
+
+      const qObj = currentQuiz.questions[currentQuiz.currentIndex];
+      const isCorrect = idx === qObj.answer;
+      const isLast = currentQuiz.currentIndex === 3;
+
+      const fb = document.getElementById('feedbackCard');
+      const fbTitle = document.getElementById('feedbackTitle');
+      const expText = document.getElementById('explanationText');
+      const nextBtn = document.getElementById('nextBtn');
+
+      document.getElementById('feedbackIdleMsg').classList.add('hidden');
+      document.getElementById('feedbackContent').classList.remove('hidden');
+      nextBtn.textContent = isLast ? 'けっかを見る ➔' : 'つぎへ ➔';
+
+      if (isCorrect) {
+        const firstTry = currentQuiz.attempt === 1;
+        const earned = firstTry ? 3 : 1;
+        currentQuiz.sessionPoints += earned;
+        document.getElementById('sessionScore').textContent = currentQuiz.sessionPoints;
+
+        currentQuiz.history.push({
+          answerHtml: qObj.choices[qObj.answer],
+          points: earned,
+          isCorrect: true
+        });
+
+        // 音＆派手な点数アップ演出
+        if (firstTry) {
+          playOk1();
+          fbTitle.innerHTML = `<span style="color:#1d6b42;">○ 1回で正解！ ＋3点！</span>`;
+        } else {
+          playOk2();
+          fbTitle.innerHTML = `<span style="color:#1d6b42;">○ 正解！ ＋1点！</span>`;
+        }
+        showPointBurst(earned);
+
+        // 保存＆送信（新メダルならお祝いモーダル発火）
+        recordAnswerAndSave(qObj, true, firstTry, earned);
+
+        fb.className = 'card fb-card ok';
+        expText.innerHTML = qObj.explanation;
+        document.getElementById('lockPill').classList.add('hidden');
+        document.getElementById('lockBarWrap').classList.add('hidden');
+        nextBtn.classList.remove('hidden');
+        nextBtn.disabled = false;
+
+        renderChoices(true, true);
+      } else {
+        // まちがい → 2秒間ロックでひとこと解説／ヒントを必ず読ませる
+        playNg();
+        currentQuiz.wrongIndices.push(idx);
+
+        if (currentQuiz.attempt === 1) {
+          currentQuiz.attempt = 2;
+          updateAttemptPill();
+
+          fb.className = 'card fb-card hint shake';
+          fbTitle.innerHTML = `<span style="color:var(--hi);">おしい！もう1回えらぼう</span>`;
+          expText.innerHTML = `【ヒント】${qObj.hint}`;
+          nextBtn.classList.add('hidden');
+
+          startTwoSecondLock(() => {
+            renderChoices(false, false);
+          }, 'もう1回えらべるよ！（正解で＋1点）');
+
+          renderChoices(false, false);
+        } else {
+          currentQuiz.history.push({
+            answerHtml: qObj.choices[qObj.answer],
+            points: 0,
+            isCorrect: false
+          });
+
+          recordAnswerAndSave(qObj, false, false, 0);
+
+          fb.className = 'card fb-card ng shake';
+          fbTitle.innerHTML = `<span style="color:#b8403c;">× ざんねん… 正解は「${qObj.choices[qObj.answer]}」</span>`;
+          expText.innerHTML = qObj.explanation;
+          nextBtn.classList.remove('hidden');
+          nextBtn.disabled = true;
+
+          startTwoSecondLock(() => {
+            nextBtn.disabled = false;
+          }, 'つぎへ すすめるよ！');
+
+          renderChoices(true, true);
+        }
+      }
+    }
+
+    function startTwoSecondLock(onUnlock, doneText) {
+      clearLockTimer();
+      currentQuiz.isLocked = true;
+
+      const lockPill = document.getElementById('lockPill');
+      const barWrap = document.getElementById('lockBarWrap');
+      const barFill = document.getElementById('lockBarFill');
+
+      lockPill.classList.remove('hidden');
+      barWrap.classList.remove('hidden');
+      barFill.style.width = '100%';
+
+      const totalMs = 2000;
+      const startAt = Date.now();
+
+      currentQuiz.lockTimerId = setInterval(() => {
+        const remain = Math.max(0, totalMs - (Date.now() - startAt));
+        lockPill.textContent = `あと ${(remain / 1000).toFixed(1)}秒 よく読もう`;
+        barFill.style.width = `${(remain / totalMs) * 100}%`;
+
+        if (remain <= 0) {
+          clearLockTimer();
+          currentQuiz.isLocked = false;
+          lockPill.textContent = doneText;
+          barWrap.classList.add('hidden');
+          if (typeof onUnlock === 'function') onUnlock();
+        }
+      }, 50);
+    }
+
+    function clearLockTimer() {
+      if (currentQuiz.lockTimerId) {
+        clearInterval(currentQuiz.lockTimerId);
+        currentQuiz.lockTimerId = null;
+      }
+      currentQuiz.isLocked = false;
+    }
+
+    function nextQuestion() {
+      if (currentQuiz.isLocked) return;
+      playTap();
+      if (currentQuiz.currentIndex < 3) {
+        currentQuiz.currentIndex++;
+        renderQuestion();
+      } else {
+        finishQuiz();
+      }
+    }
+
+    // ==========================================
+    // 9. 結果画面
+    // ==========================================
+    function finishQuiz() {
+      clearLockTimer();
+      const state = loadState();
+      updateHeaderStatus(state);
+
+      showOnlyScreen('resultScreen');
+      document.getElementById('resultEraPill').innerHTML = currentQuiz.eraTitleHtml;
+      document.getElementById('resultEarnedPoints').textContent = currentQuiz.sessionPoints;
+      document.getElementById('resultTotalPoints').textContent = state.points;
+      applyMedalBadge(document.getElementById('resultCurrentMedal'), state.medal, 'lg');
+
+      if (currentQuiz.sessionPoints >= 10) {
+        playFanfare();
+        launchConfetti(36);
+      } else {
+        playOk2();
+      }
+
+      document.getElementById('resultList').innerHTML = currentQuiz.history.map((item, idx) => {
+        let pillHtml = '<span class="pill ng">0点</span>';
+        if (item.points === 3) pillHtml = '<span class="pill ok">1回正解 ＋3点</span>';
+        else if (item.points === 1) pillHtml = '<span class="pill">2回目 ＋1点</span>';
+        return `
+          <div class="result-item">
+            <div class="result-ans">Q${idx + 1}. ${item.answerHtml}</div>
+            ${pillHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==========================================
+    // 10. 楽しい演出（点数ポップアップ・スパークル・メダルお祝い・紙吹雪）
+    // ==========================================
+    function showPointBurst(pts) {
+      const el = document.createElement('div');
+      el.className = `point-burst ${pts === 1 ? 'pt1' : ''}`;
+      el.textContent = `＋${pts}点！`;
+      document.body.appendChild(el);
+      setTimeout(() => el.remove(), 900);
+
+      // キラキラ粒を周囲に飛ばす
+      const colors = ['#ff6b3d', '#f5c32e', '#2e9d62', '#2f6f9f'];
+      const count = pts === 3 ? 16 : 10;
+      const cx = window.innerWidth * 0.5;
+      const cy = window.innerHeight * 0.42;
+
+      for (let i = 0; i < count; i++) {
+        const sp = document.createElement('div');
+        sp.className = 'spark';
+        const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.3;
+        const dist = 65 + Math.random() * 85;
+        sp.style.left = `${cx}px`;
+        sp.style.top = `${cy}px`;
+        sp.style.background = colors[i % colors.length];
+        sp.style.setProperty('--dx', `${Math.cos(angle) * dist}px`);
+        sp.style.setProperty('--dy', `${Math.sin(angle) * dist}px`);
+        document.body.appendChild(sp);
+        setTimeout(() => sp.remove(), 700);
+      }
+    }
+
+    function showMedalCelebration(medalObj) {
+      playFanfare();
+      launchConfetti(55);
+
+      const badge = document.getElementById('medalModalBadge');
+      applyMedalBadge(badge, medalObj.id, 'xl');
+      document.getElementById('medalModalName').textContent = medalObj.name;
+      document.getElementById('medalModalMsg').textContent = `${medalObj.points}点 たっせい！よくがんばったね！`;
+      document.getElementById('medalModal').classList.remove('hidden');
+    }
+
+    function closeMedalModal() {
+      playTap();
+      document.getElementById('medalModal').classList.add('hidden');
+    }
+
+    function launchConfetti(count) {
+      const colors = ['#2f6f9f', '#2e9d62', '#ff6b3d', '#f5c32e', '#d9534f'];
+      for (let i = 0; i < count; i++) {
+        const c = document.createElement('div');
+        c.className = 'confetti';
+        c.style.left = `${Math.random() * 100}vw`;
+        c.style.background = colors[Math.floor(Math.random() * colors.length)];
+        c.style.animationDuration = `${1.5 + Math.random() * 1.4}s`;
+        c.style.animationDelay = `${Math.random() * 0.35}s`;
+        document.body.appendChild(c);
+        setTimeout(() => c.remove(), 3300);
+      }
+    }
+
+    // ==========================================
+    // 11. 記録リセットモーダル
+    // ==========================================
+    function openResetModal() {
+      playTap();
+      const title = CONFIG.USE_NUMBER
+        ? `${getNumber()}ばん のきろくを けしますか？`
+        : 'きろくを けしますか？';
+      document.getElementById('resetModalTitle').textContent = title;
+      document.getElementById('resetModal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      playTap();
+      document.getElementById('resetModal').classList.add('hidden');
+    }
+
+    function confirmReset() {
+      playTap();
+      saveState({ points: 0, medal: null, items: {}, stats: {} });
+      closeResetModal();
+      renderHome();
+    }
+
+    // ==========================================
+    // 12. 起動処理
+    // ==========================================
+    window.addEventListener('DOMContentLoaded', () => {
+      if (CONFIG.USE_NUMBER) {
+        renderNumberScreen();
+      } else {
+        renderHome();
+      }
+    });
+  </script>
+</body>
+</html>
