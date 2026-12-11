@@ -874,6 +874,11 @@
       border-color: var(--ng);
     }
 
+    .search-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px}
+    .search-row.hidden{display:none}
+    .search-label{font-size:14px;font-weight:700;color:var(--sub)}
+    .search-btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border-radius:999px;background:#fff;border:2px solid var(--line);color:#1D211F;font-weight:800;font-size:15px;text-decoration:none}
+    .search-btn:active{transform:scale(.97)}
     .fb-head {
       display: flex;
       align-items: center;
@@ -1290,6 +1295,11 @@
           <div class="fb-row">
             <p id="explanationText" class="fb-text"></p>
             <button id="nextBtn" class="main next-btn hidden" onclick="nextQuestion()">つぎへ</button>
+          </div>
+          <div id="searchRow" class="search-row hidden">
+            <span id="searchLabel" class="search-label"></span>
+            <a id="searchWeb" class="search-btn" target="_blank" rel="noopener noreferrer">🔍 ことばをしらべる</a>
+            <a id="searchImg" class="search-btn" target="_blank" rel="noopener noreferrer">🖼 しゃしんを見る</a>
           </div>
         </div>
       </div>
@@ -3582,6 +3592,7 @@
       if (currentQuiz.isLocked || currentQuiz.wrongIndices.includes(idx)) return;
 
       const qObj = currentQuiz.questions[currentQuiz.currentIndex];
+      updateSearchRow(null);
       const isCorrect = idx === qObj.answer;
       const isLast = currentQuiz.currentIndex === 3;
 
@@ -3621,6 +3632,7 @@
 
         fb.className = 'card fb-card ok';
         expText.innerHTML = qObj.explanation;
+        updateSearchRow(qObj);
         document.getElementById('lockPill').classList.add('hidden');
         document.getElementById('lockBarWrap').classList.add('hidden');
         nextBtn.classList.remove('hidden');
@@ -3658,6 +3670,7 @@
           fb.className = 'card fb-card ng shake';
           fbTitle.innerHTML = `<span style="color:#b8403c;">× ざんねん… 正解は「${qObj.choices[qObj.answer]}」</span>`;
           expText.innerHTML = qObj.explanation;
+          updateSearchRow(qObj);
           nextBtn.classList.remove('hidden');
           nextBtn.disabled = true;
 
@@ -3706,6 +3719,22 @@
         currentQuiz.lockTimerId = null;
       }
       currentQuiz.isLocked = false;
+    }
+
+    function updateSearchRow(qObj) {
+      const row = document.getElementById('searchRow');
+      if (!row) return;
+      if (!qObj) { row.classList.add('hidden'); return; }
+      const tmp = document.createElement('div');
+      tmp.innerHTML = qObj.choices[qObj.answer].replace(/<rt>.*?<\/rt>/g, '');
+      const word = (tmp.textContent || '').trim();
+      // 短いことばだけ（文・順番の選択肢は対象外）
+      if (!word || word.length > 12 || /[→、。0-9０-９]/.test(word)) { row.classList.add('hidden'); return; }
+      const q = encodeURIComponent(word + ' 歴史');
+      document.getElementById('searchLabel').textContent = '「' + word + '」って？';
+      document.getElementById('searchWeb').href = 'https://www.google.com/search?q=' + q;
+      document.getElementById('searchImg').href = 'https://www.google.com/search?tbm=isch&q=' + q;
+      row.classList.remove('hidden');
     }
 
     function nextQuestion() {
