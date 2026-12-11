@@ -261,6 +261,7 @@ function form(code){
   var msg=el('p',{text:code?'本をしらべています…':'本を見て入れてね。'});
   show([msg,el('label',{'class':'h',text:'題名'}),title,el('label',{'class':'h',text:'書いた人'}),author,
     el('label',{'class':'h',text:'ページ数（本のさいごの方を見てね）'}),pages,
+    btn('ページ数が分からない（32ページにする）',function(){pages.value='32';msg.textContent='32ページにしたよ。'},'sub'),
     btn('この本を読みはじめる',function(){
       var p=Math.floor(Number(pages.value));
       if(!title.value.trim()){msg.textContent='題名を入れてね。';return}
