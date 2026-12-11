@@ -1189,10 +1189,6 @@
         <span id="headerNumText">1ばん</span>
       </button>
 
-      <button id="soundBtn" class="icon-pill-btn" onclick="toggleSound()" aria-label="音のきりかえ">
-        <span id="soundIcon">🔊</span>
-      </button>
-
       <span id="headerScorePill" class="pill score-pill hidden">
         <span id="headerPoints">0</span>点
       </span>
@@ -3135,7 +3131,7 @@
     // ==========================================
     // 4. 進行状態＆サウンド（Web Audio API）
     // ==========================================
-    let soundOn = true;
+    let soundOn = false; // 音は常にオフ（ボタンなし）
     let audioCtx = null;
 
     let currentQuiz = {
@@ -3195,11 +3191,7 @@
       });
     }
 
-    function toggleSound() {
-      soundOn = !soundOn;
-      document.getElementById('soundIcon').textContent = soundOn ? '🔊' : '🔇';
-      if (soundOn) playTap();
-    }
+    function toggleSound() {}
 
     // ==========================================
     // 5. メダルバッジ描画ヘルパー＆ヘッダー更新
