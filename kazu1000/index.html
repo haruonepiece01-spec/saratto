@@ -1,0 +1,2191 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>さらっと1000をこえるかず</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f3ec;
+  --card:#fff;
+  --ink:#2b2a28;
+  --sub:#77736b;
+  --line:#e3ded3;
+  --main:#2f6f9f;
+  --main2:#e8f1f8;
+  --ok:#2e9d62;
+  --ng:#d9534f;
+  --hi:#ff6b3d;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+body{
+  margin:0;
+  font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","BIZ UDGothic",sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  min-height:100vh;
+  overflow-x:hidden;
+}
+.hidden{display:none !important}
+
+/* ヘッダー */
+.top{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:10px 16px;
+  background:var(--card);
+  border-bottom:2px solid var(--line);
+  position:sticky;
+  top:0;
+  z-index:30;
+}
+.top-title{
+  font-size:20px;
+  font-weight:900;
+  flex:1;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+}
+.pill{
+  background:var(--main2);
+  color:var(--main);
+  border-radius:999px;
+  padding:6px 14px;
+  font-weight:900;
+  font-size:16px;
+  white-space:nowrap;
+}
+.pill.bump{animation:pop .35s ease}
+
+/* メダル */
+.medal{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:38px;
+  height:38px;
+  border-radius:50%;
+  font-weight:900;
+  font-size:13px;
+  color:#fff;
+  flex-shrink:0;
+  position:relative;
+  overflow:hidden;
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.18);
+}
+.medal-lg{width:64px;height:64px;font-size:20px}
+.medal.none{background:#d7d2c6;color:#77736b;box-shadow:inset 0 -3px 0 rgba(0,0,0,.08)}
+.medal.bronze{background:linear-gradient(135deg,#e3a06b,#a85d28)}
+.medal.silver{background:linear-gradient(135deg,#eef2f6,#9aa5b1);color:#3a424a}
+.medal.gold{background:linear-gradient(135deg,#ffe26a,#d99714);color:#6e4300}
+.medal.platinum{background:linear-gradient(135deg,#c9f2ff,#8cb8ff,#d8a8ff);color:#2c3468}
+.medal.gold::after,.medal.platinum::after{
+  content:"";
+  position:absolute;
+  top:-20%;
+  left:-70%;
+  width:45%;
+  height:140%;
+  background:rgba(255,255,255,.55);
+  transform:rotate(25deg);
+  animation:shine 2.4s infinite;
+}
+
+/* コンテナ＆カード */
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+.card{
+  background:var(--card);
+  border:2px solid var(--line);
+  border-radius:18px;
+  padding:18px;
+  margin-bottom:14px;
+}
+
+/* ボタン共通 */
+button{
+  font-family:inherit;
+  cursor:pointer;
+  min-height:48px;
+  border-radius:14px;
+  border:2px solid var(--line);
+  background:var(--card);
+  color:var(--ink);
+  font-size:20px;
+  font-weight:900;
+  box-shadow:0 3px 0 var(--line);
+  transition:transform .06s ease, box-shadow .06s ease, background .15s ease;
+  padding:10px 14px;
+}
+button:active{
+  transform:translateY(2px);
+  box-shadow:0 1px 0 var(--line);
+}
+.btn-main{
+  background:var(--main);
+  border-color:var(--main);
+  color:#fff;
+  box-shadow:0 3px 0 #1f4f73;
+  width:100%;
+  min-height:54px;
+  font-size:20px;
+}
+.btn-main:active{box-shadow:0 1px 0 #1f4f73}
+.btn-ok{
+  background:var(--ok);
+  border-color:var(--ok);
+  color:#fff;
+  box-shadow:0 3px 0 #1f7045;
+  width:100%;
+  min-height:54px;
+  font-size:20px;
+}
+.btn-ok:active{box-shadow:0 1px 0 #1f7045}
+.btn-sub{
+  background:var(--bg);
+  color:var(--ink);
+  min-height:44px;
+  font-size:15px;
+  padding:6px 12px;
+}
+
+/* 進みぐあいバー */
+.bar{
+  height:10px;
+  background:var(--line);
+  border-radius:999px;
+  overflow:hidden;
+  margin-bottom:12px;
+}
+.bar i{
+  display:block;
+  height:100%;
+  width:0%;
+  background:var(--main);
+  border-radius:999px;
+  transition:width .25s ease;
+}
+
+/* 出席番号えらび */
+.num-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(76px,1fr));
+  gap:10px;
+  margin-top:14px;
+}
+.num-btn{min-height:58px;font-size:24px}
+
+/* ホーム画面 */
+.home-status{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  flex-wrap:wrap;
+}
+.home-pts{font-size:32px;font-weight:900;color:var(--main);line-height:1.1}
+.home-next{font-size:14px;font-weight:700;color:var(--sub);margin-top:4px}
+.medal-steps{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.medal-step{
+  font-size:13px;
+  font-weight:700;
+  padding:4px 10px;
+  border-radius:999px;
+  background:var(--bg);
+  color:var(--sub);
+  border:1.5px solid var(--line);
+}
+.medal-step.got{
+  background:#dff4e8;
+  color:#1d6b42;
+  border-color:var(--ok);
+}
+
+.stage-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+}
+.stage-btn{
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  text-align:left;
+  gap:6px;
+  padding:16px;
+  min-height:112px;
+}
+.stage-btn .st-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  width:100%;
+  gap:8px;
+}
+.stage-btn .st-num{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  background:var(--main);
+  color:#fff;
+  font-size:16px;
+  font-weight:900;
+  flex-shrink:0;
+}
+.stage-btn .st-title{font-size:19px;font-weight:900;line-height:1.3}
+.stage-btn .st-desc{font-size:13px;font-weight:700;color:var(--sub);line-height:1.4}
+.stage-btn .st-cnt{
+  font-size:12px;
+  font-weight:700;
+  background:var(--main2);
+  color:var(--main);
+  padding:3px 9px;
+  border-radius:999px;
+}
+.stage-btn.special{
+  grid-column:1 / -1;
+  background:#fffaf0;
+  border-color:#e6b83a;
+  box-shadow:0 3px 0 #d4a124;
+  min-height:96px;
+}
+.stage-btn.special:active{box-shadow:0 1px 0 #d4a124}
+.stage-btn.special .st-num{
+  background:var(--hi);
+  font-size:18px;
+}
+.stage-btn.special .st-cnt{
+  background:#fff0c7;
+  color:#8a5a00;
+}
+
+/* プレイ画面 */
+.play-meta{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  margin-bottom:8px;
+}
+.play-stage{font-size:14px;font-weight:900;color:var(--sub)}
+.q-head{
+  display:flex;
+  align-items:flex-start;
+  gap:10px;
+}
+.no{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:40px;
+  height:40px;
+  border-radius:50%;
+  background:var(--hi);
+  color:#fff;
+  font-weight:900;
+  font-size:20px;
+  flex-shrink:0;
+}
+.q-text{
+  font-size:22px;
+  font-weight:900;
+  line-height:1.45;
+  padding-top:3px;
+}
+.q-visual{
+  margin-top:14px;
+  padding:14px;
+  background:var(--bg);
+  border:2px solid var(--line);
+  border-radius:14px;
+}
+
+/* 視覚モデル：ブロック */
+.blocks-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:14px;
+  justify-content:center;
+  align-items:flex-end;
+}
+.block-group{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:6px;
+}
+.block-items{
+  display:flex;
+  flex-wrap:wrap;
+  gap:6px;
+  justify-content:center;
+  max-width:220px;
+}
+.block-label{
+  font-size:13px;
+  font-weight:900;
+  color:var(--sub);
+  background:var(--card);
+  padding:2px 8px;
+  border-radius:999px;
+  border:1.5px solid var(--line);
+}
+.b-1000{
+  width:52px;height:48px;
+  background:linear-gradient(135deg,#3b82b8,#245a84);
+  color:#fff;font-size:13px;font-weight:900;
+  border-radius:8px;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:3px 3px 0 #1a4160;
+}
+.b-100{
+  width:38px;height:38px;
+  background:linear-gradient(135deg,#f6b447,#d98a1c);
+  color:#fff;font-size:12px;font-weight:900;
+  border-radius:7px;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:2px 2px 0 #a8660c;
+}
+.b-10{
+  width:12px;height:38px;
+  background:linear-gradient(180deg,#4eb97f,#2e9d62);
+  border-radius:4px;
+  box-shadow:2px 2px 0 #1f7045;
+}
+.b-1{
+  width:14px;height:14px;
+  background:#ff7d54;
+  border-radius:4px;
+  box-shadow:1.5px 1.5px 0 #c94c24;
+}
+
+/* 視覚モデル：お金 */
+.money-row{
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  justify-content:center;
+  align-items:center;
+}
+.bill-1000{
+  min-width:74px;height:40px;
+  background:linear-gradient(135deg,#e2eef8,#c4ddf1);
+  border:2px solid #4c82ad;
+  border-radius:6px;
+  color:#1f4f73;
+  font-size:14px;font-weight:900;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:2px 2px 0 #8ab0ce;
+}
+.coin-100{
+  width:40px;height:40px;
+  border-radius:50%;
+  background:linear-gradient(135deg,#f5f7f9,#cfd6de);
+  border:2px solid #8a95a1;
+  color:#3c4650;
+  font-size:13px;font-weight:900;
+  display:flex;align-items:center;justify-content:center;
+  box-shadow:0 2px 0 #8a95a1;
+}
+
+/* 視覚モデル：数直線 */
+.numline-wrap{padding:34px 12px 28px}
+.numline-track{
+  position:relative;
+  height:8px;
+  background:#c9c3b5;
+  border-radius:99px;
+}
+.numline-tick{
+  position:absolute;
+  top:-6px;
+  width:3px;
+  height:20px;
+  background:var(--ink);
+  transform:translateX(-50%);
+  border-radius:2px;
+}
+.numline-tick span{
+  position:absolute;
+  top:24px;
+  left:50%;
+  transform:translateX(-50%);
+  font-size:14px;
+  font-weight:900;
+  white-space:nowrap;
+}
+.numline-pin{
+  position:absolute;
+  top:-34px;
+  transform:translateX(-50%);
+  background:var(--hi);
+  color:#fff;
+  font-size:13px;
+  font-weight:900;
+  padding:3px 9px;
+  border-radius:999px;
+  white-space:nowrap;
+  box-shadow:0 2px 0 #b8421d;
+}
+.numline-pin::after{
+  content:"";
+  position:absolute;
+  bottom:-6px;
+  left:50%;
+  transform:translateX(-50%);
+  border:6px solid transparent;
+  border-top-color:var(--hi);
+  border-bottom:0;
+}
+
+/* 選択肢（4択・○×） */
+.choices{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin-bottom:14px;
+}
+.choice-btn{
+  min-height:66px;
+  font-size:28px;
+  font-weight:900;
+}
+.choice-btn.text-sm{font-size:18px;line-height:1.35}
+.ox-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:14px;
+  margin-bottom:14px;
+}
+.ox-btn{min-height:84px;font-size:40px}
+
+button.ok{
+  background:#dff4e8 !important;
+  border-color:var(--ok) !important;
+  color:#1d6b42 !important;
+  box-shadow:0 3px 0 var(--ok) !important;
+  animation:pop .28s ease;
+}
+button.ng{
+  background:#fbe3e2 !important;
+  border-color:var(--ng) !important;
+  color:#b8403c !important;
+  opacity:.65;
+  box-shadow:0 2px 0 #e6b5b3 !important;
+}
+
+/* 並べかえUI */
+.sort-slots{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  flex-wrap:wrap;
+  margin-bottom:14px;
+}
+.sort-slot{
+  min-width:96px;
+  min-height:56px;
+  padding:6px 12px;
+  border-radius:14px;
+  border:2.5px dashed var(--main);
+  background:var(--main2);
+  color:var(--main);
+  font-size:22px;
+  font-weight:900;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  cursor:pointer;
+}
+.sort-slot.filled{
+  border-style:solid;
+  background:var(--card);
+  color:var(--ink);
+  box-shadow:0 3px 0 var(--line);
+}
+.sort-slot.ok{background:#dff4e8;border-color:var(--ok);color:#1d6b42}
+.sort-slot.ng{background:#fbe3e2;border-color:var(--ng);color:#b8403c}
+.sort-arrow{font-size:16px;font-weight:900;color:var(--sub)}
+.sort-pool{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:10px;
+  margin-bottom:14px;
+}
+.sort-card{min-height:60px;font-size:24px}
+.sort-card.used{opacity:.3;pointer-events:none}
+
+/* 入力UI（独自テンキー） */
+.input-display-wrap{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:10px;
+  margin-bottom:14px;
+}
+.input-display{
+  min-width:220px;
+  min-height:64px;
+  padding:8px 18px;
+  border-radius:16px;
+  border:3px solid var(--main);
+  background:var(--card);
+  font-size:34px;
+  font-weight:900;
+  letter-spacing:2px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+.input-display.empty{color:#b6b0a3;font-size:20px;letter-spacing:0}
+.input-display.ok{background:#dff4e8;border-color:var(--ok);color:#1d6b42}
+.input-display.ng{background:#fbe3e2;border-color:var(--ng);color:#b8403c}
+.input-unit{font-size:24px;font-weight:900}
+.keypad{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:10px;
+  max-width:420px;
+  margin:0 auto 14px;
+}
+.key-btn{min-height:58px;font-size:26px}
+.key-del{background:#f3efe6;font-size:19px}
+.key-go{
+  background:var(--ok);
+  border-color:var(--ok);
+  color:#fff;
+  box-shadow:0 3px 0 #1f7045;
+  font-size:20px;
+}
+.key-go:active{box-shadow:0 1px 0 #1f7045}
+
+/* ヒント・フィードバック */
+.hint-toast{
+  background:#fbe3e2;
+  border:2px solid var(--ng);
+  color:#a8332f;
+  border-radius:14px;
+  padding:10px 14px;
+  font-size:16px;
+  font-weight:900;
+  text-align:center;
+  margin-bottom:12px;
+}
+.fb-card{
+  border-color:var(--ok);
+  background:#f3fbf6;
+  animation:pop .28s ease;
+}
+.fb-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  margin-bottom:10px;
+}
+.fb-title{font-size:22px;font-weight:900;color:#1d6b42}
+.fb-pts{
+  background:var(--ok);
+  color:#fff;
+  border-radius:999px;
+  padding:4px 14px;
+  font-size:18px;
+  font-weight:900;
+}
+
+/* くらしのめやす＋おかね比較 */
+.sense-box{
+  background:var(--card);
+  border:2px solid #cce7d7;
+  border-radius:14px;
+  padding:14px;
+  margin-bottom:14px;
+}
+.sense-label{
+  display:inline-block;
+  font-size:13px;
+  font-weight:900;
+  background:var(--main2);
+  color:var(--main);
+  padding:3px 10px;
+  border-radius:999px;
+  margin-bottom:6px;
+}
+.sense-text{font-size:16px;font-weight:700;line-height:1.55;margin-bottom:10px}
+.sense-meter-wrap{margin-bottom:12px}
+.sense-meter{
+  height:10px;
+  background:var(--line);
+  border-radius:999px;
+  overflow:hidden;
+}
+.sense-meter i{
+  display:block;
+  height:100%;
+  background:var(--hi);
+  border-radius:999px;
+  transition:width .35s ease;
+}
+.sense-scale{
+  display:flex;
+  justify-content:space-between;
+  font-size:11px;
+  font-weight:700;
+  color:var(--sub);
+  margin-top:3px;
+}
+
+.coin-compare{
+  border-top:2px dashed var(--line);
+  padding-top:12px;
+  margin-top:10px;
+}
+.coin-tabs{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:8px;
+  margin-bottom:10px;
+}
+.coin-tab{
+  min-height:44px;
+  font-size:14px;
+  padding:6px 8px;
+  background:var(--bg);
+}
+.coin-tab.active{
+  background:var(--main);
+  border-color:var(--main);
+  color:#fff;
+  box-shadow:0 3px 0 #1f4f73;
+}
+.coin-desc{
+  font-size:15px;
+  font-weight:900;
+  color:var(--ink);
+  margin-bottom:8px;
+}
+.coin-pile{
+  display:flex;
+  flex-wrap:wrap;
+  gap:3px;
+  padding:10px;
+  background:var(--bg);
+  border-radius:12px;
+  border:1.5px solid var(--line);
+}
+.mini-bill{
+  padding:4px 8px;
+  background:linear-gradient(135deg,#e2eef8,#c4ddf1);
+  border:1.5px solid #4c82ad;
+  border-radius:5px;
+  color:#1f4f73;
+  font-size:12px;
+  font-weight:900;
+}
+.mini-c100{
+  width:26px;height:26px;
+  border-radius:50%;
+  background:linear-gradient(135deg,#f5f7f9,#cfd6de);
+  border:1.5px solid #8a95a1;
+  color:#3c4650;
+  font-size:10px;
+  font-weight:900;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+.mini-c10{
+  width:20px;height:20px;
+  border-radius:50%;
+  background:linear-gradient(135deg,#df9a64,#a85f2c);
+  border:1.5px solid #7d431b;
+  color:#fff;
+  font-size:9px;
+  font-weight:900;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+
+/* 結果画面 */
+.res-center{text-align:center}
+.res-banner{
+  display:inline-flex;
+  align-items:center;
+  gap:12px;
+  background:#fff6dc;
+  border:2px solid #e6b83a;
+  border-radius:16px;
+  padding:10px 18px;
+  margin:12px 0;
+  font-size:20px;
+  font-weight:900;
+  color:#7a5200;
+  animation:pop .4s ease;
+}
+.res-stats{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin:14px 0;
+}
+.res-box{
+  background:var(--bg);
+  border:2px solid var(--line);
+  border-radius:14px;
+  padding:12px;
+}
+.res-box small{display:block;font-size:13px;font-weight:700;color:var(--sub)}
+.res-box b{display:block;font-size:28px;font-weight:900;color:var(--main);margin-top:4px}
+.res-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+
+/* 紙吹雪 */
+#confetti{
+  position:fixed;
+  inset:0;
+  pointer-events:none;
+  overflow:hidden;
+  z-index:100;
+}
+.confetti-piece{
+  position:absolute;
+  top:-16px;
+  width:11px;
+  height:16px;
+  border-radius:3px;
+  animation:fall linear forwards;
+}
+
+@keyframes pop{
+  0%{transform:scale(.92)}
+  60%{transform:scale(1.04)}
+  100%{transform:scale(1)}
+}
+@keyframes shine{
+  0%{left:-70%}
+  40%,100%{left:140%}
+}
+@keyframes fall{
+  0%{transform:translateY(0) rotate(0deg);opacity:1}
+  100%{transform:translateY(105vh) rotate(540deg);opacity:.85}
+}
+
+@media (max-width:560px){
+  .stage-grid{grid-template-columns:1fr}
+  .q-text{font-size:19px}
+  .choice-btn{font-size:24px;min-height:60px}
+  .res-actions{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<div id="confetti"></div>
+
+<!-- 固定ヘッダー -->
+<header class="top">
+  <button id="btnHome" class="btn-sub hidden">ホーム</button>
+  <div class="top-title">さらっと1000をこえるかず</div>
+  <span id="hdrPoints" class="pill">0点</span>
+  <span id="hdrMedal" class="medal none">なし</span>
+</header>
+
+<main class="wrap">
+  <!-- 出席番号えらび画面（USE_NUMBER: true のとき） -->
+  <section id="viewNumber" class="hidden">
+    <div class="card">
+      <div style="font-size:22px;font-weight:900;margin-bottom:6px">しゅっせきばんごうを えらんでね</div>
+      <div style="font-size:14px;font-weight:700;color:var(--sub)">じぶんの ばんごうを 1かい タップしよう</div>
+      <div id="numGrid" class="num-grid"></div>
+    </div>
+  </section>
+
+  <!-- ホーム画面 -->
+  <section id="viewHome" class="hidden">
+    <div class="card">
+      <div class="home-status">
+        <span id="homeMedal" class="medal medal-lg none">なし</span>
+        <div style="flex:1;min-width:180px">
+          <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+            <span id="homeNumBadge" class="pill hidden">1ばん</span>
+            <span style="font-size:14px;font-weight:900;color:var(--sub)">いまの ごうけい</span>
+          </div>
+          <div id="homePoints" class="home-pts">0点</div>
+          <div id="homeNextText" class="home-next">銅メダルまで あと 30点！</div>
+        </div>
+      </div>
+      <div class="bar" style="margin-top:12px;margin-bottom:0"><i id="homeNextBar"></i></div>
+      <div id="medalSteps" class="medal-steps"></div>
+    </div>
+
+    <div class="stage-grid">
+      <button class="stage-btn" data-stage="1">
+        <div class="st-head">
+          <span class="st-num">1</span>
+          <span id="cnt-1" class="st-cnt">クリア 0かい</span>
+        </div>
+        <div class="st-title">かずの しくみ</div>
+        <div class="st-desc">1000・100・10・1の まとまり、くらい、かん字と すうじ</div>
+      </button>
+
+      <button class="stage-btn" data-stage="2">
+        <div class="st-head">
+          <span class="st-num">2</span>
+          <span id="cnt-2" class="st-cnt">クリア 0かい</span>
+        </div>
+        <div class="st-title">100が いくつ？</div>
+        <div class="st-desc">100や 10を たくさん あつめた かず、600＋800</div>
+      </button>
+
+      <button class="stage-btn" data-stage="3">
+        <div class="st-head">
+          <span class="st-num">3</span>
+          <span id="cnt-3" class="st-cnt">クリア 0かい</span>
+        </div>
+        <div class="st-title">10000と すうちょくせん</div>
+        <div class="st-desc">一万、数の直線、&gt; や &lt;、ならべかえ</div>
+      </button>
+
+      <button class="stage-btn" data-stage="4">
+        <div class="st-head">
+          <span class="st-num">4</span>
+          <span id="cnt-4" class="st-cnt">クリア 0かい</span>
+        </div>
+        <div class="st-title">くらしと まとめ</div>
+        <div class="st-desc">おかね・たかさ・きょり、10000より いくつ ちいさい？</div>
+      </button>
+
+      <button class="stage-btn special" data-stage="5">
+        <div class="st-head">
+          <span class="st-num">★</span>
+          <span id="cnt-5" class="st-cnt">クリア 0かい</span>
+        </div>
+        <div class="st-title">スペシャルステージ</div>
+        <div class="st-desc">1〜4の ぜんぶの ステージから ランダムに 10もん 出るよ！</div>
+      </button>
+    </div>
+  </section>
+
+  <!-- プレイ画面 -->
+  <section id="viewPlay" class="hidden">
+    <div class="card">
+      <div class="play-meta">
+        <span id="playStageName" class="play-stage">1. かずの しくみ</span>
+        <span id="playFormatTag" class="pill">4たく</span>
+      </div>
+      <div class="bar"><i id="playBar"></i></div>
+      <div class="q-head">
+        <span id="qNo" class="no">1</span>
+        <div id="qText" class="q-text"></div>
+      </div>
+      <div id="qVisual" class="q-visual hidden"></div>
+    </div>
+
+    <div id="hintToast" class="hint-toast hidden"></div>
+    <div id="answerArea"></div>
+
+    <!-- 正解フィードバック＆くらしのめやす -->
+    <div id="feedbackCard" class="card fb-card hidden">
+      <div class="fb-head">
+        <div id="fbTitle" class="fb-title">ぴったり せいかい！</div>
+        <div id="fbPts" class="fb-pts">+3点</div>
+      </div>
+
+      <div class="sense-box">
+        <span class="sense-label">くらしの めやす</span>
+        <div id="senseText" class="sense-text"></div>
+        <div class="sense-meter-wrap">
+          <div class="sense-meter"><i id="senseMeterFill"></i></div>
+          <div class="sense-scale">
+            <span>0</span><span>2500</span><span>5000</span><span>7500</span><span>10000</span>
+          </div>
+        </div>
+
+        <div class="coin-compare">
+          <div id="coinTabs" class="coin-tabs">
+            <button class="coin-tab active" data-unit="1000">1000円さつ</button>
+            <button class="coin-tab" data-unit="100">100円玉</button>
+            <button class="coin-tab" data-unit="10">10円玉</button>
+          </div>
+          <div id="coinDesc" class="coin-desc"></div>
+          <div id="coinPile" class="coin-pile"></div>
+        </div>
+      </div>
+
+      <button id="btnNext" class="btn-main">つぎへ ▶</button>
+    </div>
+  </section>
+
+  <!-- クリア画面 -->
+  <section id="viewResult" class="hidden">
+    <div class="card res-center">
+      <div id="resMedalWrap" style="margin-bottom:8px"></div>
+      <div style="font-size:26px;font-weight:900">10もん クリア！</div>
+      <div id="resMedalBanner" class="res-banner hidden">
+        <span id="resNewMedal" class="medal medal-lg bronze">銅</span>
+        <span id="resNewMedalText">銅メダル ゲット！</span>
+      </div>
+      <div class="res-stats">
+        <div class="res-box">
+          <small>こんかいの とくてん</small>
+          <b id="resSessionPts">+30点</b>
+        </div>
+        <div class="res-box">
+          <small>1かいめ せいかい</small>
+          <b id="resFirstTry">10 / 10</b>
+        </div>
+      </div>
+      <div id="resTotalInfo" style="font-size:16px;font-weight:900;color:var(--sub)"></div>
+      <div class="res-actions">
+        <button id="btnRetry" class="btn-ok">もう1回 ちょうせん</button>
+        <button id="btnToHome" class="btn-main">ステージを えらぶ</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+/* =========================================================
+   設定（ここだけ変えれば運用モードを切り替えられます）
+   ========================================================= */
+const CONFIG = {
+  MODE: 'simple',          // 'simple'＝この端末のlocalStorageだけ / 'gas'＝あとでスプレッドシートに記録
+  APP_ID: 'saratto-1000-kazu',
+  USE_NUMBER: false,       // true にすると最初に出席番号（1〜MAX_NUMBER）を選ばせる
+  MAX_NUMBER: 14
+};
+
+/* =========================================================
+   保存まわり（必ずこの4つの関数だけを通す）
+   ========================================================= */
+let currentNumber = null;
+
+function getNumber() {
+  return CONFIG.USE_NUMBER ? currentNumber : null;
+}
+
+function loadState() {
+  const num = getNumber();
+  const key = `${CONFIG.APP_ID}_state${num ? '_' + num : ''}`;
+  const fallback = { points: 0, medal: 'none', cleared: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 } };
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return fallback;
+    const parsed = JSON.parse(raw);
+    return {
+      points: Number(parsed.points) || 0,
+      medal: parsed.medal || 'none',
+      cleared: Object.assign({ '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 }, parsed.cleared || {})
+    };
+  } catch (e) {
+    return fallback;
+  }
+}
+
+function saveState(state) {
+  const num = getNumber();
+  const key = `${CONFIG.APP_ID}_state${num ? '_' + num : ''}`;
+  try {
+    localStorage.setItem(key, JSON.stringify(state));
+  } catch (e) {
+    // プライベートブラウズ等で保存できない場合は何もしない
+  }
+}
+
+function sendRecord(rec) {
+  // rec = { number, correct, firstTry, itemId, points, total, time }
+  if (CONFIG.MODE === 'simple') return;
+  // 'gas' モードの送信処理はここにあとで差し替え
+}
+
+/* =========================================================
+   メダル・ユーティリティ
+   ========================================================= */
+const MEDALS = [
+  { id: 'bronze',   name: '銅',   label: '銅メダル',       pts: 30  },
+  { id: 'silver',   name: '銀',   label: '銀メダル',       pts: 100 },
+  { id: 'gold',     name: '金',   label: '金メダル',       pts: 200 },
+  { id: 'platinum', name: 'プラ', label: 'プラチナメダル', pts: 500 }
+];
+
+function getMedalByPoints(pts) {
+  let got = { id: 'none', name: 'なし', label: 'メダルなし', pts: 0 };
+  for (const m of MEDALS) {
+    if (pts >= m.pts) got = m;
+  }
+  return got;
+}
+
+function getNextMedal(pts) {
+  for (const m of MEDALS) {
+    if (pts < m.pts) return m;
+  }
+  return null;
+}
+
+function randInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+function pick(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function clamp(v, min, max) {
+  return Math.max(min, Math.min(max, v));
+}
+
+function toKanji(n) {
+  if (n === 10000) return '一万';
+  const d = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+  const th = Math.floor(n / 1000);
+  const hu = Math.floor((n % 1000) / 100);
+  const te = Math.floor((n % 100) / 10);
+  const on = n % 10;
+  let s = '';
+  if (th) s += (th === 1 ? '' : d[th]) + '千';
+  if (hu) s += (hu === 1 ? '' : d[hu]) + '百';
+  if (te) s += (te === 1 ? '' : d[te]) + '十';
+  if (on) s += d[on];
+  return s || '0';
+}
+
+/* =========================================================
+   くらしのめやす＆おかね全枚数ビジュアル
+   ========================================================= */
+let currentSenseNum = 1000;
+
+function getDailySense(num, customNote) {
+  const value = clamp(Number(num) || 1000, 0, 10000);
+  if (customNote) return { value, text: customNote };
+  if (value < 1500) return { value, text: `${value}円なら えほんや ずかん1さつ、100円のおかしなら 約${Math.floor(value / 100)}こ 買えるくらいの おおきさだよ！` };
+  if (value < 3000) return { value, text: `${value}円は マンガ4〜5さつ や かぞくでの ランチくらい。1000円さつが ${Math.floor(value / 1000)}まい 以上あるね！` };
+  if (value < 5000) return { value, text: `${value}円なら おもちゃや ボドゲ、うわばき何足分も 買えるよ！ ふじ山の たかさ（3776m）にも ちかい かずだね。` };
+  if (value < 8000) return { value, text: `${value}円は ゲームソフトや かっこいい うんどうぐつが 買えるくらいの おおきな おかねだよ！` };
+  if (value < 10000) return { value, text: `${value}円は 1万円に とても ちかい かず！ 家族みんなで ゆうえんちに 行けるくらいの おおきさだね。` };
+  return { value: 10000, text: `10000（一万）は 1000が 10こ分！ 1万円さつ 1まいと おなじで、とても おおきな かずだよ！` };
+}
+
+function renderCoinCompare(num, unit) {
+  currentSenseNum = clamp(Number(num) || 1000, 0, 10000);
+  document.querySelectorAll('#coinTabs .coin-tab').forEach(btn => {
+    btn.classList.toggle('active', Number(btn.dataset.unit) === unit);
+  });
+
+  const count = Math.floor(currentSenseNum / unit);
+  const rem = currentSenseNum % unit;
+  const unitName = unit === 1000 ? '1000円さつ' : (unit === 100 ? '100円玉' : '10円玉');
+  const remText = rem > 0 ? `（あと ${rem}円）` : 'ぴったり！';
+  $('coinDesc').textContent = `${currentSenseNum}円は、${unitName}なら ${count}まい分 ${remText}`;
+
+  const pile = $('coinPile');
+  if (count === 0) {
+    pile.innerHTML = `<span style="font-size:14px;font-weight:700;color:var(--sub)">${unitName} 1まい より ちいさいよ</span>`;
+    return;
+  }
+
+  // 省略せずに全枚数そのまま並べて量感を実感させる
+  if (unit === 1000) {
+    pile.innerHTML = '<span class="mini-bill">1000円</span>'.repeat(count);
+  } else if (unit === 100) {
+    pile.innerHTML = '<span class="mini-c100">100</span>'.repeat(count);
+  } else {
+    pile.innerHTML = '<span class="mini-c10">10</span>'.repeat(count);
+  }
+}
+
+/* =========================================================
+   視覚モデル描画関数（ブロック・お金・数直線）
+   ========================================================= */
+function renderBlocksHTML(num) {
+  const th = Math.floor(num / 1000);
+  const hu = Math.floor((num % 1000) / 100);
+  const te = Math.floor((num % 100) / 10);
+  const on = num % 10;
+  let html = '<div class="blocks-row">';
+  if (th > 0) {
+    html += `<div class="block-group"><div class="block-items">${'<div class="b-1000">1000</div>'.repeat(th)}</div><div class="block-label">1000が ${th}こ</div></div>`;
+  }
+  if (hu > 0) {
+    html += `<div class="block-group"><div class="block-items">${'<div class="b-100">100</div>'.repeat(hu)}</div><div class="block-label">100が ${hu}こ</div></div>`;
+  }
+  if (te > 0) {
+    html += `<div class="block-group"><div class="block-items">${'<div class="b-10"></div>'.repeat(te)}</div><div class="block-label">10が ${te}こ</div></div>`;
+  }
+  if (on > 0) {
+    html += `<div class="block-group"><div class="block-items">${'<div class="b-1"></div>'.repeat(on)}</div><div class="block-label">1が ${on}こ</div></div>`;
+  }
+  html += '</div>';
+  return html;
+}
+
+function renderMoneyHTML(bills, coins) {
+  let html = '<div class="money-row">';
+  for (let i = 0; i < bills; i++) {
+    html += '<div class="bill-1000">1000円</div>';
+  }
+  for (let i = 0; i < coins; i++) {
+    html += '<div class="coin-100">100</div>';
+  }
+  html += '</div>';
+  return html;
+}
+
+function renderNumLineHTML(start, end, target) {
+  const pct = Math.round(((target - start) / (end - start)) * 100);
+  const mid = Math.round((start + end) / 2);
+  let ticks = '';
+  for (let i = 0; i <= 10; i++) {
+    const p = i * 10;
+    const isMajor = (i === 0 || i === 5 || i === 10);
+    const label = i === 0 ? start : (i === 5 ? mid : (i === 10 ? end : ''));
+    ticks += `<div class="numline-tick" style="left:${p}%;${isMajor ? '' : 'height:12px;top:-2px;width:2px;background:#9c9689;'}">${label !== '' ? `<span>${label}</span>` : ''}</div>`;
+  }
+  return `
+    <div class="numline-wrap">
+      <div class="numline-track">
+        ${ticks}
+        <div class="numline-pin" style="left:${pct}%">ここ！</div>
+      </div>
+    </div>
+  `;
+}
+
+/* =========================================================
+   問題ジェネレーター（教科書の進度に合わせた4ステージ）
+   ========================================================= */
+function makeUniqueChoices(correct, candidates) {
+  const set = new Set([correct]);
+  for (const c of candidates) {
+    if (c > 0 && c <= 10000 && !set.has(c)) {
+      set.add(c);
+      if (set.size === 4) break;
+    }
+  }
+  while (set.size < 4) {
+    const r = clamp(correct + pick([-1000, -100, -10, 10, 100, 1000, 200, -200]), 100, 9999);
+    set.add(r);
+  }
+  return shuffle(Array.from(set));
+}
+
+// --- ステージ1：かずの しくみ（教科書 P.86〜88） ---
+function genStage1Question(idx) {
+  const mode = idx % 5;
+
+  if (mode === 0) {
+    const th = randInt(1, 5);
+    const hu = randInt(0, 6);
+    const te = randInt(0, 5);
+    const on = randInt(0, 5);
+    const ans = th * 1000 + hu * 100 + te * 10 + on;
+    const choices = makeUniqueChoices(ans, [
+      ans + 100, ans - 100, ans + 1000,
+      th * 1000 + te * 100 + hu * 10 + on,
+      ans + 10
+    ]);
+    return {
+      itemId: `s1_blk_${ans}`,
+      format: 'choice',
+      tag: '4たく',
+      text: 'ブロックは ぜんぶで いくつ ありますか？',
+      visual: renderBlocksHTML(ans),
+      choices: choices.map(String),
+      answer: String(ans),
+      senseNum: ans
+    };
+  }
+
+  if (mode === 1) {
+    const th = randInt(1, 9);
+    const zeroType = pick(['none', 'hu', 'te', 'both']);
+    const hu = (zeroType === 'hu' || zeroType === 'both') ? 0 : randInt(1, 9);
+    const te = (zeroType === 'te' || zeroType === 'both') ? 0 : randInt(1, 9);
+    const on = randInt(1, 9);
+    const ans = th * 1000 + hu * 100 + te * 10 + on;
+    return {
+      itemId: `s1_kanji_${ans}`,
+      format: 'input',
+      tag: 'うちこみ',
+      text: `「${toKanji(ans)}」を すうじで かこう！`,
+      visual: '',
+      unit: '',
+      answer: String(ans),
+      senseNum: ans,
+      senseNote: `${toKanji(ans)}は「${ans}」だよ！ ない くらいには 0 を かくのが ポイントだね。`
+    };
+  }
+
+  if (mode === 2) {
+    const th = randInt(1, 8);
+    const hu = Math.random() < 0.45 ? 0 : randInt(1, 8);
+    const te = Math.random() < 0.45 ? 0 : randInt(1, 8);
+    const on = (hu === 0 && te === 0) ? randInt(1, 9) : (Math.random() < 0.5 ? 0 : randInt(1, 9));
+    const ans = th * 1000 + hu * 100 + te * 10 + on;
+    const parts = [`1000を ${th}こ`];
+    if (hu) parts.push(`100を ${hu}こ`);
+    if (te) parts.push(`10を ${te}こ`);
+    if (on) parts.push(`1を ${on}こ`);
+    return {
+      itemId: `s1_comp_${ans}`,
+      format: 'input',
+      tag: 'うちこみ',
+      text: `${parts.join('、')} あわせた かずは いくつ？`,
+      visual: '',
+      unit: '',
+      answer: String(ans),
+      senseNum: ans
+    };
+  }
+
+  if (mode === 3) {
+    const th = randInt(1, 9);
+    const hu = randInt(0, 9);
+    const te = randInt(0, 9);
+    const on = randInt(0, 9);
+    const ansNum = th * 1000 + hu * 100 + te * 10 + on;
+    const target = pick([
+      { name: '千のくらい', val: th },
+      { name: '百のくらい', val: hu },
+      { name: '十のくらい', val: te },
+      { name: '一のくらい', val: on }
+    ]);
+    const pool = new Set([target.val, th, hu, te, on]);
+    while (pool.size < 4) pool.add(randInt(0, 9));
+    const choices = shuffle(Array.from(pool).slice(0, 4)).map(String);
+    if (!choices.includes(String(target.val))) choices[0] = String(target.val);
+    return {
+      itemId: `s1_place_${ansNum}`,
+      format: 'choice',
+      tag: '4たく',
+      text: `「${ansNum}」の ${target.name} の すうじは どれ？`,
+      visual: '',
+      choices: shuffle(choices),
+      answer: String(target.val),
+      senseNum: ansNum,
+      senseNote: `${ansNum}は 千のくらいが${th}、百のくらいが${hu}、十のくらいが${te}、一のくらいが${on}だよ！`
+    };
+  }
+
+  const th = randInt(2, 8);
+  const on = randInt(1, 9);
+  const realAns = th * 1000 + on;
+  const isOk = Math.random() < 0.5;
+  const shown = isOk ? realAns : Number(`${th}${on}`);
+  return {
+    itemId: `s1_ox_${realAns}_${isOk ? 'o' : 'x'}`,
+    format: 'ox',
+    tag: '○×',
+    text: `「${toKanji(realAns)}」は すうじで「${shown}」と かく。\nこれは ただしい？`,
+    visual: '',
+    answer: isOk ? '○' : '×',
+    senseNum: realAns,
+    senseNote: `${toKanji(realAns)}は「${realAns}」！ 百のくらいや 十のくらいが ないときは 0 を かくよ。`
+  };
+}
+
+// --- ステージ2：100が いくつ？（教科書 P.89 ＋ おかねの枚数） ---
+function genStage2Question(idx) {
+  const mode = idx % 5;
+
+  if (mode === 0) {
+    const c = randInt(12, 58);
+    const ans = c * 100;
+    const coinVisual = `<div class="coin-pile" style="justify-content:center;">${'<span class="mini-c100">100</span>'.repeat(c)}</div>`;
+    return {
+      itemId: `s2_100toN_${c}`,
+      format: 'input',
+      tag: 'うちこみ',
+      text: `100（100円玉）を ${c}こ あつめた かずは いくつ？`,
+      visual: coinVisual,
+      unit: '',
+      answer: String(ans),
+      senseNum: ans,
+      senseNote: `100が 10こで 1000！ だから 100が ${c}こで ${ans} に なるよ。`
+    };
+  }
+
+  if (mode === 1) {
+    const c = randInt(15, 85);
+    const num = c * 100;
+    return {
+      itemId: `s2_Nto100_${num}`,
+      format: 'input',
+      tag: 'うちこみ',
+      text: `${num} は、100を 何こ あつめた かず？`,
+      visual: '',
+      unit: 'こ',
+      answer: String(c),
+      senseNum: num,
+      senseNote: `${Math.floor(num / 1000) * 1000}は 100が ${Math.floor(num / 1000) * 10}こ、のこりの ${num % 1000}は 100が ${Math.floor((num % 1000) / 100)}こ。あわせて ${c}こ！`
+    };
+  }
+
+  if (mode === 2) {
+    const tens = pick([110, 120, 140, 150, 160, 180, 200, 230, 250]);
+    const ans = tens * 10;
+    const coinVisual = `<div class="coin-pile" style="justify-content:center;">${'<span class="mini-c10">10</span>'.repeat(tens)}</div>`;
+    const choices = makeUniqueChoices(ans, [tens, ans + 100, ans - 100, tens * 100]);
+    return {
+      itemId: `s2_10coin_${tens}`,
+      format: 'choice',
+      tag: '4たく',
+      text: `10円玉が ${tens}まい あります。ぜんぶで いくら？`,
+      visual: coinVisual,
+      choices: choices.map(v => `${v}円`),
+      answer: `${ans}円`,
+      senseNum: ans,
+      senseNote: `10円玉が 100まいで 1000円！ ${tens}まい ぜんぶ ならべると こんなに たくさんで、${ans}円に なるよ！`
+    };
+  }
+
+  if (mode === 3) {
+    const a = randInt(3, 9);
+    const b = randInt(Math.max(2, 11 - a), 9);
+    const ans = (a + b) * 100;
+    const choices = makeUniqueChoices(ans, [(a + b) * 10, ans + 100, ans - 100, ans + 1000]);
+    return {
+      itemId: `s2_add_${a}_${b}`,
+      format: 'choice',
+      tag: '4たく',
+      text: `${a * 100} ＋ ${b * 100} は いくつ？\n（100が 何こに なるか かんがえよう）`,
+      visual: '',
+      choices: choices.map(String),
+      answer: String(ans),
+      senseNum: ans,
+      senseNote: `100が ${a}こと ${b}こで、あわせて ${a + b}こ！ だから ${ans} に なるよ。`
+    };
+  }
+
+  const k = randInt(2, 9);
+  const num = k * 1000;
+  const isOk = Math.random() < 0.5;
+  const shown = isOk ? k * 10 : k;
+  return {
+    itemId: `s2_ox_${num}_${isOk ? 'o' : 'x'}`,
+    format: 'ox',
+    tag: '○×',
+    text: `「${num} は 100を ${shown}こ あつめた かず」\nこれは ただしい？`,
+    visual: '',
+    answer: isOk ? '○' : '×',
+    senseNum: num,
+    senseNote: `1000は 100が 10こ。だから ${num}は 100を ${k * 10}こ あつめた かずだよ！`
+  };
+}
+
+// --- ステージ3：10000と すうちょくせん・くらべ方（教科書 P.90〜91） ---
+function genStage3Question(idx) {
+  const mode = idx % 5;
+
+  if (mode === 0) {
+    const qList = [
+      { t: '1000を 10こ あつめた かずは いくつ？', c: ['10000', '1000', '1010', '9999'], a: '10000', note: '1000を 10こ あつめた かずを「一万（10000）」というよ！' },
+      { t: '9999 の つぎの かずは いくつ？', c: ['10000', '9998', '9900', '1000'], a: '10000', note: '9999 に あと 1 たすと 10000（一万）に なるよ！' },
+      { t: '10000 は、100を 何こ あつめた かず？', c: ['100こ', '10こ', '1000こ', '50こ'], a: '100こ', note: '1000が 100の10こ分。10000は その10ばいだから 100が 100こ分だよ！' },
+      { t: '10000 は、9000 より いくつ おおきい？', c: ['1000', '100', '10', '900'], a: '1000', note: '9000 ＋ 1000 ＝ 10000！ 1000円さつ あと1まいで 10000円だよ。' }
+    ];
+    const item = pick(qList);
+    return {
+      itemId: `s3_10000_${idx}`,
+      format: 'choice',
+      tag: '4たく',
+      text: item.t,
+      visual: '',
+      choices: shuffle(item.c),
+      answer: item.a,
+      senseNum: 10000,
+      senseNote: item.note
+    };
+  }
+
+  if (mode === 1) {
+    const start = pick([1000, 2000, 3000, 4000, 5000, 6000, 7000, 8000, 9000]);
+    const step = pick([100, 200, 300, 400, 600, 700, 800, 900]);
+    const ans = start + step;
+    const choices = makeUniqueChoices(ans, [
+      start + 1000 - step,
+      ans + 100,
+      ans - 100,
+      start + 500
+    ]);
+    return {
+      itemId: `s3_nl_${ans}`,
+      format: 'choice',
+      tag: '4たく',
+      text: '数の直線で「ここ！」に あたる かずは どれ？',
+      visual: renderNumLineHTML(start, start + 1000, ans),
+      choices: choices.map(String),
+      answer: String(ans),
+      senseNum: ans
+    };
+  }
+
+  if (mode === 2) {
+    const a = randInt(1200, 9500);
+    const diff = pick([-1000, -400, -90, -18, 18, 90, 400, 1000]);
+    const b = clamp(a + diff, 1000, 9999);
+    const ans = a > b ? '>' : '<';
+    return {
+      itemId: `s3_cmp_${a}_${b}`,
+      format: 'ox',
+      marks: ['>', '<'],
+      tag: '> か <',
+      text: `□ に あてはまる しるしは どちら？\n　${a}　□　${b}`,
+      visual: '',
+      answer: ans,
+      senseNum: Math.max(a, b),
+      senseNote: `おおきい かずの ほうに 口が ひらくよ！ ${a} ${ans} ${b} だね。`
+    };
+  }
+
+  if (mode === 3) {
+    const seqs = [
+      { show: '3980 → 3990 → □ → 4010', ans: 4000, step: 10 },
+      { show: '6800 → 6900 → □ → 7100', ans: 7000, step: 100 },
+      { show: '7980 → 7990 → □ → 8010', ans: 8000, step: 10 },
+      { show: '9996 → 9997 → 9998 → □', ans: 9999, step: 1 },
+      { show: '9997 → 9998 → 9999 → □', ans: 10000, step: 1 },
+      { show: '4700 → 4800 → 4900 → □', ans: 5000, step: 100 }
+    ];
+    const item = pick(seqs);
+    return {
+      itemId: `s3_seq_${item.ans}`,
+      format: 'input',
+      tag: 'うちこみ',
+      text: `□ に あてはまる かずを いれよう！\n${item.show}`,
+      visual: '',
+      unit: '',
+      answer: String(item.ans),
+      senseNum: item.ans,
+      senseNote: `${item.step}ずつ ふえているね！ くらいが くりあがる ところに きをつけよう。`
+    };
+  }
+
+  const asc = Math.random() < 0.5;
+  const base = randInt(1, 7) * 1000;
+  const nums = shuffle([
+    base + randInt(10, 290),
+    base + randInt(350, 690),
+    base + randInt(720, 990),
+    base + randInt(1050, 1800)
+  ]);
+  const sorted = nums.slice().sort((a, b) => asc ? a - b : b - a);
+  return {
+    itemId: `s3_sort_${asc ? 'asc' : 'desc'}_${sorted[0]}`,
+    format: 'sort',
+    tag: 'ならべかえ',
+    text: asc ? 'ちいさい じゅんに ならべよう！' : 'おおきい じゅんに ならべよう！',
+    visual: '',
+    cards: nums.map(String),
+    answer: sorted.map(String),
+    senseNum: Math.max(...nums),
+    senseNote: `まず 千のくらいを くらべて、おなじなら 百のくらいを くらべよう！`
+  };
+}
+
+// --- ステージ4：くらしと まとめ（教科書 P.92〜94 ＋ 日常の量感） ---
+const LIFE_CHOICE_BANK = [
+  {
+    q: '2950円で だいたい 買える ものは どれ？',
+    choices: ['ゲームソフト・おもちゃ', 'けしごむ 1こ', 'ほんものの 車', 'おうち 1けん'],
+    ans: 'ゲームソフト・おもちゃ',
+    num: 2950,
+    note: '2950円は 約3000円！ けしごむ（100円）より ずっと 高く、おもちゃや マンガ5さつくらいが 買えるよ。'
+  },
+  {
+    q: '1200円で だいたい 買える ものは どれ？',
+    choices: ['ずかん や えほん 1さつ', 'あめ玉 1こ', 'テレビ 1だい', 'ランドセル 1こ'],
+    ans: 'ずかん や えほん 1さつ',
+    num: 1200,
+    note: '1200円は 1000円さつ 1まいと 100円玉 2まい。えほんや おべんとうセットくらいだよ！'
+  },
+  {
+    q: '5000円で だいたい 買える ものは どれ？',
+    choices: ['かっこいい うんどうぐつ', 'えんぴつ 1本', 'バス 1だい', 'たいいくかん'],
+    ans: 'かっこいい うんどうぐつ',
+    num: 5000,
+    note: '5000円は 1000円さつが 5まい！ くつや ゲームソフト、かぞくの ごちそうが 買えるくらいの おかねだよ。'
+  },
+  {
+    q: '1000m（1km）って 歩いて どれくらい？',
+    choices: ['12〜15分くらい', '3びょう くらい', '1しゅうかん くらい', '1年 くらい'],
+    ans: '12〜15分くらい',
+    num: 1000,
+    note: '1000mは 学校の 200mトラック 5しゅう分！ ゆっくり 歩いて 15分くらいの きょりだよ。'
+  },
+  {
+    q: '3776m って なんの たかさ と おなじくらい？',
+    choices: ['ふじ山（日本で いちばん高い山）', '学校の こうしゃ', 'きりん の せのたかさ', 'じぶんの せのたかさ'],
+    ans: 'ふじ山（日本で いちばん高い山）',
+    num: 3776,
+    note: 'ふじ山は 3776m！ 学校の こうしゃ（約15m）を 250こも つみあげた たかさなんだよ。'
+  },
+  {
+    q: '8500円に いちばん ちかい かいものは どれ？',
+    choices: ['かぞく4人の ゆうえんち チケット', 'ノート 1さつ', 'チョコ 1こ', 'しんかんせん 1りょう'],
+    ans: 'かぞく4人の ゆうえんち チケット',
+    num: 8500,
+    note: '8500円は 10000円さつ 1まいに ちかい おおきな おかね！ 大切に つかいたいね。'
+  },
+  {
+    q: '1000人って どれくらいの 人数？',
+    choices: ['おおきな 小学校の ぜんいんくらい', '1クラスの 人数', 'かぞく ぜんいん', '日本じゅうの 人'],
+    ans: 'おおきな 小学校の ぜんいんくらい',
+    num: 1000,
+    note: '1クラスが 30人くらいだと、30クラス以上 あつまって ようやく 1000人になるよ！'
+  }
+];
+
+const LIFE_OX_BANK = [
+  {
+    q: '「2000円 あれば 100円の えんぴつを 20本 買える」\nこれは ただしい？',
+    ans: '○',
+    num: 2000,
+    note: '100円が 10本で 1000円、20本で 2000円！ ぴったりの かずだね。'
+  },
+  {
+    q: '「3500円は 1000円さつ 3まい より すくない」\nこれは ただしい？',
+    ans: '×',
+    num: 3500,
+    note: '1000円さつ 3まいは 3000円。3500円の ほうが 500円 おおいよ！'
+  },
+  {
+    q: '「1000円の おさつが 10まい あつまると 10000円に なる」\nこれは ただしい？',
+    ans: '○',
+    num: 10000,
+    note: '1000が 10こで 10000！ 1万円さつ 1まいと おなじ おおきさだよ。'
+  },
+  {
+    q: '「4980円は だいたい 5000円と おなじくらい」\nこれは ただしい？',
+    ans: '○',
+    num: 4980,
+    note: '4980円は あと 20円で 5000円！ お店の ねだんは こういう かずが よく 出るよ。'
+  }
+];
+
+function genStage4Question(idx) {
+  const mode = idx % 5;
+
+  if (mode === 0) {
+    const item = pick(LIFE_CHOICE_BANK);
+    return {
+      itemId: `s4_life_${item.num}`,
+      format: 'choice',
+      tag: '4たく',
+      text: item.q,
+      visual: '',
+      choices: shuffle(item.choices),
+      answer: item.ans,
+      smallText: true,
+      senseNum: item.num,
+      senseNote: item.note
+    };
+  }
+
+  if (mode === 1) {
+    const bills = randInt(1, 6);
+    const coins = randInt(1, 9);
+    const ans = bills * 1000 + coins * 100;
+    return {
+      itemId: `s4_money_${ans}`,
+      format: 'input',
+      tag: 'うちこみ',
+      text: 'おかねは ぜんぶで いくら ありますか？',
+      visual: renderMoneyHTML(bills, coins),
+      unit: '円',
+      answer: String(ans),
+      senseNum: ans
+    };
+  }
+
+  if (mode === 2) {
+    const gap = pick([100, 200, 300, 500, 1000, 1500, 2000]);
+    const val = 10000 - gap;
+    return {
+      itemId: `s4_from10k_${val}`,
+      format: 'input',
+      tag: 'うちこみ',
+      text: `${val} は、10000 より いくつ ちいさい かず？`,
+      visual: '',
+      unit: '',
+      answer: String(gap),
+      senseNum: val,
+      senseNote: `${val} ＋ ${gap} ＝ 10000！ 10000までの のこりを かんがえると おおきさが よく わかるね。`
+    };
+  }
+
+  if (mode === 3) {
+    const item = pick(LIFE_OX_BANK);
+    return {
+      itemId: `s4_ox_${item.num}`,
+      format: 'ox',
+      tag: '○×',
+      text: item.q,
+      visual: '',
+      answer: item.ans,
+      senseNum: item.num,
+      senseNote: item.note
+    };
+  }
+
+  const items = shuffle([
+    { label: '1200円', val: 1200 },
+    { label: '2450円', val: 2450 },
+    { label: '3800円', val: 3800 },
+    { label: '5100円', val: 5100 },
+    { label: '6900円', val: 6900 },
+    { label: '1980円', val: 1980 }
+  ]).slice(0, 4);
+  const sorted = items.slice().sort((a, b) => a.val - b.val);
+  return {
+    itemId: `s4_sort_${sorted[0].val}`,
+    format: 'sort',
+    tag: 'ならべかえ',
+    text: 'ねだんが やすい じゅんに ならべよう！',
+    visual: '',
+    cards: items.map(x => x.label),
+    answer: sorted.map(x => x.label),
+    senseNum: sorted[3].val,
+    senseNote: `いちばん やすいのは ${sorted[0].label}、いちばん 高いのは ${sorted[3].label}！ お店でも 千のくらいから 見ると はやいよ。`
+  };
+}
+
+function buildQuestionList(stage) {
+  const list = [];
+  if (stage === 5) {
+    // ステージ1〜4すべてからバランスよくランダムに10問生成
+    const order = shuffle([1, 1, 2, 2, 3, 3, 4, 4, pick([1, 2, 3, 4]), pick([1, 2, 3, 4])]);
+    for (let i = 0; i < 10; i++) {
+      const s = order[i];
+      const idx = randInt(0, 4);
+      if (s === 1) list.push(genStage1Question(idx));
+      else if (s === 2) list.push(genStage2Question(idx));
+      else if (s === 3) list.push(genStage3Question(idx));
+      else list.push(genStage4Question(idx));
+    }
+    return list;
+  }
+  for (let i = 0; i < 10; i++) {
+    if (stage === 1) list.push(genStage1Question(i));
+    else if (stage === 2) list.push(genStage2Question(i));
+    else if (stage === 3) list.push(genStage3Question(i));
+    else list.push(genStage4Question(i));
+  }
+  return list;
+}
+
+/* =========================================================
+   アプリ状態と画面制御
+   ========================================================= */
+let appState = loadState();
+let session = {
+  stage: 1,
+  questions: [],
+  index: 0,
+  firstTry: true,
+  answered: false,
+  sessionPoints: 0,
+  firstTryCount: 0,
+  inputVal: '',
+  sortPicked: [],
+  prevMedalId: 'none'
+};
+
+const STAGE_NAMES = {
+  1: '1. かずの しくみ',
+  2: '2. 100が いくつ？',
+  3: '3. 10000と すうちょくせん',
+  4: '4. くらしと まとめ',
+  5: '★ スペシャルステージ'
+};
+
+const $ = id => document.getElementById(id);
+
+function showView(viewId) {
+  ['viewNumber', 'viewHome', 'viewPlay', 'viewResult'].forEach(v => {
+    $(v).classList.toggle('hidden', v !== viewId);
+  });
+  $('btnHome').classList.toggle('hidden', viewId !== 'viewPlay');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function applyMedalStyle(el, medalObj, isLarge) {
+  el.className = 'medal ' + (isLarge ? 'medal-lg ' : '') + medalObj.id;
+  el.textContent = medalObj.name;
+}
+
+function updateHeaderAndHome() {
+  const medal = getMedalByPoints(appState.points);
+  appState.medal = medal.id;
+
+  $('hdrPoints').textContent = `${appState.points}点`;
+  applyMedalStyle($('hdrMedal'), medal, false);
+
+  $('homePoints').textContent = `${appState.points}点`;
+  applyMedalStyle($('homeMedal'), medal, true);
+
+  const num = getNumber();
+  if (CONFIG.USE_NUMBER && num !== null) {
+    $('homeNumBadge').textContent = `${num}ばん`;
+    $('homeNumBadge').classList.remove('hidden');
+  } else {
+    $('homeNumBadge').classList.add('hidden');
+  }
+
+  const next = getNextMedal(appState.points);
+  if (next) {
+    const rest = next.pts - appState.points;
+    $('homeNextText').textContent = `${next.label}まで あと ${rest}点！`;
+    const prevPts = medal.pts;
+    const pct = Math.min(100, Math.round(((appState.points - prevPts) / (next.pts - prevPts)) * 100));
+    $('homeNextBar').style.width = `${pct}%`;
+  } else {
+    $('homeNextText').textContent = 'さいこうランク！ プラチナメダル かくとく！';
+    $('homeNextBar').style.width = '100%';
+  }
+
+  $('medalSteps').innerHTML = MEDALS.map(m => {
+    const got = appState.points >= m.pts;
+    return `<span class="medal-step ${got ? 'got' : ''}">${m.name} ${m.pts}点${got ? ' ✓' : ''}</span>`;
+  }).join('');
+
+  [1, 2, 3, 4, 5].forEach(s => {
+    const c = appState.cleared[String(s)] || 0;
+    $(`cnt-${s}`).textContent = `クリア ${c}かい`;
+  });
+}
+
+function renderNumberSelect() {
+  const maxNum = CONFIG.MAX_NUMBER || 30;
+  const grid = $('numGrid');
+  grid.innerHTML = '';
+  for (let i = 1; i <= maxNum; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'num-btn';
+    btn.textContent = i;
+    btn.addEventListener('click', () => {
+      currentNumber = i;
+      appState = loadState();
+      saveState(appState);
+      updateHeaderAndHome();
+      showView('viewHome');
+    });
+    grid.appendChild(btn);
+  }
+}
+
+/* =========================================================
+   ステージ開始＆問題描画
+   ========================================================= */
+function startStage(stage) {
+  session = {
+    stage,
+    questions: buildQuestionList(stage),
+    index: 0,
+    firstTry: true,
+    answered: false,
+    sessionPoints: 0,
+    firstTryCount: 0,
+    inputVal: '',
+    sortPicked: [],
+    prevMedalId: getMedalByPoints(appState.points).id
+  };
+  showView('viewPlay');
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const q = session.questions[session.index];
+  session.firstTry = true;
+  session.answered = false;
+  session.inputVal = '';
+  session.sortPicked = [];
+
+  $('playBar').style.width = `${(session.index / 10) * 100}%`;
+  $('playStageName').textContent = STAGE_NAMES[session.stage];
+  $('playFormatTag').textContent = q.tag;
+  $('qNo').textContent = session.index + 1;
+  $('qText').innerHTML = q.text.replace(/\n/g, '<br>');
+
+  if (q.visual) {
+    $('qVisual').innerHTML = q.visual;
+    $('qVisual').classList.remove('hidden');
+  } else {
+    $('qVisual').innerHTML = '';
+    $('qVisual').classList.add('hidden');
+  }
+
+  $('feedbackCard').classList.add('hidden');
+  $('hintToast').classList.add('hidden');
+
+  const area = $('answerArea');
+  area.innerHTML = '';
+
+  if (q.format === 'choice') renderChoiceUI(q, area);
+  else if (q.format === 'ox') renderOXUI(q, area);
+  else if (q.format === 'sort') renderSortUI(q, area);
+  else if (q.format === 'input') renderInputUI(q, area);
+}
+
+function renderChoiceUI(q, area) {
+  const grid = document.createElement('div');
+  grid.className = 'choices';
+  q.choices.forEach(c => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn' + (q.smallText ? ' text-sm' : '');
+    btn.textContent = c;
+    btn.addEventListener('click', () => {
+      if (session.answered || btn.classList.contains('ng')) return;
+      if (c === q.answer) {
+        btn.classList.add('ok');
+        handleCorrect(q);
+      } else {
+        btn.classList.add('ng');
+        handleWrong('もう1回 かんがえてみよう！');
+      }
+    });
+    grid.appendChild(btn);
+  });
+  area.appendChild(grid);
+}
+
+function renderOXUI(q, area) {
+  const grid = document.createElement('div');
+  grid.className = 'ox-grid';
+  const marks = q.marks || ['○', '×'];
+  marks.forEach(mark => {
+    const btn = document.createElement('button');
+    btn.className = 'ox-btn';
+    btn.textContent = mark;
+    btn.addEventListener('click', () => {
+      if (session.answered || btn.classList.contains('ng')) return;
+      if (mark === q.answer) {
+        btn.classList.add('ok');
+        handleCorrect(q);
+      } else {
+        btn.classList.add('ng');
+        handleWrong('おしい！ もう ひとつの ほうだね。');
+      }
+    });
+    grid.appendChild(btn);
+  });
+  area.appendChild(grid);
+}
+
+function renderSortUI(q, area) {
+  const slotsWrap = document.createElement('div');
+  slotsWrap.className = 'sort-slots';
+  const poolWrap = document.createElement('div');
+  poolWrap.className = 'sort-pool';
+  area.appendChild(slotsWrap);
+  area.appendChild(poolWrap);
+
+  function redrawSort(stateClass) {
+    slotsWrap.innerHTML = '';
+    q.answer.forEach((_, idx) => {
+      if (idx > 0) {
+        const arr = document.createElement('div');
+        arr.className = 'sort-arrow';
+        arr.textContent = '▶';
+        slotsWrap.appendChild(arr);
+      }
+      const slot = document.createElement('div');
+      const pickedItem = session.sortPicked[idx];
+      slot.className = 'sort-slot' + (pickedItem ? ' filled' : '') + (stateClass ? ' ' + stateClass : '');
+      slot.textContent = pickedItem ? pickedItem.val : `${idx + 1}`;
+      slot.addEventListener('click', () => {
+        if (session.answered || !pickedItem) return;
+        session.sortPicked.splice(idx, 1);
+        redrawSort();
+      });
+      slotsWrap.appendChild(slot);
+    });
+
+    poolWrap.innerHTML = '';
+    q.cards.forEach((val, cardIdx) => {
+      const used = session.sortPicked.some(p => p.cardIdx === cardIdx);
+      const btn = document.createElement('button');
+      btn.className = 'sort-card' + (used ? ' used' : '');
+      btn.textContent = val;
+      btn.addEventListener('click', () => {
+        if (session.answered || used) return;
+        session.sortPicked.push({ cardIdx, val });
+        if (session.sortPicked.length === q.answer.length) {
+          const isOk = session.sortPicked.every((p, i) => p.val === q.answer[i]);
+          if (isOk) {
+            redrawSort('ok');
+            handleCorrect(q);
+          } else {
+            redrawSort('ng');
+            handleWrong('じゅんばんが ちがうよ！ もう1回 ならべてみよう。');
+            setTimeout(() => {
+              if (!session.answered) {
+                session.sortPicked = [];
+                redrawSort();
+              }
+            }, 650);
+          }
+        } else {
+          redrawSort();
+        }
+      });
+      poolWrap.appendChild(btn);
+    });
+  }
+
+  redrawSort();
+}
+
+function renderInputUI(q, area) {
+  const dispWrap = document.createElement('div');
+  dispWrap.className = 'input-display-wrap';
+  dispWrap.innerHTML = `
+    <div id="inpDisplay" class="input-display empty">すうじを いれてね</div>
+    ${q.unit ? `<span class="input-unit">${q.unit}</span>` : ''}
+  `;
+  area.appendChild(dispWrap);
+
+  const pad = document.createElement('div');
+  pad.className = 'keypad';
+  const keys = ['7','8','9','4','5','6','1','2','3','けす','0','こたえ'];
+  keys.forEach(k => {
+    const btn = document.createElement('button');
+    btn.className = 'key-btn' + (k === 'けす' ? ' key-del' : '') + (k === 'こたえ' ? ' key-go' : '');
+    btn.textContent = k;
+    btn.addEventListener('click', () => handleKeyInput(k, q));
+    pad.appendChild(btn);
+  });
+  area.appendChild(pad);
+}
+
+function updateInputDisplay(stateClass) {
+  const el = $('inpDisplay');
+  if (!el) return;
+  el.classList.remove('empty', 'ok', 'ng');
+  if (!session.inputVal) {
+    el.textContent = 'すうじを いれてね';
+    el.classList.add('empty');
+  } else {
+    el.textContent = session.inputVal;
+  }
+  if (stateClass) el.classList.add(stateClass);
+}
+
+function handleKeyInput(key, q) {
+  if (session.answered) return;
+  if (key === 'けす') {
+    session.inputVal = session.inputVal.slice(0, -1);
+    updateInputDisplay();
+    return;
+  }
+  if (key === 'こたえ') {
+    if (!session.inputVal) return;
+    if (session.inputVal === q.answer) {
+      updateInputDisplay('ok');
+      handleCorrect(q);
+    } else {
+      updateInputDisplay('ng');
+      handleWrong('おしい！ くらいの かずを たしかめて もう1回！');
+      setTimeout(() => {
+        if (!session.answered) {
+          session.inputVal = '';
+          updateInputDisplay();
+        }
+      }, 650);
+    }
+    return;
+  }
+  if (/^[0-9]$/.test(key) && session.inputVal.length < 5) {
+    if (session.inputVal === '0') session.inputVal = key;
+    else session.inputVal += key;
+    updateInputDisplay();
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if ($('viewPlay').classList.contains('hidden')) return;
+  const q = session.questions[session.index];
+  if (!q) return;
+
+  if (session.answered) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      goNextQuestion();
+    }
+    return;
+  }
+
+  if (q.format === 'input') {
+    if (e.key >= '0' && e.key <= '9') {
+      e.preventDefault();
+      handleKeyInput(e.key, q);
+    } else if (e.key === 'Backspace') {
+      e.preventDefault();
+      handleKeyInput('けす', q);
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      handleKeyInput('こたえ', q);
+    }
+  }
+});
+
+/* =========================================================
+   正誤判定・ポイント加算・くらしのめやす表示
+   ========================================================= */
+function handleWrong(msg) {
+  session.firstTry = false;
+  const toast = $('hintToast');
+  toast.textContent = msg;
+  toast.classList.remove('hidden');
+}
+
+function handleCorrect(q) {
+  session.answered = true;
+  $('hintToast').classList.add('hidden');
+
+  const earned = session.firstTry ? 3 : 1;
+  if (session.firstTry) session.firstTryCount++;
+  session.sessionPoints += earned;
+  appState.points += earned;
+
+  const oldMedal = appState.medal;
+  const newMedal = getMedalByPoints(appState.points);
+  appState.medal = newMedal.id;
+
+  saveState(appState);
+  sendRecord({
+    number: getNumber(),
+    correct: true,
+    firstTry: session.firstTry,
+    itemId: q.itemId,
+    points: earned,
+    total: appState.points,
+    time: new Date().toISOString()
+  });
+
+  updateHeaderAndHome();
+  const pill = $('hdrPoints');
+  pill.classList.remove('bump');
+  void pill.offsetWidth;
+  pill.classList.add('bump');
+
+  if (newMedal.id !== oldMedal && newMedal.id !== 'none') {
+    launchConfetti(36);
+  }
+
+  $('fbTitle').textContent = session.firstTry ? 'ぴったり せいかい！' : 'せいかい！ よく がんばったね';
+  $('fbPts').textContent = `+${earned}点`;
+
+  const sense = getDailySense(q.senseNum, q.senseNote);
+  $('senseText').textContent = sense.text;
+  $('senseMeterFill').style.width = `${Math.max(4, Math.round((sense.value / 10000) * 100))}%`;
+  renderCoinCompare(sense.value, 1000);
+
+  $('btnNext').textContent = session.index === 9 ? 'けっかを みる ▶' : 'つぎへ ▶';
+  $('feedbackCard').classList.remove('hidden');
+}
+
+function goNextQuestion() {
+  if (session.index < 9) {
+    session.index++;
+    renderQuestion();
+  } else {
+    finishStage();
+  }
+}
+
+/* =========================================================
+   クリア画面＆紙吹雪
+   ========================================================= */
+function finishStage() {
+  const key = String(session.stage);
+  appState.cleared[key] = (appState.cleared[key] || 0) + 1;
+  saveState(appState);
+  updateHeaderAndHome();
+
+  const currentMedal = getMedalByPoints(appState.points);
+  const rankOrder = ['none', 'bronze', 'silver', 'gold', 'platinum'];
+  const upgraded = rankOrder.indexOf(currentMedal.id) > rankOrder.indexOf(session.prevMedalId);
+
+  $('resSessionPts').textContent = `+${session.sessionPoints}点`;
+  $('resFirstTry').textContent = `${session.firstTryCount} / 10`;
+  $('resTotalInfo').textContent = `ごうけい：${appState.points}点（いまのメダル：${currentMedal.label}）`;
+
+  $('resMedalWrap').innerHTML = `<span class="medal medal-lg ${currentMedal.id}">${currentMedal.name}</span>`;
+
+  if (upgraded) {
+    applyMedalStyle($('resNewMedal'), currentMedal, true);
+    $('resNewMedalText').textContent = `${currentMedal.label} ゲット！`;
+    $('resMedalBanner').classList.remove('hidden');
+  } else {
+    $('resMedalBanner').classList.add('hidden');
+  }
+
+  showView('viewResult');
+  launchConfetti(upgraded ? 70 : 40);
+}
+
+function launchConfetti(count) {
+  const layer = $('confetti');
+  const colors = ['#ff6b3d', '#2f6f9f', '#2e9d62', '#ffd859', '#d69bff'];
+  for (let i = 0; i < count; i++) {
+    const piece = document.createElement('div');
+    piece.className = 'confetti-piece';
+    piece.style.left = Math.random() * 100 + 'vw';
+    piece.style.background = pick(colors);
+    piece.style.animationDuration = (1.6 + Math.random() * 1.4) + 's';
+    piece.style.animationDelay = (Math.random() * 0.35) + 's';
+    layer.appendChild(piece);
+    setTimeout(() => piece.remove(), 3400);
+  }
+}
+
+/* =========================================================
+   イベント登録と初期化（フォント読み込みを待たず即時起動）
+   ========================================================= */
+document.querySelectorAll('.stage-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    startStage(Number(btn.dataset.stage));
+  });
+});
+
+$('btnNext').addEventListener('click', goNextQuestion);
+$('btnRetry').addEventListener('click', () => startStage(session.stage));
+$('btnToHome').addEventListener('click', () => {
+  updateHeaderAndHome();
+  showView('viewHome');
+});
+$('btnHome').addEventListener('click', () => {
+  updateHeaderAndHome();
+  showView('viewHome');
+});
+document.querySelectorAll('#coinTabs .coin-tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    renderCoinCompare(currentSenseNum, Number(btn.dataset.unit));
+  });
+});
+
+(function init() {
+  if (CONFIG.USE_NUMBER) {
+    renderNumberSelect();
+    updateHeaderAndHome();
+    showView('viewNumber');
+  } else {
+    updateHeaderAndHome();
+    showView('viewHome');
+  }
+})();
+</script>
+</body>
+</html>
