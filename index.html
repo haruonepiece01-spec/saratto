@@ -25,9 +25,20 @@
   .btn.off{opacity:.45;pointer-events:none}
 
   /* お知らせの帯 */
-  .topbar{background:var(--deep);color:#fff;text-align:center;font-size:12.5px;font-weight:700;padding:7px 16px}
-  .topbar b{color:var(--yellow)}
-  .topbar a{color:#fff;text-underline-offset:3px}
+  .topbar{font:inherit;display:flex;align-items:center;justify-content:center;gap:12px;width:100%;border:0;background:var(--deep);color:#fff;text-align:left;padding:8px 14px;cursor:pointer}
+  .topbar[hidden]{display:none}
+  .topbar img{width:96px;height:56px;flex:none;object-fit:cover;object-position:center top;border-radius:7px;background:#fff}
+  .topbar .nt-text{display:grid;grid-template-columns:auto 1fr;column-gap:8px;align-items:center;min-width:0;line-height:1.45}
+  .topbar b{color:var(--yellow);font-size:11px}
+  .topbar .nt-text span{font-size:11px;opacity:.8}
+  .topbar strong{grid-column:1/-1;font-size:14px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .topbar i{font-style:normal;flex:none;font-size:12px;font-weight:700;border:1px solid rgba(255,255,255,.5);border-radius:999px;padding:3px 11px}
+  /* 詳細画面の画面写真 */
+  .shots{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin:14px 0}
+  .shots figure{flex:0 0 82%;max-width:420px;margin:0;scroll-snap-align:start}
+  .shots img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:center top;border-radius:12px;border:1px solid var(--line);background:#fff}
+  .shots figcaption{font-size:12.5px;font-weight:900;text-align:center;margin-top:4px}
+  .shots em{font-style:normal;color:#D9452B}
 
   /* 浮いたナビ */
   header{position:sticky;top:10px;z-index:20;padding:0 14px;margin-top:10px}
@@ -111,18 +122,6 @@
   .gtile span{font-size:12px;color:var(--sub)}
   .gtile.on{border-color:var(--green);background:var(--pale)}
   .gtile.zero{opacity:.5}
-
-  /* 注目のアプリ */
-  .featured{display:grid;grid-template-columns:1.05fr .95fr;background:#fff;border:1px solid var(--line);border-radius:22px;overflow:hidden;box-shadow:var(--shadow)}
-  .fwin{position:relative;background:var(--deep);min-height:290px;display:grid;place-items:center;overflow:hidden}
-  .fwin .lw{zoom:1.55}
-  .fwin .ld{bottom:12px}
-  .fbody{padding:30px 32px;display:flex;flex-direction:column;gap:10px}
-  .fbody .kicker{font-size:12px;font-weight:700;color:var(--green-d);letter-spacing:.06em}
-  .fbody h3{font-size:26px;font-weight:900;line-height:1.35}
-  .fbody p{font-size:14px;color:var(--sub)}
-  .fbtns{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
-  .price{display:inline-block;align-self:flex-start;background:var(--yellow);font-weight:900;font-size:13px;padding:2px 18px 2px 12px;clip-path:polygon(0 0,100% 0,calc(100% - 9px) 50%,100% 100%,0 100%)}
 
   /* アプリ一覧 */
   .tabs{display:flex;gap:6px;flex-wrap:wrap}
@@ -307,9 +306,6 @@
   @media (max-width:880px){
     .grades{grid-template-columns:repeat(3,minmax(0,1fr))}
     .gtile.staff{grid-column:1/-1}
-    .featured{grid-template-columns:1fr}
-    .fwin{min-height:220px}
-    .fwin .lw{zoom:1.25}
     .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
     .steps{grid-template-columns:repeat(2,minmax(0,1fr));row-gap:26px}
     .steps::before{display:none}
@@ -359,7 +355,7 @@
 </head>
 <body>
 
-<div class="topbar"><b>NEW</b>　<a href="#featured" target="_self" id="topNew">さらっと都道府県を公開しました</a></div>
+<button type="button" class="topbar" id="newBand" hidden><img id="newImg" alt=""><span class="nt-text"><b>NEW</b><span id="newSub"></span><strong id="topNew"></strong></span><i>見る ›</i></button>
 
 <header>
   <div class="nav">
@@ -401,13 +397,6 @@
     <div class="wrap">
       <div class="sec-head reveal"><div><h2>学年からさがす</h2><p>学年を押すと、その学年のアプリだけを表示します。</p></div></div>
       <div class="grades reveal" id="grades"></div>
-    </div>
-  </section>
-
-  <section id="featured" style="padding-top:10px">
-    <div class="wrap">
-      <div class="sec-head reveal"><div><h2>注目のアプリ</h2><p>いちばん新しく公開したアプリです。</p></div></div>
-      <div id="feat"></div>
     </div>
   </section>
 
@@ -532,17 +521,6 @@ var APPS = DATA.apps || [];
   });
   $("statFree").textContent = APPS.filter(function(a){ return (a.tags || []).indexOf("無料") >= 0; }).length;
 
-  var SLIDES = {todofuken:[
-    '<div class="tx c"><div class="s">気づいたら、</div><div class="t xl"><em>47</em>都道府県</div><div class="t">おぼえちゃう。</div></div>',
-    '<div class="tx"><div class="pill">はじめは</div><div class="t"><em>赤い県</em>を見て、<br>えらぶ</div></div><div class="vz"><div class="opts"><i>とうきょうと</i><i class="ok">ほっかいどう</i><i>きょうとふ</i><i>おおさかふ</i></div></div>',
-    '<div class="tx"><div class="pill">つぎは</div><div class="t">なれてきたら、<br><em>ひらがな</em>で書く</div></div><div class="vz"><div class="boxes"><i>あ</i><i>お</i><i>も</i><i>り</i></div><div class="s" style="margin-top:6px">書けたら漢字へ</div></div>',
-    '<div class="tx"><div class="t">1つの県で、<br><em>3つ</em>おぼえる</div></div><div class="vz"><div class="stk"><i>県名</i><i>県庁所在地</i><i class="g">特産品</i></div></div>',
-    '<div class="tx"><div class="t">がんばるほど、<br><em>メダル</em>が育つ</div></div><div class="vz"><div class="meds"><i style="background:#B8733A">銅</i><i style="background:#9AA3AD">銀</i><i style="background:#D9A21B">金</i><i style="background:#35B4C8">P</i><i style="background:#7B4FC9">レ</i><i style="background:#E4472E">神</i></div></div>',
-    '<div class="tx"><div class="pill">しかも</div><div class="t">先生には<br><em>分析ページ</em>つき</div></div><div class="vz"><div class="cells"><i></i><i></i><i class="lt"></i><i></i><i></i><i></i><i class="lt"></i><i></i><i></i><i></i><i class="lt"></i><i></i><i></i><i></i><i class="lt"></i><i></i><i></i><i></i><i class="lt"></i><i></i><i></i></div></div>'
-  ]};
-  function slideWin(id){ var s = SLIDES[id];
-    return '<div class="lw">' + s.map(function(h, i){ return '<div class="sl' + (i ? '' : ' on') + '">' + h + '</div>'; }).join("") + '</div>' +
-      '<div class="ld">' + s.map(function(_, i){ return '<b' + (i ? '' : ' class="on"') + '></b>'; }).join("") + '</div>'; }
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion:reduce)").matches;
   function tick(){
     if (reduce || document.hidden) return;
@@ -598,18 +576,16 @@ var APPS = DATA.apps || [];
   $("quick").innerHTML = qs.length ? '<span>よく使われることば：</span>' + qs.slice(0, 6).map(function(t){ return '<button type="button" data-q="' + esc(t) + '">' + esc(t) + '</button>'; }).join("") : "";
   $("quick").addEventListener("click", function(e){ var b = e.target.closest("button"); if (!b) return; $("q").value = b.getAttribute("data-q"); render(); $("apps").scrollIntoView({behavior:"smooth"}); });
 
-  // 注目のアプリ（いちばん上の行）
+  // 上の帯：いちばん新しいアプリ（いちばん上の行）
   var F = APPS[0];
   if (F) {
-    $("topNew").textContent = F.name + " を公開しました";
-    var free = (F.tags || []).indexOf("無料") >= 0;
-    $("feat").innerHTML = '<div class="featured reveal">' +
-      '<div class="fwin thumb' + (SLIDES[F.id] ? ' live' : '') + '">' + (SLIDES[F.id] ? slideWin(F.id) : '<div class="cic" style="width:120px;height:120px;border-radius:30px"><b style="font-size:44px">' + esc(F.big) + '</b><small style="font-size:14px">' + esc(F.bigSmall) + '</small></div>') + '</div>' +
-      '<div class="fbody"><span class="kicker">' + esc(F.grade) + '・' + esc(F.subject) + '</span><h3>' + esc(F.name) + '</h3>' +
-        (free ? '<span class="price">無料</span>' : '') + '<p>' + esc(F.desc) + '</p>' +
-        '<div class="fbtns">' + (F.tryUrl ? '<a class="btn main" href="' + esc(F.tryUrl) + '">かんたんに：いますぐ遊ぶ</a>' : '') + '<a class="btn ' + (F.tryUrl ? 'ghost' : 'main') + (F.copyUrl ? '' : ' off') + '" href="' + (F.copyUrl ? esc(F.copyUrl) : '#') + '">' + (F.tryUrl ? 'どっぷり：ひな形をコピー' : 'ひな形をコピー') + '</a><button class="btn ghost" id="featMore">くわしく見る</button></div></div></div>';
-    $("featMore").addEventListener("click", function(){ open(F.id); });
-  } else { $("featured").style.display = "none"; }
+    var fs = SHOTS[F.id];
+    $("topNew").textContent = F.name;
+    $("newSub").textContent = F.grade + "・" + F.subject;
+    if (fs && fs.length) $("newImg").src = fs[0].src; else $("newImg").style.display = "none";
+    $("newBand").hidden = false;
+    $("newBand").addEventListener("click", function(){ open(F.id); });
+  }
 
   function card(a){
     var sh = SHOTS[a.id];
@@ -705,6 +681,7 @@ var APPS = DATA.apps || [];
     $("mTitle").textContent = a.name;
     $("mLead").textContent = a.desc;
     $("mBody").innerHTML =
+      (SHOTS[id] ? '<div class="shots">' + SHOTS[id].map(function(x){ return '<figure><img src="' + x.src + '" alt="" loading="lazy"><figcaption>' + x.c + '</figcaption></figure>'; }).join("") + '</div>' : '') +
       twoWays(a) +
       (COUNTS.copy[id] ? '<p class="copyn">これまでに <b>' + COUNTS.copy[id] + '</b>人の先生がコピーページへ進みました</p>' : '') +
       '<h4>できること</h4><div class="feat">' + a.features.map(function(f){ return '<div><b>' + esc(f[0]) + '</b>' + esc(f[1]) + '</div>'; }).join("") + '</div>' +
