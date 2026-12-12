@@ -342,6 +342,16 @@
         </div>
       </div>
 
+      <!-- ========== おんぷのしゅるい ========== -->
+      <div class="rounded-2xl bg-cream/80 border border-cardBorder p-3 sm:p-4">
+        <p class="text-xs sm:text-sm font-bold text-gray-700 mb-2">つかう おんぷを えらぼう</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnModeQuarter" type="button" aria-pressed="true"></button>
+          <button id="btnModeEighth" type="button" aria-pressed="false"></button>
+        </div>
+        <p id="noteModeHint" class="text-[11px] text-gray-500 mt-2"></p>
+      </div>
+
       <!-- ========== モードA：えらんでつくる（例示・ステップ作曲モード） ========== -->
       <div id="guidedModePanel" class="space-y-5">
         <div class="bg-cream/80 rounded-2xl p-3 sm:p-4 border border-cardBorder">
@@ -907,6 +917,11 @@
       // 16ステップの曲データ（各要素は鳴らす noteIndex の配列）
       steps: Array.from({ length: TOTAL_STEPS }, () => []),
 
+      // おんぷのしゅるい：'quarter'＝4分音符だけ ／ 'eighth'＝4分音符と8分音符
+      noteMode: 'quarter',
+      split: Array(TOTAL_STEPS).fill(false),            // true の拍は「たた」（8分音符2つ）
+      off: Array.from({ length: TOTAL_STEPS }, () => []), // 「たた」の後ろの音
+
       // 例示モード用状態
       activeMeasure: 0,
       exampleSeed: 0,
@@ -1159,6 +1174,96 @@
 
     let playbackInterval = null;
     let previewTimers = [];
+    let offTimer = null; // 「たた」の後ろの音
+
+    function hasAnySongNote() {
+      return state.steps.some((s, i) => s.length > 0 || (state.split[i] && state.off[i].length > 0));
+    }
+    function beatHasNote(i) {
+      return state.steps[i].length > 0 || (state.split[i] && state.off[i].length > 0);
+    }
+    function resetRhythmParts() {
+      state.split = Array(TOTAL_STEPS).fill(false);
+      state.off = Array.from({ length: TOTAL_STEPS }, () => []);
+    }
+
+    /** 8分音符モードでは、れいにも「たた」を入れる */
+    function getExamples(measureIdx, seed) {
+      const list = generateMeasureExamples(measureIdx, seed);
+      if (state.noteMode !== 'eighth') return list;
+      const allowed = getSortedAllowedNotes();
+      const patterns = [[1], [0, 2], [2], [0, 1]];
+      return list.map((ex, i) => {
+        const split = [false, false, false, false];
+        const off = [[], [], [], []];
+        patterns[i % 4].forEach(b => {
+          if (!ex.steps[b] || ex.steps[b].length === 0) return;
+          const first = ex.steps[b][0];
+          const pos = allowed.indexOf(first);
+          const next = (i % 2 === 0 || pos < 0) ? first : (allowed[pos + 1] ?? allowed[pos - 1] ?? first);
+          split[b] = true;
+          off[b] = [next];
+        });
+        return { ...ex, id: ex.id + '_8', split, off };
+      });
+    }
+
+    function renderNoteModeControls() {
+      const eighth = state.noteMode === 'eighth';
+      const base = 'rounded-xl border px-2 py-2.5 text-xs sm:text-sm font-extrabold cursor-pointer transition ';
+      const on = 'bg-brandBlue text-white border-brandBlue shadow-sm';
+      const no = 'bg-white text-gray-700 border-cardBorder';
+      const q = document.getElementById('btnModeQuarter');
+      const e = document.getElementById('btnModeEighth');
+      q.className = base + (eighth ? no : on);
+      e.className = base + (eighth ? on : no);
+      q.setAttribute('aria-pressed', String(!eighth));
+      e.setAttribute('aria-pressed', String(eighth));
+      q.innerHTML = '4分音符だけ<br><span class="text-[11px] font-bold">たん</span>';
+      e.innerHTML = '4分音符と8分音符<br><span class="text-[11px] font-bold">たん・たた</span>';
+      document.getElementById('noteModeHint').textContent = eighth
+        ? 'じゆうにつくる では、マス目の上の「たん」を押すと「たた」に変わるよ。'
+        : '1つの拍に、音が1つ入るよ。';
+    }
+
+    function applyNoteMode(mode) {
+      stopPlayback();
+      clearPreviewTimers();
+      state.noteMode = mode;
+      if (mode === 'quarter') {
+        for (let i = 0; i < TOTAL_STEPS; i++) {
+          if (state.split[i] && state.steps[i].length === 0) state.steps[i] = [...state.off[i]];
+        }
+        resetRhythmParts();
+      }
+      state.selectedExampleIds = [null, null, null, null];
+      try { localStorage.setItem('saratto_sakkyoku_notemode', mode); } catch (e) {}
+      renderNoteModeControls();
+      renderGuidedMode();
+      renderSequencerGrid();
+    }
+
+    function changeNoteMode(mode) {
+      if (mode === state.noteMode) return;
+      if (mode === 'quarter' && state.split.some(Boolean)) {
+        openConfirmModal('4分音符だけに しますか？', '「たた」の ところは、1つの音（たん）に なります。', () => applyNoteMode(mode));
+        return;
+      }
+      applyNoteMode(mode);
+    }
+
+    function toggleBeatSplit(i) {
+      if (state.split[i]) {
+        if (state.steps[i].length === 0) state.steps[i] = [...state.off[i]];
+        state.off[i] = [];
+        state.split[i] = false;
+      } else {
+        state.split[i] = true;
+      }
+      state.selectedExampleIds[Math.floor(i / 4)] = null;
+      renderSequencerGrid();
+      renderGuidedOverview();
+    }
 
     function clearPreviewTimers() {
       previewTimers.forEach(id => clearTimeout(id));
@@ -1171,7 +1276,7 @@
     }
 
     async function startPlayback() {
-      const hasAnyNote = state.steps.some(s => s.length > 0);
+      const hasAnyNote = hasAnySongNote();
       if (!hasAnyNote && state.rhythm === 'none') {
         showToast('まずは 音符を おくか、れいから えらんでみよう！');
         return;
@@ -1207,14 +1312,24 @@
 
       state.currentPlayStep = nextStep;
       const notes = state.steps[nextStep];
+      const split = state.split[nextStep];
       if (notes && notes.length > 0) {
-        playNotesNow(notes, '4n');
+        playNotesNow(notes, split ? '8n' : '4n');
       }
       triggerRhythmBeat(nextStep);
-      highlightPlayingStep(nextStep);
+      highlightPlayingStep(nextStep, 0);
+      if (split) {
+        clearTimeout(offTimer);
+        offTimer = setTimeout(() => {
+          if (!state.isPlaying) return;
+          playNotesNow(state.off[nextStep], '8n');
+          highlightPlayingStep(nextStep, 1);
+        }, getStepDurationMs() / 2);
+      }
     }
 
     function stopPlayback(updateUI = true) {
+      clearTimeout(offTimer);
       if (playbackInterval) {
         clearInterval(playbackInterval);
         playbackInterval = null;
@@ -1252,11 +1367,11 @@
       }
     }
 
-    function highlightPlayingStep(stepIdx) {
+    function highlightPlayingStep(stepIdx, half = 0) {
       // マス目シーケンサーのハイライト更新
       document.querySelectorAll('[data-step-col]').forEach(el => {
         const col = Number(el.getAttribute('data-step-col'));
-        if (col === stepIdx) {
+        if (col === stepIdx && Number(el.getAttribute('data-half') || 0) === half) {
           el.classList.add('bg-brandBlueSoft/70');
           if (el.getAttribute('data-has-note') === 'true') {
             el.classList.add('note-playing');
@@ -1299,7 +1414,7 @@
     /**
      * 例示カードの1小節フレーズ（4拍）を試聴する
      */
-    async function previewExamplePhrase(phraseSteps, cardEl) {
+    async function previewExamplePhrase(phraseSteps, cardEl, split = [], off = []) {
       const ok = await ensureAudioReady();
       if (!ok) return;
       stopPlayback();
@@ -1313,10 +1428,13 @@
       phraseSteps.forEach((notes, i) => {
         const t = setTimeout(() => {
           if (notes.length > 0) {
-            playNotesNow(notes, '8n');
+            playNotesNow(notes, split[i] ? '16n' : '8n');
           }
         }, i * stepMs);
         previewTimers.push(t);
+        if (split[i]) {
+          previewTimers.push(setTimeout(() => playNotesNow(off[i], '16n'), i * stepMs + stepMs / 2));
+        }
       });
 
       const endTimer = setTimeout(() => {
@@ -1656,7 +1774,7 @@
       selectorRow.innerHTML = '';
       MEASURE_META.forEach((meta, mIdx) => {
         const isCurrent = state.activeMeasure === mIdx;
-        const hasNotes = state.steps.slice(mIdx * 4, mIdx * 4 + 4).some(s => s.length > 0);
+        const hasNotes = [0, 1, 2, 3].some(b => beatHasNote(mIdx * 4 + b));
         const btn = document.createElement('button');
         btn.type = 'button';
         btn.className = `p-2.5 rounded-xl border text-left transition cursor-pointer ${
@@ -1687,7 +1805,7 @@
       promptEl.textContent = MEASURE_META[state.activeMeasure].prompt;
 
       // 3. 4つのメロディ例カードを描画
-      const examples = generateMeasureExamples(state.activeMeasure, state.exampleSeed);
+      const examples = getExamples(state.activeMeasure, state.exampleSeed);
       cardsGrid.innerHTML = '';
 
       examples.forEach(ex => {
@@ -1700,7 +1818,14 @@
         }`;
 
         // 4拍分の音符バッジを視覚化
-        const stepsPreviewHtml = ex.steps.map(stepNotes => {
+        const stepsPreviewHtml = ex.steps.map((stepNotes, bi) => {
+          if (ex.split && ex.split[bi]) {
+            const two = [stepNotes[0], ex.off[bi][0]].map(k => {
+              const n = NOTES[k];
+              return `<div class="h-10 rounded-lg border flex items-center justify-center font-extrabold text-xs" style="background-color:${n.softBg}; border-color:${n.border}; color:${n.text};">${n.short}</div>`;
+            }).join('');
+            return `<div class="grid grid-cols-2 gap-0.5">${two}</div>`;
+          }
           if (!stepNotes || stepNotes.length === 0) {
             return `<div class="h-10 rounded-xl bg-cream border border-dashed border-cardBorder flex items-center justify-center text-[11px] text-gray-400 font-bold">うん</div>`;
           }
@@ -1741,7 +1866,7 @@
         `;
 
         card.querySelector('.btn-preview-ex').addEventListener('click', () => {
-          previewExamplePhrase(ex.steps, card);
+          previewExamplePhrase(ex.steps, card, ex.split, ex.off);
         });
         card.querySelector('.btn-pick-ex').addEventListener('click', () => {
           applyExampleToMeasure(state.activeMeasure, ex);
@@ -1768,7 +1893,14 @@
           renderGuidedMode();
         });
 
-        const miniNotesHtml = measureSteps.map(sn => {
+        const miniNotesHtml = measureSteps.map((sn, bi) => {
+          const at = m * 4 + bi;
+          if (state.split[at]) {
+            const two = [sn, state.off[at]].map(a => a.length
+              ? `<span class="h-6 rounded text-[9px] font-extrabold flex items-center justify-center text-white" style="background-color:${NOTES[a[0]].color};">${NOTES[a[0]].short}</span>`
+              : `<span class="h-6 rounded bg-gray-100"></span>`).join('');
+            return `<span class="grid grid-cols-2 gap-px">${two}</span>`;
+          }
           if (!sn || sn.length === 0) {
             return `<span class="h-6 rounded-md bg-gray-100 text-gray-400 text-[10px] font-bold flex items-center justify-center">・</span>`;
           }
@@ -1792,9 +1924,15 @@
       if (!container) return;
       container.innerHTML = '';
 
+      // 「たた」の拍は はばを広くする
+      const eighth = state.noteMode === 'eighth';
+      const cols = '84px ' + state.split.map(s => s ? 'minmax(68px,2fr)' : 'minmax(36px,1fr)').join(' ');
+      container.style.minWidth = (84 + state.split.reduce((w, s) => w + (s ? 68 : 36), 0)) + 'px';
+
       // 1. 小節ヘッダー行
       const headerRow = document.createElement('div');
-      headerRow.className = 'grid grid-cols-[84px_repeat(16,minmax(0,1fr))] bg-cream/90 border-b border-cardBorder text-[11px] font-bold text-gray-500';
+      headerRow.style.gridTemplateColumns = cols;
+      headerRow.className = 'grid bg-cream/90 border-b border-cardBorder text-[11px] font-bold text-gray-500';
 
       const corner = document.createElement('div');
       corner.className = 'sticky left-0 z-10 bg-cream px-2 py-2 border-r border-cardBorder text-center';
@@ -1812,6 +1950,17 @@
         cell.innerHTML = beatInMeasure === 1
           ? `<span class="text-brandBlue font-extrabold">${measureNum}小節</span>`
           : `<span class="text-gray-400">${beatInMeasure}</span>`;
+        if (eighth) {
+          const tb = document.createElement('button');
+          tb.type = 'button';
+          tb.className = 'mt-1 w-[32px] py-1 rounded-md border text-[10px] font-extrabold cursor-pointer ' +
+            (state.split[s] ? 'bg-brandBlue text-white border-brandBlue' : 'bg-white text-gray-600 border-cardBorder');
+          tb.textContent = state.split[s] ? 'たた' : 'たん';
+          tb.setAttribute('aria-label', `${measureNum}小節 ${beatInMeasure}拍目の リズムを変える`);
+          tb.addEventListener('click', () => toggleBeatSplit(s));
+          cell.appendChild(document.createElement('br'));
+          cell.appendChild(tb);
+        }
         headerRow.appendChild(cell);
       }
       container.appendChild(headerRow);
@@ -1824,7 +1973,8 @@
         if (!isAllowed && state.hideLockedRows) return;
 
         const row = document.createElement('div');
-        row.className = `grid grid-cols-[84px_repeat(16,minmax(0,1fr))] border-b border-gray-100 last:border-b-0 ${
+        row.style.gridTemplateColumns = cols;
+        row.className = `grid border-b border-gray-100 last:border-b-0 ${
           isAllowed ? 'bg-white' : 'bg-gray-50/90'
         }`;
 
@@ -1853,13 +2003,17 @@
 
         // 16拍分のマス目
         for (let s = 0; s < TOTAL_STEPS; s++) {
-          const hasNote = state.steps[s].includes(note.index);
+          const beatWrap = document.createElement('div');
+          beatWrap.className = 'flex';
+          for (let half = 0; half < (state.split[s] ? 2 : 1); half++) {
+          const hasNote = (half ? state.off[s] : state.steps[s]).includes(note.index);
           const isMeasureStart = s % 4 === 0 && s > 0;
           const cellWrap = document.createElement('div');
           cellWrap.setAttribute('data-step-col', String(s));
+          cellWrap.setAttribute('data-half', String(half));
           cellWrap.setAttribute('data-has-note', hasNote ? 'true' : 'false');
-          cellWrap.className = `p-1 flex items-center justify-center ${
-            isMeasureStart ? 'border-l-2 border-cardBorder' : 'border-l border-gray-100'
+          cellWrap.className = `${state.split[s] ? 'px-0.5 py-1' : 'p-1'} flex-1 flex items-center justify-center ${
+            half ? 'border-l border-dashed border-gray-200' : isMeasureStart ? 'border-l-2 border-cardBorder' : 'border-l border-gray-100'
           } ${Math.floor(s / 4) % 2 === 1 ? 'bg-cream/30' : ''}`;
 
           const cellBtn = document.createElement('button');
@@ -1888,7 +2042,7 @@
               showToast(`${note.label} は 今つかえない音階だよ`);
               return;
             }
-            setCellNote(note.index, s, hasNote ? 'remove' : 'add');
+            setCellNote(note.index, s, hasNote ? 'remove' : 'add', half);
           });
           cellBtn.addEventListener('pointerdown', (e) => {
             // 指・ペンは click で処理する（スクロール中は click が起きない）
@@ -1901,24 +2055,26 @@
             }
             state.isPointerDown = true;
             state.pointerAction = hasNote ? 'remove' : 'add';
-            setCellNote(note.index, s, state.pointerAction);
+            setCellNote(note.index, s, state.pointerAction, half);
           });
 
           cellBtn.addEventListener('pointerenter', () => {
             if (!state.isPointerDown) return;
             if (!isAllowed && state.pointerAction === 'add') return;
-            setCellNote(note.index, s, state.pointerAction);
+            setCellNote(note.index, s, state.pointerAction, half);
           });
 
           cellWrap.appendChild(cellBtn);
-          row.appendChild(cellWrap);
+          beatWrap.appendChild(cellWrap);
+          }
+          row.appendChild(beatWrap);
         }
 
         container.appendChild(row);
       });
 
       if (state.isPlaying && state.currentPlayStep >= 0) {
-        highlightPlayingStep(state.currentPlayStep);
+        highlightPlayingStep(state.currentPlayStep, 0);
       }
     }
 
@@ -2249,15 +2405,17 @@
       const startStep = measureIdx * 4;
       for (let i = 0; i < 4; i++) {
         state.steps[startStep + i] = [...example.steps[i]];
+        state.split[startStep + i] = Boolean(example.split && example.split[i]);
+        state.off[startStep + i] = example.off ? [...example.off[i]] : [];
       }
       state.selectedExampleIds[measureIdx] = example.id;
       state.usedGuidedHelper = true; // 例示を使ったことを記録（完成時 +5点コース）
 
-      previewExamplePhrase(example.steps, null);
+      previewExamplePhrase(example.steps, null, example.split, example.off);
 
       const nextMeasure = measureIdx + 1;
       if (nextMeasure < 4) {
-        const nextEmpty = state.steps.slice(nextMeasure * 4, nextMeasure * 4 + 4).every(s => s.length === 0);
+        const nextEmpty = ![0, 1, 2, 3].some(b => beatHasNote(nextMeasure * 4 + b));
         if (nextEmpty) {
           setTimeout(() => {
             state.activeMeasure = nextMeasure;
@@ -2276,23 +2434,24 @@
     /**
      * マス目の音符を追加／削除する
      */
-    function setCellNote(noteIndex, stepIdx, action) {
-      const current = state.steps[stepIdx];
+    function setCellNote(noteIndex, stepIdx, action, half = 0) {
+      const list = half ? state.off : state.steps;
+      const current = list[stepIdx];
       if (action === 'add') {
         if (!current.includes(noteIndex)) {
           if (state.chordMode) {
-            state.steps[stepIdx] = [...current, noteIndex].sort((a, b) => a - b);
+            list[stepIdx] = [...current, noteIndex].sort((a, b) => a - b);
           } else {
-            state.steps[stepIdx] = [noteIndex];
+            list[stepIdx] = [noteIndex];
           }
           playNotesNow([noteIndex], '8n');
         }
       } else {
-        state.steps[stepIdx] = current.filter(n => n !== noteIndex);
+        list[stepIdx] = current.filter(n => n !== noteIndex);
       }
 
       // もし全マスが空になったら例示使用フラグもリセットする
-      const hasAny = state.steps.some(s => s.length > 0);
+      const hasAny = hasAnySongNote();
       if (!hasAny) {
         state.usedGuidedHelper = false;
       }
@@ -2392,10 +2551,12 @@
       stopPlayback();
       const seed = Math.floor(Math.random() * 100);
       for (let m = 0; m < 4; m++) {
-        const examples = generateMeasureExamples(m, seed + m);
+        const examples = getExamples(m, seed + m);
         const picked = examples[Math.floor(Math.random() * examples.length)];
         for (let i = 0; i < 4; i++) {
           state.steps[m * 4 + i] = [...picked.steps[i]];
+          state.split[m * 4 + i] = Boolean(picked.split && picked.split[i]);
+          state.off[m * 4 + i] = picked.off ? [...picked.off[i]] : [];
         }
         state.selectedExampleIds[m] = null;
       }
@@ -2414,7 +2575,7 @@
       const allowed = getSortedAllowedNotes();
       let changedCount = 0;
 
-      state.steps = state.steps.map(stepNotes => {
+      const snap = stepNotes => {
         const mapped = stepNotes.map(n => {
           if (state.allowedNotes.has(n)) return n;
           changedCount++;
@@ -2430,7 +2591,9 @@
           return closest;
         });
         return Array.from(new Set(mapped)).sort((a, b) => a - b);
-      });
+      };
+      state.steps = state.steps.map(snap);
+      state.off = state.off.map(snap);
 
       renderSequencerGrid();
       renderGuidedMode();
@@ -2447,6 +2610,7 @@
     function clearSongData() {
       stopPlayback();
       state.steps = Array.from({ length: TOTAL_STEPS }, () => []);
+      resetRhythmParts();
       state.selectedExampleIds = [null, null, null, null];
       state.activeMeasure = 0;
       state.usedGuidedHelper = false;
@@ -2561,7 +2725,7 @@
     }
 
     function saveCurrentSong(title, introText) {
-      const hasAnyNote = state.steps.some(s => s.length > 0);
+      const hasAnyNote = hasAnySongNote();
       if (!hasAnyNote) {
         showToast('音符を 1つ以上 おいてから 保存してね！');
         return;
@@ -2612,6 +2776,9 @@
         intro: cleanIntro,
         date: dateStr,
         steps: state.steps.map(s => [...s]),
+        noteMode: state.noteMode,
+        split: [...state.split],
+        off: state.off.map(s => [...s]),
         activeScaleId: state.activeScaleId,
         allowedNotes: Array.from(state.allowedNotes),
         instrument: state.instrument,
@@ -2650,6 +2817,11 @@
     async function loadSavedSong(song) {
       stopPlayback();
       state.steps = song.steps.map(s => [...s]);
+      resetRhythmParts();
+      if (song.split) state.split = [...song.split];
+      if (song.off) state.off = song.off.map(s => [...s]);
+      state.noteMode = song.noteMode === 'eighth' ? 'eighth' : 'quarter';
+      renderNoteModeControls();
       state.activeScaleId = song.activeScaleId || 'custom';
       state.allowedNotes = new Set(song.allowedNotes || [0, 1, 2, 3, 4, 5, 6, 7]);
       state.instrument = song.instrument || 'piano';
@@ -2812,7 +2984,7 @@
 
       // 保存モーダルを開く共通処理
       const openSaveFlow = () => {
-        const hasAnyNote = state.steps.some(s => s.length > 0);
+        const hasAnyNote = hasAnySongNote();
         if (!hasAnyNote) {
           showToast('音符を 1つ以上 おいてから 保存してね！');
           return;
@@ -2901,6 +3073,10 @@
     // ページ読み込み完了後にアプリを初期化
     window.onload = function () {
       loadPersistedData();
+      try { if (localStorage.getItem('saratto_sakkyoku_notemode') === 'eighth') state.noteMode = 'eighth'; } catch (e) {}
+      document.getElementById('btnModeQuarter').addEventListener('click', () => changeNoteMode('quarter'));
+      document.getElementById('btnModeEighth').addEventListener('click', () => changeNoteMode('eighth'));
+      renderNoteModeControls();
       renderScaleControls();
       renderInstrumentControls();
       renderIntroHelperChips();
