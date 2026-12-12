@@ -1,0 +1,3106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>さらっと小数（3年）</title>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* ===== デザイン変数（さらっとシリーズ共通） ===== */
+:root {
+  --bg: #f6f3ec;
+  --card: #fff;
+  --ink: #2b2a28;
+  --sub: #77736b;
+  --line: #e3ded3;
+  --main: #2f6f9f;
+  --main2: #e8f1f8;
+  --ok: #2e9d62;
+  --ng: #d9534f;
+  --hi: #ff6b3d;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+body {
+  margin: 0;
+  font-family: "Zen Maru Gothic", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  padding-bottom: 24px;
+}
+
+/* 問題画面では画面全体の縦スクロールを0にする */
+body.quiz-active {
+  height: 100dvh;
+  min-height: 100dvh;
+  overflow: hidden;
+  padding-bottom: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.hidden {
+  display: none !important;
+}
+
+ruby rt {
+  font-size: 0.52em;
+  font-weight: 700;
+  color: var(--sub);
+}
+
+/* ===== ヘッダー ===== */
+.top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: var(--card);
+  border-bottom: 2px solid var(--line);
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  flex-shrink: 0;
+}
+
+.top-home-btn {
+  min-height: 44px;
+  padding: 6px 14px;
+  font-size: 15px;
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 2px solid var(--line);
+  box-shadow: 0 2px 0 var(--line);
+}
+
+.top-title {
+  font-size: 20px;
+  font-weight: 900;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.num-badge {
+  font-size: 13px;
+  font-weight: 900;
+  background: var(--bg);
+  border: 2px solid var(--line);
+  color: var(--sub);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.pill {
+  background: var(--main2);
+  color: var(--main);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 16px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+/* ===== メダル ===== */
+.medal {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  font-weight: 900;
+  font-size: 13px;
+  color: #fff;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2), 0 2px 4px rgba(0, 0, 0, 0.12);
+}
+
+.medal.none {
+  background: var(--line);
+  color: var(--sub);
+  box-shadow: none;
+  font-size: 11px;
+}
+
+.medal.bronze {
+  background: linear-gradient(135deg, #e09b63, #a15823);
+}
+
+.medal.silver {
+  background: linear-gradient(135deg, #e6ebf0, #8f9ba8);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.medal.gold {
+  background: linear-gradient(135deg, #ffe066, #d49413);
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.medal.platinum {
+  background: linear-gradient(135deg, #b8f2ff, #7c8cff 50%, #f5a6e6);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.medal.gold::after,
+.medal.platinum::after {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -80%;
+  width: 55%;
+  height: 200%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.78), transparent);
+  transform: rotate(25deg);
+  animation: shine 2.4s infinite ease-in-out;
+}
+
+@keyframes shine {
+  0% { left: -80%; }
+  45%, 100% { left: 140%; }
+}
+
+.medal.lg {
+  width: 84px;
+  height: 84px;
+  font-size: 28px;
+  box-shadow: inset 0 -5px 0 rgba(0, 0, 0, 0.22), 0 6px 16px rgba(0, 0, 0, 0.16);
+}
+
+/* ===== レイアウト・カード ===== */
+.wrap {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 16px;
+}
+
+.wrap.quiz-mode {
+  max-width: 100%;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+}
+
+.card {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+  margin-bottom: 14px;
+}
+
+/* ===== ボタン基本（さらっとシリーズ共通） ===== */
+button {
+  font-family: inherit;
+  cursor: pointer;
+  min-height: 52px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-size: 24px;
+  font-weight: 900;
+  box-shadow: 0 3px 0 var(--line);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.15s ease;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+}
+
+button:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--line);
+}
+
+button:disabled {
+  cursor: default;
+}
+
+button.main {
+  background: var(--main);
+  border-color: var(--main);
+  color: #fff;
+  box-shadow: 0 3px 0 #1f4f73;
+  font-size: 19px;
+  width: 100%;
+}
+
+button.main:active:not(:disabled) {
+  box-shadow: 0 1px 0 #1f4f73;
+}
+
+button.ok-main {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+  box-shadow: 0 3px 0 #1e6e43;
+  font-size: 19px;
+  width: 100%;
+}
+
+button.ok-main:active:not(:disabled) {
+  box-shadow: 0 1px 0 #1e6e43;
+}
+
+button.sub-btn {
+  background: var(--bg);
+  border-color: var(--line);
+  color: var(--ink);
+  box-shadow: 0 3px 0 var(--line);
+  font-size: 17px;
+}
+
+button.ok {
+  background: #dff4e8 !important;
+  border-color: var(--ok) !important;
+  color: #1d6b42 !important;
+  box-shadow: 0 3px 0 var(--ok) !important;
+  animation: popOk 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+button.ng {
+  background: #fbe3e2 !important;
+  border-color: var(--ng) !important;
+  color: #b8403c !important;
+  box-shadow: 0 3px 0 #d99b98 !important;
+  opacity: 0.78;
+  animation: shakeNg 0.28s ease;
+}
+
+@keyframes popOk {
+  0% { transform: scale(0.95); }
+  55% { transform: scale(1.04); }
+  100% { transform: scale(1); }
+}
+
+@keyframes shakeNg {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+/* ===== 出席番号選択画面 ===== */
+.num-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.num-btn {
+  min-height: 58px;
+  font-size: 24px;
+}
+
+/* ===== ホーム画面 ===== */
+.status-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.status-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.status-pts {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--main);
+  line-height: 1.1;
+}
+
+.status-next {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sub);
+  margin-top: 4px;
+}
+
+.medal-shelf {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.shelf-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--sub);
+}
+
+.shelf-item .medal {
+  width: 32px;
+  height: 32px;
+  font-size: 11px;
+}
+
+.section-label {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--sub);
+  margin: 14px 4px 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stage-list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 620px) {
+  .stage-list {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.stage-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  text-align: left;
+  padding: 14px 16px;
+  min-height: 92px;
+  gap: 6px;
+}
+
+.stage-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.stage-tag {
+  background: var(--main2);
+  color: var(--main);
+  font-size: 13px;
+  font-weight: 900;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.stage-clear-tag {
+  background: #dff4e8;
+  color: var(--ok);
+  font-size: 12px;
+  font-weight: 900;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.stage-name {
+  font-size: 19px;
+  font-weight: 900;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.stage-desc {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sub);
+}
+
+/* のびしろコーナー */
+.nobi-card {
+  border-color: #f3c4b3;
+  background: #fffaf8;
+}
+
+.nobi-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.nobi-title {
+  font-size: 19px;
+  font-weight: 900;
+  color: var(--hi);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.nobi-count {
+  background: var(--hi);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 900;
+  padding: 3px 11px;
+  border-radius: 999px;
+}
+
+.nobi-sub {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sub);
+  margin-top: 4px;
+}
+
+.nobi-btn {
+  background: var(--hi);
+  border-color: var(--hi);
+  color: #fff;
+  box-shadow: 0 3px 0 #c9461d;
+  font-size: 18px;
+  padding: 10px 20px;
+  min-width: 170px;
+}
+
+.nobi-btn:active:not(:disabled) {
+  box-shadow: 0 1px 0 #c9461d;
+}
+
+/* ===== 問題画面（左：操作パネル / 右：画面いっぱいの手書きノート） ===== */
+#viewQuiz {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.quiz-layout {
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  align-items: stretch;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+.quiz-left {
+  width: 280px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-height: 0;
+}
+
+.quiz-right {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 760px) {
+  .quiz-layout {
+    flex-direction: column;
+  }
+  .quiz-right {
+    order: 1;
+    flex: none;
+  }
+  .quiz-left {
+    order: 2;
+    width: 100%;
+    flex: 1;
+    overflow-y: auto;
+  }
+}
+
+.left-panel-card {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  padding: 10px 12px;
+  flex-shrink: 0;
+}
+
+.q-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.bar {
+  height: 8px;
+  background: var(--line);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.bar i {
+  display: block;
+  height: 100%;
+  width: 20%;
+  background: var(--main);
+  border-radius: 99px;
+  transition: width 0.3s ease;
+}
+
+/* ===== 手書きノート（全問題うっすら方眼マス・ズーム＆スクロール対応） ===== */
+.note-card {
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 18px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+@media (max-width: 760px) {
+  .note-card {
+    height: 40dvh;
+    flex: none;
+  }
+}
+
+.note-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  touch-action: none;
+  background: #f0ece3;
+}
+
+.note-sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1120px;
+  height: 1120px;
+  transform-origin: 0 0;
+  background-color: #ffffff;
+  background-image:
+    linear-gradient(to right, rgba(47, 111, 159, 0.13) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(47, 111, 159, 0.13) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.note-content {
+  position: relative;
+  z-index: 1;
+  padding: 18px 22px;
+  pointer-events: none;
+}
+
+.q-text {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.55;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--hi);
+  color: #fff;
+  font-size: 19px;
+  font-weight: 900;
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* 図解エリア */
+.visual-box {
+  margin-top: 14px;
+  padding: 10px;
+  background: rgba(250, 249, 245, 0.88);
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.visual-box svg {
+  max-width: 100%;
+  height: auto;
+  display: block;
+}
+
+/* 分数表示（上下の縦書き） */
+.frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  vertical-align: middle;
+  line-height: 1.05;
+  margin: 0 3px;
+  font-size: 0.88em;
+}
+
+.frac .top-n {
+  border-bottom: 2.5px solid currentColor;
+  padding: 0 4px 2px;
+}
+
+.frac .bot-n {
+  padding: 2px 4px 0;
+}
+
+/* 見本筆算（○×問題用） */
+.hissan {
+  display: inline-grid;
+  grid-template-columns: 30px 96px;
+  font-size: 28px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  line-height: 1.35;
+  text-align: right;
+  padding: 8px 16px;
+  background: #fff;
+  border-radius: 12px;
+  border: 2px solid var(--line);
+}
+
+.hissan-a {
+  grid-column: 2;
+}
+
+.hissan-op {
+  grid-column: 1;
+  text-align: left;
+  color: var(--main);
+}
+
+.hissan-b {
+  grid-column: 2;
+}
+
+.hissan-line {
+  grid-column: 1 / -1;
+  height: 3px;
+  background: var(--ink);
+  margin: 4px 0;
+  border-radius: 2px;
+}
+
+.hissan-ans {
+  grid-column: 2;
+  color: var(--hi);
+}
+
+/* 手書き用40px方眼筆算グリッド（4列×5行＝160×200px、ノートの40px方眼と完全一致） */
+.note-hissan-wrap {
+  position: absolute;
+  left: 40px;
+  top: 120px;
+  margin: 0;
+}
+
+.pad-hissan-grid {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, 40px);
+  grid-template-rows: repeat(5, 40px);
+  width: 160px;
+  height: 200px;
+  border-right: 1px solid rgba(47, 111, 159, 0.34);
+  border-bottom: 1px solid rgba(47, 111, 159, 0.34);
+}
+
+.pad-hissan-grid::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to right, rgba(47, 111, 159, 0.34) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(47, 111, 159, 0.34) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+}
+
+.pad-cell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 27px;
+  font-weight: 900;
+  color: var(--ink);
+  position: relative;
+}
+
+.pad-cell.op {
+  color: var(--main);
+  font-size: 24px;
+}
+
+.pad-cell.has-dot::after {
+  content: "";
+  position: absolute;
+  right: -3.5px;
+  bottom: 5px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.pad-hissan-bar {
+  grid-column: 1 / -1;
+  grid-row: 4;
+  align-self: start;
+  height: 3.5px;
+  background: var(--ink);
+  margin-top: -1.5px;
+  border-radius: 2px;
+  z-index: 1;
+}
+
+.pad-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 1120px;
+  height: 1120px;
+  z-index: 2;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.pad-canvas.pan-cursor {
+  cursor: grab;
+}
+
+.pad-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 10px;
+  background: #faf9f5;
+  border-top: 2px solid var(--line);
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.pad-tools,
+.pad-zoom-group {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+
+.pad-btn {
+  min-height: 44px;
+  padding: 4px 10px;
+  font-size: 13px;
+  border-radius: 11px;
+  background: var(--card);
+  color: var(--ink);
+  border: 2px solid var(--line);
+  box-shadow: 0 2px 0 var(--line);
+}
+
+.pad-btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--line);
+}
+
+.pad-btn.active-pen {
+  background: var(--main);
+  border-color: var(--main);
+  color: #fff;
+  box-shadow: 0 2px 0 #1f4f73;
+}
+
+.pad-btn.active-eraser {
+  background: var(--hi);
+  border-color: var(--hi);
+  color: #fff;
+  box-shadow: 0 2px 0 #c9461d;
+}
+
+.pad-btn.active-pan {
+  background: var(--ok);
+  border-color: var(--ok);
+  color: #fff;
+  box-shadow: 0 2px 0 #1e6e43;
+}
+
+.pad-btn.undo-btn {
+  background: var(--main2);
+  border-color: #b6d2e8;
+  color: var(--main);
+  box-shadow: 0 2px 0 #b6d2e8;
+}
+
+.pad-zoom-btn {
+  min-width: 44px;
+  font-size: 18px;
+  padding: 4px 8px;
+}
+
+/* ===== 回答エリア（4種類・左パネルにコンパクト配置） ===== */
+/* 1. 4択 */
+.choices {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+}
+
+@media (max-width: 760px) {
+  .choices {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.choices button {
+  min-height: 48px;
+  font-size: 22px;
+  padding: 4px 10px;
+}
+
+/* 2. ○× */
+.ox-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ox-btn {
+  min-height: 64px;
+  font-size: 30px;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ox-btn span.sub {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--sub);
+}
+
+/* 3. 入力（画面内テンキー＋キーボード対応、予測変換なし） */
+.input-display-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.input-screen {
+  min-width: 140px;
+  flex: 1;
+  min-height: 46px;
+  padding: 4px 12px;
+  background: var(--card);
+  border: 3px solid var(--main);
+  border-radius: 14px;
+  font-size: 26px;
+  font-weight: 900;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.05em;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+.input-screen.placeholder {
+  color: #bbb5a8;
+}
+
+.input-screen.ok {
+  border-color: var(--ok);
+  background: #dff4e8;
+  color: #1d6b42;
+}
+
+.input-screen.ng {
+  border-color: var(--ng);
+  background: #fbe3e2;
+  color: #b8403c;
+  animation: shakeNg 0.28s ease;
+}
+
+.input-unit {
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin: 0 auto;
+}
+
+.keypad button {
+  min-height: 46px;
+  font-size: 23px;
+  padding: 3px 8px;
+}
+
+.keypad button.key-dot {
+  background: var(--main2);
+  border-color: #b6d2e8;
+  color: var(--main);
+  box-shadow: 0 3px 0 #b6d2e8;
+}
+
+.keypad button.key-del {
+  background: #f5eceb;
+  border-color: #e4c6c3;
+  color: #a84542;
+  box-shadow: 0 3px 0 #e4c6c3;
+  font-size: 14px;
+}
+
+.keypad button.key-enter {
+  grid-column: 1 / -1;
+  background: var(--main);
+  border-color: var(--main);
+  color: #fff;
+  box-shadow: 0 3px 0 #1f4f73;
+  font-size: 18px;
+  min-height: 46px;
+}
+
+.keypad button.key-enter:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 #1f4f73;
+}
+
+/* 4. 並べかえ */
+.sort-guide {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--main);
+  margin-bottom: 6px;
+}
+
+.sort-slots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.sort-slot {
+  min-width: 50px;
+  min-height: 44px;
+  border: 2.5px dashed var(--main);
+  border-radius: 12px;
+  background: #f4f9fc;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 4px 6px;
+}
+
+.sort-slot.filled {
+  border-style: solid;
+  background: var(--card);
+  box-shadow: 0 2px 0 var(--line);
+}
+
+.sort-slot.ok {
+  border-color: var(--ok);
+  background: #dff4e8;
+  color: #1d6b42;
+}
+
+.sort-slot.ng {
+  border-color: var(--ng);
+  background: #fbe3e2;
+  color: #b8403c;
+}
+
+.sort-arrow {
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--sub);
+}
+
+.sort-pool {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.sort-chip {
+  min-height: 46px;
+  font-size: 19px;
+  padding: 4px 8px;
+}
+
+.sort-chip.used {
+  opacity: 0.35;
+  box-shadow: none;
+  transform: translateY(2px);
+}
+
+/* ===== 判定・解説 ===== */
+.feedback {
+  padding: 8px 11px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  font-size: 15px;
+  font-weight: 900;
+  line-height: 1.3;
+  display: none;
+  flex-shrink: 0;
+}
+
+.feedback.show {
+  display: block;
+  animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.feedback.ok {
+  background: #dff4e8;
+  border-color: var(--ok);
+  color: #1d6b42;
+}
+
+.feedback.ng {
+  background: #fbe3e2;
+  border-color: var(--ng);
+  color: #b8403c;
+}
+
+.feedback-exp {
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-top: 3px;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.next-wrap {
+  display: none;
+  flex-shrink: 0;
+}
+
+.next-wrap.show {
+  display: block;
+  animation: popIn 0.25s ease;
+}
+
+.next-wrap button {
+  min-height: 48px;
+  font-size: 19px;
+}
+
+/* 左下：きょうのせいかい表示カード */
+.today-card {
+  margin-top: auto;
+  background: var(--card);
+  border: 2px solid var(--line);
+  border-radius: 16px;
+  padding: 7px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.today-label {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--sub);
+}
+
+.today-val {
+  font-size: 14px;
+  font-weight: 900;
+  color: var(--ink);
+}
+
+.today-val strong {
+  font-size: 23px;
+  color: var(--ok);
+  margin-right: 2px;
+}
+
+@keyframes popIn {
+  0% { opacity: 0; transform: scale(0.94); }
+  100% { opacity: 1; transform: scale(1); }
+}
+
+/* ===== クリア画面 ===== */
+.result-card {
+  text-align: center;
+  padding: 24px 18px;
+}
+
+.result-title {
+  font-size: 26px;
+  font-weight: 900;
+  color: var(--main);
+  margin: 0 0 8px;
+}
+
+.result-big {
+  font-size: 44px;
+  font-weight: 900;
+  color: var(--hi);
+  margin: 6px 0;
+}
+
+.result-sub {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--sub);
+  margin-bottom: 16px;
+}
+
+.result-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.res-dot {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 900;
+  font-size: 15px;
+}
+
+.res-dot.first {
+  background: #dff4e8;
+  border: 2px solid var(--ok);
+  color: var(--ok);
+}
+
+.res-dot.retry {
+  background: var(--main2);
+  border: 2px solid var(--main);
+  color: var(--main);
+}
+
+.result-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+/* ===== モーダル＆ポイント演出 ===== */
+.modal-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(43, 42, 40, 0.55);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 200;
+}
+
+.modal-bg.show {
+  display: flex;
+}
+
+.modal-box {
+  background: var(--card);
+  border: 3px solid var(--line);
+  border-radius: 22px;
+  max-width: 380px;
+  width: 100%;
+  padding: 24px 20px;
+  text-align: center;
+  animation: popIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.modal-title {
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--hi);
+  margin: 0 0 14px;
+}
+
+.modal-medal-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 12px 0 14px;
+}
+
+.modal-desc {
+  font-size: 17px;
+  font-weight: 700;
+  margin-bottom: 18px;
+  line-height: 1.5;
+}
+
+.float-pts {
+  position: fixed;
+  top: 64px;
+  right: 24px;
+  background: var(--ok);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 900;
+  padding: 8px 18px;
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(46, 157, 98, 0.35);
+  pointer-events: none;
+  z-index: 150;
+  animation: floatUp 0.9s ease forwards;
+}
+
+@keyframes floatUp {
+  0% { opacity: 0; transform: translateY(10px) scale(0.85); }
+  25% { opacity: 1; transform: translateY(0) scale(1.06); }
+  80% { opacity: 1; transform: translateY(-16px) scale(1); }
+  100% { opacity: 0; transform: translateY(-28px) scale(0.95); }
+}
+
+.confetti {
+  position: fixed;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  pointer-events: none;
+  z-index: 250;
+  animation: fall 1.5s linear forwards;
+}
+
+@keyframes fall {
+  0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(540deg); opacity: 0; }
+}
+
+/* ボタンの文字が1字ずつ折り返さないようにする */
+.pad-btn { white-space: nowrap; }
+@media (max-width: 760px) {
+  .pad-footer { gap: 4px; padding: 5px 6px; }
+  .pad-tools, .pad-zoom-group { gap: 3px; }
+  .pad-btn { padding: 4px 8px; font-size: 12px; }
+}
+/* 並べかえの4つのわくを1列に収める */
+.sort-slots { gap: 2px; }
+.sort-slot { min-width: 44px; }
+/* スマホ：図と筆算マスがノートに入るようにする（拡大は2本指で） */
+@media (max-width: 760px) {
+  .pad-zoom-group { display: none; }
+  .note-content { padding: 12px 12px; }
+  .q-text { font-size: 17px; line-height: 1.5; }
+  .no { width: 30px; height: 30px; font-size: 16px; }
+  .visual-box { margin-top: 8px; }
+  .note-card { height: 44dvh; }
+  .note-hissan-wrap { left: 40px; }
+  .keypad { gap: 4px; }
+  .keypad button, .keypad button.key-enter { min-height: 40px; font-size: 19px; }
+  .keypad button.key-del { font-size: 14px; }
+  .input-screen { min-height: 40px; font-size: 22px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===== 固定ヘッダー ===== -->
+<header class="top">
+  <button id="btnHome" class="top-home-btn hidden" aria-label="ホームへもどる">もどる</button>
+  <div class="top-title">
+    <span>さらっと<ruby>小数<rt>しょうすう</rt></ruby>（3年）</span>
+    <span id="hdrNumBadge" class="num-badge hidden"></span>
+  </div>
+  <span id="hdrPoints" class="pill">0点</span>
+  <span id="hdrMedal" class="medal none">--</span>
+</header>
+
+<main id="mainWrap" class="wrap">
+  <!-- ===== 出席番号選択画面（USE_NUMBER: true のとき表示） ===== -->
+  <section id="viewNumber" class="card hidden">
+    <div style="font-size:21px;font-weight:900;text-align:center;">出席番号を えらぼう</div>
+    <div id="numGrid" class="num-grid"></div>
+  </section>
+
+  <!-- ===== ホーム画面 ===== -->
+  <section id="viewHome">
+    <div class="card status-card">
+      <div class="status-left">
+        <span id="homeMedal" class="medal lg none">--</span>
+        <div>
+          <div id="homePts" class="status-pts">0点</div>
+          <div id="homeNextMedal" class="status-next">銅メダルまで あと 30点</div>
+        </div>
+      </div>
+      <div class="medal-shelf">
+        <div class="shelf-item"><span id="shelfBronze" class="medal none">銅</span><span>30点</span></div>
+        <div class="shelf-item"><span id="shelfSilver" class="medal none">銀</span><span>100点</span></div>
+        <div class="shelf-item"><span id="shelfGold" class="medal none">金</span><span>200点</span></div>
+        <div class="shelf-item"><span id="shelfPlatinum" class="medal none">プ</span><span>500点</span></div>
+      </div>
+    </div>
+
+    <div class="section-label">教科書の じゅんに れんしゅう（1回 5問）</div>
+    <div id="stageList" class="stage-list"></div>
+
+    <div class="section-label">まちがえた ところを パワーアップ</div>
+    <div class="card nobi-card">
+      <div class="nobi-row">
+        <div>
+          <div class="nobi-title">
+            <span>のびしろ コーナー</span>
+            <span id="nobiBadge" class="nobi-count">0問</span>
+          </div>
+          <div id="nobiDesc" class="nobi-sub">まちがえた 問題が ここに たまるよ</div>
+        </div>
+        <button id="btnStartNobi" class="nobi-btn">ふくしゅうする</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 問題画面 ===== -->
+  <section id="viewQuiz" class="hidden">
+    <div class="quiz-layout">
+      <!-- 左端：回答ボタン・テンキー・こたえあわせ・つぎへ（スクロール0で完結） -->
+      <div class="quiz-left">
+        <div class="left-panel-card">
+          <div class="q-meta">
+            <span id="qStageTag" class="stage-tag">ステージ 1</span>
+            <span id="qTypeTag" class="num-badge">4たく</span>
+          </div>
+          <div class="bar"><i id="qBar"></i></div>
+        </div>
+
+        <div id="answerPanelCard" class="left-panel-card">
+          <div id="answerArea"></div>
+        </div>
+
+        <div id="feedbackBox" class="feedback">
+          <div id="feedbackTitle"></div>
+          <div id="feedbackExp" class="feedback-exp"></div>
+        </div>
+
+        <div id="nextWrap" class="next-wrap">
+          <button id="btnNext" class="ok-main">つぎへ</button>
+        </div>
+
+        <div id="todayStatsCard" class="today-card">
+          <span class="today-label">きょうの せいかい</span>
+          <span class="today-val"><strong id="todayCorrect">0</strong>問 / <span id="todayTotal">0</span>問中</span>
+        </div>
+      </div>
+
+      <!-- 中央〜右側いっぱい：手書きノート（問題文・図解・筆算もこの中で書き込める） -->
+      <div class="quiz-right">
+        <div class="note-card">
+          <div id="noteViewport" class="note-viewport">
+            <div id="noteSheet" class="note-sheet">
+              <div id="noteContent" class="note-content">
+                <div class="q-text">
+                  <span id="qNo" class="no">1</span>
+                  <div id="qBody" style="flex:1;"></div>
+                </div>
+                <div id="qVisual" class="visual-box hidden"></div>
+                <div id="qHissanArea" class="note-hissan-wrap hidden"></div>
+              </div>
+              <canvas id="padCanvas" class="pad-canvas"></canvas>
+            </div>
+          </div>
+          <div class="pad-footer">
+            <div class="pad-tools">
+              <button type="button" id="padPen" class="pad-btn active-pen">かく</button>
+              <button type="button" id="padEraser" class="pad-btn">けす</button>
+              <button type="button" id="padPan" class="pad-btn">うごかす</button>
+              <button type="button" id="padUndo" class="pad-btn undo-btn">もどす</button>
+              <button type="button" id="padClear" class="pad-btn">ぜんぶけす</button>
+            </div>
+            <div class="pad-zoom-group">
+              <button type="button" id="padZoomOut" class="pad-btn pad-zoom-btn" aria-label="ちいさく">－</button>
+              <button type="button" id="padZoomReset" class="pad-btn" style="min-width:58px;">100%</button>
+              <button type="button" id="padZoomIn" class="pad-btn pad-zoom-btn" aria-label="おおきく">＋</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== クリア結果画面 ===== -->
+  <section id="viewResult" class="card result-card hidden">
+    <h2 id="resTitle" class="result-title">5問 クリア！</h2>
+    <div id="resPts" class="result-big">+15点</div>
+    <div id="resSub" class="result-sub"></div>
+    <div id="resDots" class="result-dots"></div>
+    <div id="resNobiMsg" style="font-size:15px;font-weight:700;color:var(--main);margin-bottom:14px;"></div>
+    <div class="result-actions">
+      <button id="btnRetry" class="ok-main">もう1回</button>
+      <button id="btnBackHome" class="sub-btn">ホームへ</button>
+    </div>
+  </section>
+</main>
+
+<!-- ===== メダル獲得モーダル ===== -->
+<div id="medalModal" class="modal-bg">
+  <div class="modal-box">
+    <h3 class="modal-title">メダルを ゲット！</h3>
+    <div class="modal-medal-wrap">
+      <span id="modalMedalIcon" class="medal lg bronze">銅</span>
+    </div>
+    <div id="modalMedalDesc" class="modal-desc"></div>
+    <button id="btnCloseModal" class="main">やったね！</button>
+  </div>
+</div>
+
+<script>
+/* ==========================================================================
+   1. 設定と保存まわり（この4関数だけを通して読み書きする）
+   ========================================================================== */
+const CONFIG = {
+  MODE: 'simple',          // 'simple'＝localStorageのみ / 'gas'＝スプレッドシート送信
+  APP_ID: 'saratto-shosu3',
+  USE_NUMBER: false,       // trueにすると最初に出席番号（1〜14）を選ぶ
+  NUM_COUNT: 14            // 出席番号の人数（未設定時は30）
+};
+
+let currentNumber = null;
+
+/** 出席番号を返す */
+function getNumber() {
+  if (!CONFIG.USE_NUMBER) return null;
+  if (currentNumber !== null) return currentNumber;
+  try {
+    const saved = localStorage.getItem(CONFIG.APP_ID + '_num');
+    if (saved) currentNumber = Number(saved);
+  } catch (e) {}
+  return currentNumber;
+}
+
+/** 現在のユーザー用の保存キーを作る */
+function _stateKey() {
+  const num = getNumber();
+  return CONFIG.APP_ID + '_state' + (num ? '_' + num : '');
+}
+
+/** 今日の日付文字列（YYYY-MM-DD）を返す */
+function _todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+}
+
+/** 点数・メダル・できた項目・のびしろを読みこむ */
+function loadState() {
+  const todayStr = _todayStr();
+  const def = {
+    points: 0,
+    clearedStages: {},
+    nobishiro: [],
+    solvedNobishiro: 0,
+    today: { date: todayStr, total: 0, correct: 0 }
+  };
+  try {
+    const raw = localStorage.getItem(_stateKey());
+    if (!raw) return def;
+    const parsed = JSON.parse(raw);
+    const savedToday = parsed.today && parsed.today.date === todayStr
+      ? { date: todayStr, total: Number(parsed.today.total) || 0, correct: Number(parsed.today.correct) || 0 }
+      : { date: todayStr, total: 0, correct: 0 };
+    return {
+      points: Number(parsed.points) || 0,
+      clearedStages: parsed.clearedStages || {},
+      nobishiro: Array.isArray(parsed.nobishiro) ? parsed.nobishiro : [],
+      solvedNobishiro: Number(parsed.solvedNobishiro) || 0,
+      today: savedToday
+    };
+  } catch (e) {
+    return def;
+  }
+}
+
+/** 点数・メダル・できた項目・のびしろを書きこむ */
+function saveState(state) {
+  try {
+    localStorage.setItem(_stateKey(), JSON.stringify(state));
+  } catch (e) {}
+}
+
+/** 1問ごとの記録を送る */
+function sendRecord(rec) {
+  if (CONFIG.MODE === 'simple') return;
+  if (CONFIG.MODE === 'gas') {
+    // あとでGAS送信処理をここに差しかえる
+  }
+}
+
+/* ==========================================================================
+   2. 図解（SVG）・筆算マス生成ヘルパー
+   ========================================================================== */
+function fracHtml(top, bot) {
+  return `<span class="frac"><span class="top-n">${top}</span><span class="bot-n">${bot}</span></span>`;
+}
+
+/** 水のかさSVG（fullCount=1Lの満タン本数, tenths=0.1Lの目盛り数 0〜10） */
+function svgBeakers(fullCount, tenths) {
+  const totalCups = fullCount + (tenths > 0 ? 1 : 0);
+  const cupW = 68;
+  const cupH = 110;
+  const gap = 22;
+  const w = totalCups * cupW + (totalCups - 1) * gap + 24;
+  const h = 148;
+  let inner = '';
+
+  for (let i = 0; i < totalCups; i++) {
+    const x = 12 + i * (cupW + gap);
+    const y = 24;
+    const fillTenths = i < fullCount ? 10 : tenths;
+    const fillH = (cupH * fillTenths) / 10;
+    const fillY = y + cupH - fillH;
+
+    inner += `<rect x="${x}" y="${fillY}" width="${cupW}" height="${fillH}" rx="4" fill="#78c4eb" opacity="0.85"/>`;
+    inner += `<rect x="${x}" y="${y}" width="${cupW}" height="${cupH}" rx="6" fill="none" stroke="#2b2a28" stroke-width="3"/>`;
+    for (let m = 1; m < 10; m++) {
+      const my = y + cupH - (cupH * m) / 10;
+      const tickW = m === 5 ? 20 : 12;
+      inner += `<line x1="${x}" y1="${my}" x2="${x + tickW}" y2="${my}" stroke="#2b2a28" stroke-width="${m === 5 ? 2.5 : 1.5}"/>`;
+    }
+    inner += `<text x="${x + cupW / 2}" y="17" text-anchor="middle" font-size="14" font-weight="900" fill="#2f6f9f">1L</text>`;
+  }
+
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="水のかさの図">${inner}</svg>`;
+}
+
+/** 定規とテープSVG（mmLen: 54なら5cm4mm） */
+function svgRulerTape(mmLen) {
+  const maxCm = 7;
+  const pxPerMm = 6.2;
+  const left = 18;
+  const w = left * 2 + maxCm * 10 * pxPerMm;
+  const h = 108;
+  const tapeW = mmLen * pxPerMm;
+
+  let ticks = '';
+  for (let mm = 0; mm <= maxCm * 10; mm++) {
+    const x = left + mm * pxPerMm;
+    const isCm = mm % 10 === 0;
+    const isHalf = mm % 5 === 0 && !isCm;
+    const th = isCm ? 24 : isHalf ? 17 : 11;
+    ticks += `<line x1="${x}" y1="48" x2="${x}" y2="${48 + th}" stroke="#2b2a28" stroke-width="${isCm ? 2.2 : 1.2}"/>`;
+    if (isCm) {
+      ticks += `<text x="${x}" y="90" text-anchor="middle" font-size="15" font-weight="900" fill="#2b2a28">${mm / 10}</text>`;
+    }
+  }
+
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="テープと定規の図">
+    <rect x="${left}" y="18" width="${tapeW}" height="24" rx="4" fill="#46b376" stroke="#1d6b42" stroke-width="2.5"/>
+    <rect x="8" y="48" width="${w - 16}" height="50" rx="6" fill="#f7e3a1" stroke="#b89844" stroke-width="2.5"/>
+    ${ticks}
+    <text x="${w - 18}" y="90" text-anchor="end" font-size="13" font-weight="900" fill="#77736b">cm</text>
+  </svg>`;
+}
+
+/** 数直線SVG（maxVal: 2または3、arrowVal: 矢印の位置、labelText: 矢印の上の文字） */
+function svgNumberLine(maxVal, arrowVal, labelText) {
+  const stepPx = maxVal === 2 ? 24 : 18;
+  const totalTicks = maxVal * 10;
+  const left = 24;
+  const w = left * 2 + totalTicks * stepPx;
+  const h = 96;
+  const baseY = 58;
+
+  let lines = `<line x1="${left - 8}" y1="${baseY}" x2="${left + totalTicks * stepPx + 10}" y2="${baseY}" stroke="#2b2a28" stroke-width="3"/>`;
+  for (let i = 0; i <= totalTicks; i++) {
+    const x = left + i * stepPx;
+    const isInt = i % 10 === 0;
+    const isHalf = i % 5 === 0 && !isInt;
+    const up = isInt ? 14 : isHalf ? 10 : 6;
+    lines += `<line x1="${x}" y1="${baseY - up}" x2="${x}" y2="${baseY + up}" stroke="#2b2a28" stroke-width="${isInt ? 3 : 1.5}"/>`;
+    if (isInt) {
+      lines += `<text x="${x}" y="${baseY + 29}" text-anchor="middle" font-size="16" font-weight="900" fill="#2b2a28">${i / 10}</text>`;
+    }
+  }
+
+  const ax = left + Math.round(arrowVal * 10) * stepPx;
+  lines += `<polygon points="${ax},${baseY - 16} ${ax - 7},${baseY - 28} ${ax + 7},${baseY - 28}" fill="#ff6b3d"/>`;
+  lines += `<text x="${ax}" y="${baseY - 33}" text-anchor="middle" font-size="16" font-weight="900" fill="#ff6b3d">${labelText}</text>`;
+
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="数直線の図">${lines}</svg>`;
+}
+
+/** 筆算HTML（○×問題の見本表示用） */
+function hissanHtml(a, op, b, ans) {
+  return `<div class="hissan">
+    <div class="hissan-a">${a}</div>
+    <div class="hissan-op">${op}</div>
+    <div class="hissan-b">${b}</div>
+    <div class="hissan-line"></div>
+    <div class="hissan-ans">${ans}</div>
+  </div>`;
+}
+
+/** 筆算マス目HTML（4列×5行：1行目はくり上がりメモ、2・3行目は式、4・5行目は答え） */
+function padHissanHtml(hissanData) {
+  function splitParts(str) {
+    if (!str) return { ones: '', tenths: '', dot: false };
+    const dot = str.includes('.');
+    const p = str.split('.');
+    return { ones: p[0] || '', tenths: p[1] || '', dot };
+  }
+  const top = splitParts(hissanData.a);
+  const bot = splitParts(hissanData.b);
+  const op = hissanData.op || '';
+  return `<div class="pad-hissan-grid" aria-hidden="true">
+    <div class="pad-cell"></div><div class="pad-cell"></div><div class="pad-cell"></div><div class="pad-cell"></div>
+    <div class="pad-cell"></div><div class="pad-cell"></div><div class="pad-cell${top.dot ? ' has-dot' : ''}">${top.ones}</div><div class="pad-cell">${top.tenths}</div>
+    <div class="pad-cell op">${op}</div><div class="pad-cell"></div><div class="pad-cell${bot.dot ? ' has-dot' : ''}">${bot.ones}</div><div class="pad-cell">${bot.tenths}</div>
+    <div class="pad-hissan-bar"></div>
+    <div class="pad-cell"></div><div class="pad-cell"></div><div class="pad-cell"></div><div class="pad-cell"></div>
+    <div class="pad-cell"></div><div class="pad-cell"></div><div class="pad-cell"></div><div class="pad-cell"></div>
+  </div>`;
+}
+
+/* ==========================================================================
+   3. 教科書の進度に合わせたステージ＆問題データ（3年 算数「小数」）
+   ========================================================================== */
+const STAGES = [
+  {
+    id: 1,
+    name: '小数の 表し方',
+    desc: '水のかさ・長さ・位の名前',
+    questions: [
+      {
+        id: 's1_1',
+        stage: 1,
+        type: 'choice',
+        text: '1Lの びんに 2本と、右の あまりの 水が あります。あわせて 何Lですか。',
+        visual: () => svgBeakers(2, 3),
+        choices: ['2.3L', '0.3L', '23L', '2.03L'],
+        answer: '2.3L',
+        explain: '1Lが 2本と、0.1Lが 3こ分（0.3L）なので 2.3L です。'
+      },
+      {
+        id: 's1_2',
+        stage: 1,
+        type: 'input',
+        text: 'テープの 長さは 何cm といえますか。',
+        visual: () => svgRulerTape(54),
+        unit: 'cm',
+        answer: '5.4',
+        explain: '5cm と 4mm です。1mm＝0.1cm なので 5.4cm になります。'
+      },
+      {
+        id: 's1_3',
+        stage: 1,
+        type: 'choice',
+        text: `2.3 の <ruby>小数点<rt>しょうすうてん</rt></ruby>の 右の <ruby>位<rt>くらい</rt></ruby>（${fracHtml(1, 10)} の位）の 数字は どれですか。`,
+        choices: ['3', '2', '0', '1'],
+        answer: '3',
+        explain: '2.3 の 2 は 一の位、小数点の 右の 3 が 1/10 の位（小数第一位）です。'
+      },
+      {
+        id: 's1_4',
+        stage: 1,
+        type: 'input',
+        text: '4dL は 何L ですか。（小数で こたえよう）',
+        unit: 'L',
+        answer: '0.4',
+        explain: '1dL＝0.1L なので、4dL は 0.1L の 4こ分で 0.4L です。'
+      },
+      {
+        id: 's1_5',
+        stage: 1,
+        type: 'ox',
+        text: '0、1、2、3 のような 数を <ruby>整数<rt>せいすう</rt></ruby>といい、0.1 や 2.3 のような 数を <ruby>小数<rt>しょうすう</rt></ruby>と いいます。',
+        answer: '○',
+        explain: 'そのとおり！ 小数点「.」を 使って 表す 数が 小数です。'
+      },
+      {
+        id: 's1_6',
+        stage: 1,
+        type: 'input',
+        text: '3L 2dL は 何L ですか。',
+        unit: 'L',
+        answer: '3.2',
+        explain: '3L と 0.2L を あわせて 3.2L です。'
+      },
+      {
+        id: 's1_7',
+        stage: 1,
+        type: 'choice',
+        text: '9mm は 何cm ですか。',
+        choices: ['0.9cm', '9cm', '1.9cm', '0.09cm'],
+        answer: '0.9cm',
+        explain: '1mm は 0.1cm なので、9mm は 0.9cm です。'
+      }
+    ]
+  },
+  {
+    id: 2,
+    name: '小数の しくみと 大きさ',
+    desc: '0.1の何こ分・数直線・大きさくらべ',
+    questions: [
+      {
+        id: 's2_1',
+        stage: 2,
+        type: 'input',
+        text: '0.1 を 28こ 集めた 数は いくつですか。',
+        unit: '',
+        answer: '2.8',
+        explain: '0.1 が 10こで 1、20こで 2 なので、28こ 集めると 2.8 です。'
+      },
+      {
+        id: 's2_2',
+        stage: 2,
+        type: 'input',
+        text: '3.6 は、0.1 を 何こ 集めた 数ですか。',
+        unit: 'こ',
+        answer: '36',
+        explain: '3 は 0.1 が 30こ、0.6 は 6こ なので、あわせて 36こ です。'
+      },
+      {
+        id: 's2_3',
+        stage: 2,
+        type: 'choice',
+        text: '<ruby>数直線<rt>すうちょくせん</rt></ruby>の 「あ」に あたる 小数は どれですか。',
+        visual: () => svgNumberLine(2, 1.4, 'あ'),
+        choices: ['1.4', '0.4', '1.3', '1.5'],
+        answer: '1.4',
+        explain: '1 より 右へ 4めもり すすんでいるので 1.4 です。'
+      },
+      {
+        id: 's2_4',
+        stage: 2,
+        type: 'sort',
+        text: '次の 4つの 数を、<b>小さい じゅん</b>に 並べかえましょう。',
+        items: ['0.9', '1', '1.4', '2.5'],
+        answer: ['0.9', '1', '1.4', '2.5'],
+        explain: '一の位から くらべると、0.9 ＜ 1 ＜ 1.4 ＜ 2.5 になります。'
+      },
+      {
+        id: 's2_5',
+        stage: 2,
+        type: 'ox',
+        text: '次の <ruby>不等号<rt>ふとうごう</rt></ruby>の 式は ただしいですか。<br><span style="font-size:28px;color:var(--main);">3.2 ＜ 2.5</span>',
+        answer: '×',
+        explain: '一の位を くらべると 3 のほうが 大きいので、3.2 ＞ 2.5 が ただしいです。'
+      },
+      {
+        id: 's2_6',
+        stage: 2,
+        type: 'choice',
+        text: '<ruby>数直線<rt>すうちょくせん</rt></ruby>の 「い」に あたる 小数は どれですか。',
+        visual: () => svgNumberLine(3, 2.7, 'い'),
+        choices: ['2.7', '2.2', '3.3', '1.7'],
+        answer: '2.7',
+        explain: '2 より 右へ 7めもり（3 より 3めもり 手前）なので 2.7 です。'
+      }
+    ]
+  },
+  {
+    id: 3,
+    name: '小数と 分数',
+    desc: '1/10 と 0.1 の かんけい',
+    questions: [
+      {
+        id: 's3_1',
+        stage: 3,
+        type: 'choice',
+        text: `0.2 と ${fracHtml(4, 10)} では、どちらが 大きいですか。`,
+        choices: [fracHtml(4, 10), '0.2', 'おなじ', 'くらべられない'],
+        answer: fracHtml(4, 10),
+        explain: `0.2 は 0.1 が 2こ、${fracHtml(4, 10)} は 0.1 が 4こ なので ${fracHtml(4, 10)} のほうが 大きいです。`
+      },
+      {
+        id: 's3_2',
+        stage: 3,
+        type: 'ox',
+        text: `0.7 ＝ ${fracHtml(7, 10)} である。`,
+        answer: '○',
+        explain: `0.1 ＝ ${fracHtml(1, 10)} なので、7こ分の 0.7 と ${fracHtml(7, 10)} は おなじ 大きさです。`
+      },
+      {
+        id: 's3_3',
+        stage: 3,
+        type: 'input',
+        text: `${fracHtml(9, 10)} を 小数で 表すと いくつですか。`,
+        unit: '',
+        answer: '0.9',
+        explain: `${fracHtml(1, 10)} が 9こ分 なので、小数では 0.9 です。`
+      },
+      {
+        id: 's3_4',
+        stage: 3,
+        type: 'sort',
+        text: '次の 4つの 数を、<b>小さい じゅん</b>に 並べかえましょう。',
+        items: ['0.3', fracHtml(5, 10), '0.8', fracHtml(10, 10)],
+        answer: ['0.3', fracHtml(5, 10), '0.8', fracHtml(10, 10)],
+        explain: `${fracHtml(5, 10)}＝0.5、${fracHtml(10, 10)}＝1 なので、0.3 ＜ 0.5 ＜ 0.8 ＜ 1 です。`
+      },
+      {
+        id: 's3_5',
+        stage: 3,
+        type: 'choice',
+        text: `1 は ${fracHtml(1, 10)} や 0.1 を 何こ 集めた 数ですか。`,
+        choices: ['10こ', '1こ', '100こ', '5こ'],
+        answer: '10こ',
+        explain: '0.1 を 10こ 集めると 1 に なります。'
+      }
+    ]
+  },
+  {
+    id: 4,
+    name: '小数の たし算・ひき算',
+    desc: '0.1の 何こ分で 計算しよう',
+    questions: [
+      {
+        id: 's4_1',
+        stage: 4,
+        type: 'input',
+        text: 'ジュースが 0.6L と 0.2L あります。あわせて 何Lに なりますか。',
+        unit: 'L',
+        answer: '0.8',
+        explain: '0.1 が (6＋2)こ なので 0.8L です。'
+      },
+      {
+        id: 's4_2',
+        stage: 4,
+        type: 'input',
+        text: '0.8 ＋ 0.3 の 計算を しましょう。',
+        unit: '',
+        answer: '1.1',
+        explain: '0.1 が (8＋3)＝11こ 集まるので 1.1 です。'
+      },
+      {
+        id: 's4_3',
+        stage: 4,
+        type: 'choice',
+        text: '1.8 ＋ 0.7 の 答えは どれですか。',
+        choices: ['2.5', '1.15', '2.1', '1.5'],
+        answer: '2.5',
+        explain: '0.1 が (18＋7)＝25こ なので 2.5 になります。'
+      },
+      {
+        id: 's4_4',
+        stage: 4,
+        type: 'input',
+        text: 'ジュースが 0.8L あります。0.2L 飲むと、のこりは 何Lに なりますか。',
+        unit: 'L',
+        answer: '0.6',
+        explain: '0.1 が (8－2)＝6こ のこるので 0.6L です。'
+      },
+      {
+        id: 's4_5',
+        stage: 4,
+        type: 'input',
+        text: '3 － 0.4 の 計算を しましょう。',
+        unit: '',
+        answer: '2.6',
+        explain: '3 は 0.1 が 30こ。30－4＝26 なので 2.6 です。'
+      },
+      {
+        id: 's4_6',
+        stage: 4,
+        type: 'choice',
+        text: '1.2 － 0.3 の 答えは どれですか。',
+        choices: ['0.9', '1.1', '0.8', '1.5'],
+        answer: '0.9',
+        explain: '0.1 が (12－3)＝9こ なので 0.9 です。'
+      }
+    ]
+  },
+  {
+    id: 5,
+    name: '小数の 筆算',
+    desc: '位を そろえて 筆算しよう',
+    questions: [
+      {
+        id: 's5_1',
+        stage: 5,
+        type: 'input',
+        text: '2つのコースの 道のりは、5.7km と 3.2km です。あわせて 何km ですか。',
+        padHissan: { a: '', op: '', b: '' },
+        unit: 'km',
+        answer: '8.9',
+        explain: '位を そろえて 5.7＋3.2 を 計算すると 8.9km です。'
+      },
+      {
+        id: 's5_2',
+        stage: 5,
+        type: 'input',
+        text: '<ruby>筆算<rt>ひっさん</rt></ruby>で 計算しましょう。',
+        padHissan: { a: '3.5', op: '＋', b: '4.8' },
+        unit: '',
+        answer: '8.3',
+        explain: '5＋8＝13 で 一の位に 1 くり上がるので 8.3 です。'
+      },
+      {
+        id: 's5_3',
+        stage: 5,
+        type: 'input',
+        text: '<ruby>筆算<rt>ひっさん</rt></ruby>で 計算しましょう。',
+        padHissan: { a: '6.3', op: '－', b: '4.8' },
+        unit: '',
+        answer: '1.5',
+        explain: '一の位から 1 くり下げて 13－8＝5。答えは 1.5 です。'
+      },
+      {
+        id: 's5_4',
+        stage: 5,
+        type: 'input',
+        text: '7 ＋ 5.5 を <ruby>筆算<rt>ひっさん</rt></ruby>で 計算しましょう。',
+        padHissan: { a: '', op: '＋', b: '' },
+        unit: '',
+        answer: '12.5',
+        explain: '7 を 7.0 と 考えて、位を そろえて 計算すると 12.5 です。'
+      },
+      {
+        id: 's5_5',
+        stage: 5,
+        type: 'input',
+        text: '5 － 2.7 を <ruby>筆算<rt>ひっさん</rt></ruby>で 計算しましょう。',
+        padHissan: { a: '', op: '－', b: '' },
+        unit: '',
+        answer: '2.3',
+        explain: '5 を 5.0 と 考えて 計算すると 2.3 になります。'
+      },
+      {
+        id: 's5_6',
+        stage: 5,
+        type: 'ox',
+        text: 'かずさんの 筆算は ただしいですか。',
+        visual: () => hissanHtml('6.2', '＋', '7', '6.9'),
+        answer: '×',
+        explain: '7 は 一の位なので 6 の 下に かきます。ただしい 答えは 13.2 です。'
+      },
+      {
+        id: 's5_7',
+        stage: 5,
+        type: 'input',
+        text: '1.2 ＋ 2.8 を <ruby>筆算<rt>ひっさん</rt></ruby>で 計算しましょう。（最後の .0 は けすよ）',
+        padHissan: { a: '', op: '＋', b: '' },
+        unit: '',
+        answer: '4',
+        explain: '4.0 の 0 を けして、答えは 4 になります。'
+      },
+      {
+        id: 's5_8',
+        stage: 5,
+        type: 'input',
+        text: '3.6 － 2.8 を <ruby>筆算<rt>ひっさん</rt></ruby>で 計算しましょう。',
+        padHissan: { a: '', op: '－', b: '' },
+        unit: '',
+        answer: '0.8',
+        explain: '一の位の 0 を わすれずに かいて、0.8 に なります。'
+      },
+      {
+        id: 's5_9',
+        stage: 5,
+        type: 'input',
+        text: 'ポットに 水が 1.5L はいっています。0.8L の水を 入れると、何Lに なりますか。',
+        padHissan: { a: '', op: '', b: '' },
+        unit: 'L',
+        answer: '2.3',
+        explain: '1.5 ＋ 0.8 ＝ 2.3L です。'
+      }
+    ]
+  }
+];
+
+/* 全問題をIDで引ける辞書 */
+const QUESTION_MAP = {};
+STAGES.forEach(st => st.questions.forEach(q => { QUESTION_MAP[q.id] = q; }));
+
+/* ==========================================================================
+   4. メダル判定・アプリ状態管理
+   ========================================================================== */
+const MEDAL_LEVELS = [
+  { key: 'bronze', label: '銅', name: '銅メダル', min: 30 },
+  { key: 'silver', label: '銀', name: '銀メダル', min: 100 },
+  { key: 'gold', label: '金', name: '金メダル', min: 200 },
+  { key: 'platinum', label: 'プ', name: 'プラチナメダル', min: 500 }
+];
+
+function getMedalInfo(pts) {
+  let current = null;
+  let next = MEDAL_LEVELS[0];
+  for (let i = 0; i < MEDAL_LEVELS.length; i++) {
+    if (pts >= MEDAL_LEVELS[i].min) {
+      current = MEDAL_LEVELS[i];
+      next = MEDAL_LEVELS[i + 1] || null;
+    }
+  }
+  return { current, next };
+}
+
+let appState = loadState();
+let quiz = {
+  mode: 'stage',
+  stageId: 1,
+  list: [],
+  idx: 0,
+  firstTry: true,
+  answered: false,
+  gainedPts: 0,
+  results: [],
+  inputVal: '',
+  sortPicked: [],
+  sortPool: []
+};
+
+/* ==========================================================================
+   5. 画面描画（ヘッダー・ホーム・出席番号）
+   ========================================================================== */
+const $ = id => document.getElementById(id);
+
+function showView(viewId) {
+  ['viewNumber', 'viewHome', 'viewQuiz', 'viewResult'].forEach(id => {
+    $(id).classList.toggle('hidden', id !== viewId);
+  });
+  const isQuiz = (viewId === 'viewQuiz');
+  $('btnHome').classList.toggle('hidden', viewId === 'viewHome' || viewId === 'viewNumber');
+  $('mainWrap').classList.toggle('quiz-mode', isQuiz);
+  document.body.classList.toggle('quiz-active', isQuiz);
+}
+
+/** 左下の「きょうのせいかい」表示を更新 */
+function updateTodayStatsUI() {
+  const t = (appState.today && appState.today.date === _todayStr())
+    ? appState.today
+    : { date: _todayStr(), total: 0, correct: 0 };
+  if ($('todayCorrect')) $('todayCorrect').textContent = t.correct;
+  if ($('todayTotal')) $('todayTotal').textContent = t.total;
+}
+
+/** ヘッダーとホームの点数・メダル表示を更新 */
+function refreshHeaderAndHome() {
+  appState = loadState();
+  updateTodayStatsUI();
+  const pts = appState.points;
+  const { current, next } = getMedalInfo(pts);
+
+  // ヘッダー
+  $('hdrPoints').textContent = pts + '点';
+  const hdrMedal = $('hdrMedal');
+  if (current) {
+    hdrMedal.className = 'medal ' + current.key;
+    hdrMedal.textContent = current.label;
+  } else {
+    hdrMedal.className = 'medal none';
+    hdrMedal.textContent = '--';
+  }
+
+  // ホームのメダル・点数カード
+  $('homePts').textContent = pts + '点';
+  const homeMedal = $('homeMedal');
+  if (current) {
+    homeMedal.className = 'medal lg ' + current.key;
+    homeMedal.textContent = current.label;
+  } else {
+    homeMedal.className = 'medal lg none';
+    homeMedal.textContent = '--';
+  }
+
+  if (next) {
+    $('homeNextMedal').textContent = `${next.name}まで あと ${next.min - pts}点`;
+  } else {
+    $('homeNextMedal').textContent = '最高ランクの プラチナメダル 達成！';
+  }
+
+  // メダル棚
+  const shelfMap = { bronze: 'shelfBronze', silver: 'shelfSilver', gold: 'shelfGold', platinum: 'shelfPlatinum' };
+  MEDAL_LEVELS.forEach(m => {
+    const el = $(shelfMap[m.key]);
+    if (pts >= m.min) {
+      el.className = 'medal ' + m.key;
+    } else {
+      el.className = 'medal none';
+    }
+  });
+
+  // ステージ一覧
+  const listEl = $('stageList');
+  listEl.innerHTML = '';
+  STAGES.forEach(st => {
+    const cleared = !!appState.clearedStages[st.id];
+    const btn = document.createElement('button');
+    btn.className = 'stage-btn';
+    btn.innerHTML = `
+      <div class="stage-top">
+        <span class="stage-tag">ステージ ${st.id}</span>
+        ${cleared ? '<span class="stage-clear-tag">クリア！</span>' : ''}
+      </div>
+      <div class="stage-name">${st.name}</div>
+      <div class="stage-desc">${st.desc}</div>
+    `;
+    btn.onclick = () => startStage(st.id);
+    listEl.appendChild(btn);
+  });
+
+  // のびしろコーナー
+  const nobiCount = appState.nobishiro.length;
+  $('nobiBadge').textContent = nobiCount + '問';
+  const btnNobi = $('btnStartNobi');
+  if (nobiCount > 0) {
+    $('nobiDesc').textContent = `あと ${nobiCount}問 ときなおすと パワーアップできるよ！`;
+    btnNobi.disabled = false;
+    btnNobi.style.opacity = '1';
+  } else {
+    $('nobiDesc').textContent = 'いまは 0問！ まちがえた 問題が ここに たまるよ';
+    btnNobi.disabled = true;
+    btnNobi.style.opacity = '0.45';
+  }
+}
+
+/** 出席番号選択画面の初期化 */
+function initNumberScreen() {
+  const count = CONFIG.NUM_COUNT || 30;
+  const grid = $('numGrid');
+  grid.innerHTML = '';
+  for (let i = 1; i <= count; i++) {
+    const b = document.createElement('button');
+    b.className = 'num-btn';
+    b.textContent = i + 'ばん';
+    b.onclick = () => {
+      currentNumber = i;
+      try {
+        localStorage.setItem(CONFIG.APP_ID + '_num', String(i));
+      } catch (e) {}
+      $('hdrNumBadge').textContent = i + 'ばん';
+      $('hdrNumBadge').classList.remove('hidden');
+      refreshHeaderAndHome();
+      showView('viewHome');
+    };
+    grid.appendChild(b);
+  }
+  showView('viewNumber');
+}
+
+/* ==========================================================================
+   6. クイズ進行・出題ロジック（1回5問）
+   ========================================================================== */
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** ステージ開始 */
+function startStage(stageId) {
+  const st = STAGES.find(s => s.id === stageId);
+  if (!st) return;
+  const picked = shuffle(st.questions).slice(0, 5);
+  quiz = {
+    mode: 'stage',
+    stageId: st.id,
+    list: picked,
+    idx: 0,
+    firstTry: true,
+    answered: false,
+    gainedPts: 0,
+    results: [],
+    inputVal: '',
+    sortPicked: [],
+    sortPool: []
+  };
+  showView('viewQuiz');
+  renderQuestion();
+}
+
+/** のびしろ復習開始 */
+function startNobishiro() {
+  const validIds = appState.nobishiro.filter(id => QUESTION_MAP[id]);
+  if (validIds.length === 0) return;
+  const picked = shuffle(validIds).slice(0, 5).map(id => QUESTION_MAP[id]);
+  quiz = {
+    mode: 'nobishiro',
+    stageId: 0,
+    list: picked,
+    idx: 0,
+    firstTry: true,
+    answered: false,
+    gainedPts: 0,
+    results: [],
+    inputVal: '',
+    sortPicked: [],
+    sortPool: []
+  };
+  showView('viewQuiz');
+  renderQuestion();
+}
+
+/** 現在の問題を描画 */
+function renderQuestion() {
+  const q = quiz.list[quiz.idx];
+  const total = quiz.list.length;
+  quiz.firstTry = true;
+  quiz.answered = false;
+  quiz.inputVal = '';
+  quiz.sortPicked = [];
+
+  // 進捗バーとタグ
+  $('qStageTag').textContent = quiz.mode === 'nobishiro' ? 'のびしろ 復習' : `ステージ ${q.stage}`;
+  const typeNames = { choice: '4たく', ox: '○×', input: 'にゅうりょく', sort: '並べかえ' };
+  $('qTypeTag').textContent = typeNames[q.type] || '';
+  $('qBar').style.width = `${((quiz.idx + 1) / total) * 100}%`;
+
+  // 問題番号・問題文
+  $('qNo').textContent = quiz.idx + 1;
+  $('qBody').innerHTML = q.text;
+
+  // 図解（SVGや見本筆算）
+  const vis = $('qVisual');
+  if (q.visual) {
+    vis.innerHTML = q.visual();
+    vis.classList.remove('hidden');
+  } else {
+    vis.innerHTML = '';
+    vis.classList.add('hidden');
+  }
+
+  // 全問題共通の手書きノートをリセット（筆算マスの有無もここでセット）
+  initNotePad(q.padHissan || null);
+  fitNote();
+
+  // フィードバック・次へボタンを隠す
+  $('feedbackBox').className = 'feedback';
+  $('nextWrap').classList.remove('show');
+  $('btnNext').textContent = (quiz.idx + 1 === total) ? 'けっかを みる' : 'つぎへ';
+  updateTodayStatsUI();
+
+  // 出題形式ごとのUI生成
+  const area = $('answerArea');
+  area.innerHTML = '';
+
+  if (q.type === 'choice') {
+    const grid = document.createElement('div');
+    grid.className = 'choices';
+    shuffle(q.choices).forEach(ch => {
+      const btn = document.createElement('button');
+      btn.innerHTML = ch;
+      btn.onclick = () => checkChoice(btn, ch === q.answer);
+      grid.appendChild(btn);
+    });
+    area.appendChild(grid);
+  } else if (q.type === 'ox') {
+    const grid = document.createElement('div');
+    grid.className = 'ox-grid';
+    [
+      { val: '○', sub: 'ただしい' },
+      { val: '×', sub: 'まちがい' }
+    ].forEach(item => {
+      const btn = document.createElement('button');
+      btn.className = 'ox-btn';
+      btn.innerHTML = `<span>${item.val}</span><span class="sub">${item.sub}</span>`;
+      btn.onclick = () => checkChoice(btn, item.val === q.answer);
+      grid.appendChild(btn);
+    });
+    area.appendChild(grid);
+  } else if (q.type === 'input') {
+    renderInputPad(area, q);
+  } else if (q.type === 'sort') {
+    renderSortPad(area, q);
+  }
+}
+
+/* ==========================================================================
+   6.5 手書きノート（全問題うっすら方眼マス・問題文上描画・ピンチズーム＆移動）
+   ========================================================================== */
+const padState = {
+  tool: 'pen',       // 'pen' | 'eraser' | 'pan'
+  strokes: [],
+  current: null,
+  activePtr: null,
+  pointers: new Map(),
+  panStart: null,
+  pinchStart: null,
+  scale: 1,
+  tx: 0,
+  ty: 0,
+  eventsBound: false
+};
+
+/** 問題文をノートの見えている幅で折り返し、筆算マスは問題文の下（方眼に合わせた位置）へ置く */
+function fitNote() {
+  const vp = $('noteViewport');
+  if (!vp || !vp.clientWidth) return;
+  $('noteContent').style.width = vp.clientWidth + 'px';
+  const text = $('qBody').parentElement;
+  const top = Math.max(80, Math.ceil((text.offsetTop + text.offsetHeight + 8) / 40) * 40);
+  $('qHissanArea').style.top = top + 'px';
+}
+window.addEventListener('resize', () => { if (!$('viewQuiz').classList.contains('hidden')) fitNote(); });
+if (document.fonts) document.fonts.ready.then(() => { if (!$('viewQuiz').classList.contains('hidden')) fitNote(); });
+
+function applyNoteTransform() {
+  const sheet = $('noteSheet');
+  if (!sheet) return;
+  sheet.style.transform = `translate(${padState.tx}px, ${padState.ty}px) scale(${padState.scale})`;
+  const zr = $('padZoomReset');
+  if (zr) zr.textContent = Math.round(padState.scale * 100) + '%';
+}
+
+function clampNoteOffset() {
+  const vp = $('noteViewport');
+  if (!vp) return;
+  const vw = vp.clientWidth || 600;
+  const vh = vp.clientHeight || 420;
+  const sw = 1120 * padState.scale;
+  const sh = 1120 * padState.scale;
+  const minX = Math.min(0, vw - sw);
+  const minY = Math.min(0, vh - sh);
+  padState.tx = Math.max(minX, Math.min(0, padState.tx));
+  padState.ty = Math.max(minY, Math.min(0, padState.ty));
+}
+
+function zoomNoteAt(newScale, cx, cy) {
+  const vp = $('noteViewport');
+  if (!vp) return;
+  const rect = vp.getBoundingClientRect();
+  const px = (cx !== undefined) ? (cx - rect.left) : (rect.width / 2);
+  const py = (cy !== undefined) ? (cy - rect.top) : (rect.height / 2);
+
+  const clamped = Math.max(0.65, Math.min(2.6, newScale));
+  const worldX = (px - padState.tx) / padState.scale;
+  const worldY = (py - padState.ty) / padState.scale;
+
+  padState.scale = clamped;
+  padState.tx = px - worldX * clamped;
+  padState.ty = py - worldY * clamped;
+  clampNoteOffset();
+  applyNoteTransform();
+}
+
+function setPadTool(tool) {
+  padState.tool = tool;
+  $('padPen').classList.toggle('active-pen', tool === 'pen');
+  $('padEraser').classList.toggle('active-eraser', tool === 'eraser');
+  $('padPan').classList.toggle('active-pan', tool === 'pan');
+  $('padCanvas').classList.toggle('pan-cursor', tool === 'pan');
+}
+
+function initNotePad(hissanData) {
+  const hissanArea = $('qHissanArea');
+  if (hissanData) {
+    hissanArea.innerHTML = padHissanHtml(hissanData);
+    hissanArea.classList.remove('hidden');
+  } else {
+    hissanArea.innerHTML = '';
+    hissanArea.classList.add('hidden');
+  }
+
+  padState.strokes = [];
+  padState.current = null;
+  padState.activePtr = null;
+  padState.pointers.clear();
+  padState.panStart = null;
+  padState.pinchStart = null;
+  padState.scale = 1;
+  padState.tx = 0;
+  padState.ty = 0;
+  applyNoteTransform();
+  setPadTool('pen');
+
+  const canvas = $('padCanvas');
+  if (!padState.eventsBound) {
+    padState.eventsBound = true;
+    setupCanvasEvents(canvas);
+    $('padPen').onclick = () => setPadTool('pen');
+    $('padEraser').onclick = () => setPadTool('eraser');
+    $('padPan').onclick = () => setPadTool('pan');
+    $('padUndo').onclick = () => {
+      padState.strokes.pop();
+      redrawPad();
+    };
+    $('padClear').onclick = () => {
+      padState.strokes = [];
+      redrawPad();
+    };
+    $('padZoomIn').onclick = () => zoomNoteAt(padState.scale + 0.25);
+    $('padZoomOut').onclick = () => zoomNoteAt(padState.scale - 0.25);
+    $('padZoomReset').onclick = () => {
+      padState.scale = 1;
+      padState.tx = 0;
+      padState.ty = 0;
+      applyNoteTransform();
+    };
+  }
+  resizePadCanvas();
+}
+
+function resizePadCanvas() {
+  const canvas = $('padCanvas');
+  if (!canvas) return;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = 1120 * dpr;
+  canvas.height = 1120 * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  redrawPad();
+}
+
+function redrawPad() {
+  const canvas = $('padCanvas');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, 1120, 1120);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  const all = padState.current ? [...padState.strokes, padState.current] : padState.strokes;
+  for (const st of all) {
+    if (!st.pts.length) continue;
+    ctx.save();
+    if (st.tool === 'eraser') {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.strokeStyle = 'rgba(0,0,0,1)';
+      ctx.lineWidth = 28;
+    } else {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = '#1f4f73';
+      ctx.lineWidth = 4.2;
+    }
+    ctx.beginPath();
+    ctx.moveTo(st.pts[0].x, st.pts[0].y);
+    if (st.pts.length === 1) {
+      ctx.lineTo(st.pts[0].x + 0.1, st.pts[0].y);
+    } else {
+      for (let i = 1; i < st.pts.length; i++) {
+        ctx.lineTo(st.pts[i].x, st.pts[i].y);
+      }
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function setupCanvasEvents(canvas) {
+  const vp = $('noteViewport');
+
+  function getWorldPos(e) {
+    const rect = vp.getBoundingClientRect();
+    return {
+      x: (e.clientX - rect.left - padState.tx) / padState.scale,
+      y: (e.clientY - rect.top - padState.ty) / padState.scale
+    };
+  }
+
+  function finishStroke() {
+    if (padState.current) {
+      padState.strokes.push(padState.current);
+      padState.current = null;
+      redrawPad();
+    }
+    padState.activePtr = null;
+  }
+
+  function startPinchFromPointers() {
+    const arr = Array.from(padState.pointers.values());
+    if (arr.length < 2) return;
+    const p1 = arr[0];
+    const p2 = arr[1];
+    const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+    const midX = (p1.x + p2.x) / 2;
+    const midY = (p1.y + p2.y) / 2;
+    const rect = vp.getBoundingClientRect();
+    padState.pinchStart = {
+      dist,
+      scale: padState.scale,
+      worldX: (midX - rect.left - padState.tx) / padState.scale,
+      worldY: (midY - rect.top - padState.ty) / padState.scale
+    };
+  }
+
+  vp.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    try { vp.setPointerCapture(e.pointerId); } catch (err) {}
+    padState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    // 2本指タッチになったら描画を中断してピンチズーム＆2本指スクロールへ移行
+    if (padState.pointers.size >= 2) {
+      padState.current = null;
+      padState.activePtr = null;
+      padState.panStart = null;
+      redrawPad();
+      startPinchFromPointers();
+      return;
+    }
+
+    // 1本指の「うごかす」モード
+    if (padState.tool === 'pan') {
+      padState.panStart = {
+        x: e.clientX,
+        y: e.clientY,
+        tx: padState.tx,
+        ty: padState.ty
+      };
+      return;
+    }
+
+    // 1本指・Apple Pencilでの描画
+    padState.activePtr = e.pointerId;
+    padState.current = { tool: padState.tool, pts: [getWorldPos(e)] };
+    redrawPad();
+  });
+
+  vp.addEventListener('pointermove', e => {
+    if (!padState.pointers.has(e.pointerId)) return;
+    e.preventDefault();
+    padState.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    // 2本指ピンチイン・ピンチアウト＆スクロール
+    if (padState.pointers.size >= 2 && padState.pinchStart) {
+      const arr = Array.from(padState.pointers.values());
+      const p1 = arr[0];
+      const p2 = arr[1];
+      const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y) || 1;
+      const midX = (p1.x + p2.x) / 2;
+      const midY = (p1.y + p2.y) / 2;
+      const rect = vp.getBoundingClientRect();
+
+      const newScale = Math.max(0.65, Math.min(2.6, padState.pinchStart.scale * (dist / padState.pinchStart.dist)));
+      padState.scale = newScale;
+      padState.tx = (midX - rect.left) - padState.pinchStart.worldX * newScale;
+      padState.ty = (midY - rect.top) - padState.pinchStart.worldY * newScale;
+      clampNoteOffset();
+      applyNoteTransform();
+      return;
+    }
+
+    // 1本指パン移動
+    if (padState.tool === 'pan' && padState.panStart) {
+      padState.tx = padState.panStart.tx + (e.clientX - padState.panStart.x);
+      padState.ty = padState.panStart.ty + (e.clientY - padState.panStart.y);
+      clampNoteOffset();
+      applyNoteTransform();
+      return;
+    }
+
+    // 1本指描画（追跡中の指IDのみ反応して線の飛び散りを防ぐ）
+    if (padState.activePtr === e.pointerId && padState.current) {
+      padState.current.pts.push(getWorldPos(e));
+      redrawPad();
+    }
+  });
+
+  function onPointerEnd(e) {
+    padState.pointers.delete(e.pointerId);
+    if (padState.pointers.size < 2) {
+      padState.pinchStart = null;
+    }
+    if (padState.pointers.size === 0) {
+      padState.panStart = null;
+    }
+    if (padState.activePtr === e.pointerId) {
+      finishStroke();
+    }
+  }
+
+  vp.addEventListener('pointerup', onPointerEnd);
+  vp.addEventListener('pointercancel', onPointerEnd);
+
+  // トラックパッドの2本指スクロール＆ピンチ操作にも対応
+  vp.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (e.ctrlKey) {
+      zoomNoteAt(padState.scale * (1 - e.deltaY * 0.01), e.clientX, e.clientY);
+    } else {
+      padState.tx -= e.deltaX;
+      padState.ty -= e.deltaY;
+      clampNoteOffset();
+      applyNoteTransform();
+    }
+  }, { passive: false });
+}
+
+/* ==========================================================================
+   7. 出題形式ごとのUI（テンキー入力・並べかえ）
+   ========================================================================== */
+/** 画面内テンキー（iPadの予測変換が出ない独自入力欄＋物理キーボード対応） */
+function renderInputPad(area, q) {
+  const dispWrap = document.createElement('div');
+  dispWrap.className = 'input-display-wrap';
+  dispWrap.innerHTML = `
+    <div id="inputScreen" class="input-screen placeholder">？</div>
+    ${q.unit ? `<span class="input-unit">${q.unit}</span>` : ''}
+  `;
+  area.appendChild(dispWrap);
+
+  const pad = document.createElement('div');
+  pad.className = 'keypad';
+  const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', 'けす', '0', '.'];
+  keys.forEach(k => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = k;
+    if (k === '.') b.className = 'key-dot';
+    if (k === 'けす') b.className = 'key-del';
+    b.onclick = () => handleInputKey(k);
+    pad.appendChild(b);
+  });
+
+  const enterBtn = document.createElement('button');
+  enterBtn.type = 'button';
+  enterBtn.className = 'key-enter';
+  enterBtn.id = 'btnInputCheck';
+  enterBtn.textContent = 'こたえあわせ';
+  enterBtn.onclick = () => submitInputAnswer();
+  pad.appendChild(enterBtn);
+
+  area.appendChild(pad);
+}
+
+function handleInputKey(key) {
+  if (quiz.answered) return;
+  const scr = $('inputScreen');
+  if (!scr) return;
+  scr.classList.remove('ng');
+
+  if (key === 'けす') {
+    quiz.inputVal = quiz.inputVal.slice(0, -1);
+  } else if (key === '.') {
+    if (quiz.inputVal.includes('.')) return;
+    if (quiz.inputVal === '') quiz.inputVal = '0.';
+    else quiz.inputVal += '.';
+  } else {
+    if (quiz.inputVal.length >= 6) return;
+    if (quiz.inputVal === '0') quiz.inputVal = key;
+    else quiz.inputVal += key;
+  }
+
+  if (quiz.inputVal === '') {
+    scr.textContent = '？';
+    scr.classList.add('placeholder');
+  } else {
+    scr.textContent = quiz.inputVal;
+    scr.classList.remove('placeholder');
+  }
+}
+
+function normalizeNumberStr(s) {
+  let v = String(s).trim();
+  if (v.endsWith('.')) v = v.slice(0, -1);
+  if (v.includes('.')) {
+    v = v.replace(/0+$/, '').replace(/\.$/, '');
+  }
+  return v;
+}
+
+function submitInputAnswer() {
+  if (quiz.answered || quiz.inputVal === '') return;
+  const q = quiz.list[quiz.idx];
+  const scr = $('inputScreen');
+  const isOk = normalizeNumberStr(quiz.inputVal) === normalizeNumberStr(q.answer);
+
+  if (isOk) {
+    scr.classList.remove('ng');
+    scr.classList.add('ok');
+    document.querySelectorAll('#answerArea button').forEach(b => { b.disabled = true; });
+    onCorrectAnswer();
+  } else {
+    scr.classList.remove('ng');
+    void scr.offsetWidth;
+    scr.classList.add('ng');
+    onWrongAnswer('もう1回 数字を たしかめてみよう！');
+  }
+}
+
+/** 並べかえUI */
+function renderSortPad(area, q) {
+  quiz.sortPool = shuffle(q.items.map((html, i) => ({ id: i, html })));
+  quiz.sortPicked = [];
+
+  const guide = document.createElement('div');
+  guide.className = 'sort-guide';
+  guide.textContent = '小さい じゅんに タップして 並べよう（わくを タップで もどる）';
+  area.appendChild(guide);
+
+  const slotsWrap = document.createElement('div');
+  slotsWrap.className = 'sort-slots';
+  slotsWrap.id = 'sortSlots';
+  area.appendChild(slotsWrap);
+
+  const poolWrap = document.createElement('div');
+  poolWrap.className = 'sort-pool';
+  poolWrap.id = 'sortPool';
+  area.appendChild(poolWrap);
+
+  const checkBtn = document.createElement('button');
+  checkBtn.type = 'button';
+  checkBtn.className = 'main';
+  checkBtn.id = 'btnSortCheck';
+  checkBtn.textContent = 'こたえあわせ';
+  checkBtn.onclick = () => submitSortAnswer();
+  area.appendChild(checkBtn);
+
+  updateSortUI();
+}
+
+function updateSortUI() {
+  const q = quiz.list[quiz.idx];
+  const slotsWrap = $('sortSlots');
+  const poolWrap = $('sortPool');
+  if (!slotsWrap || !poolWrap) return;
+
+  slotsWrap.innerHTML = '';
+  for (let i = 0; i < q.items.length; i++) {
+    const slot = document.createElement('div');
+    slot.className = 'sort-slot' + (quiz.sortPicked[i] ? ' filled' : '');
+    if (quiz.sortPicked[i]) {
+      slot.innerHTML = quiz.sortPicked[i].html;
+      slot.onclick = () => {
+        if (quiz.answered) return;
+        quiz.sortPicked.splice(i, 1);
+        updateSortUI();
+      };
+    } else {
+      slot.textContent = '？';
+    }
+    slotsWrap.appendChild(slot);
+
+    if (i < q.items.length - 1) {
+      const arrow = document.createElement('span');
+      arrow.className = 'sort-arrow';
+      arrow.textContent = '＜';
+      slotsWrap.appendChild(arrow);
+    }
+  }
+
+  poolWrap.innerHTML = '';
+  quiz.sortPool.forEach(item => {
+    const used = quiz.sortPicked.some(p => p.id === item.id);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sort-chip' + (used ? ' used' : '');
+    btn.innerHTML = item.html;
+    btn.disabled = used || quiz.answered;
+    btn.onclick = () => {
+      if (quiz.answered || used) return;
+      quiz.sortPicked.push(item);
+      updateSortUI();
+    };
+    poolWrap.appendChild(btn);
+  });
+
+  const checkBtn = $('btnSortCheck');
+  if (checkBtn) {
+    checkBtn.disabled = quiz.answered || quiz.sortPicked.length !== q.items.length;
+    checkBtn.style.opacity = checkBtn.disabled ? '0.5' : '1';
+  }
+}
+
+function submitSortAnswer() {
+  const q = quiz.list[quiz.idx];
+  if (quiz.answered || quiz.sortPicked.length !== q.items.length) return;
+  const isOk = quiz.sortPicked.every((item, idx) => item.html === q.answer[idx]);
+  const slots = document.querySelectorAll('#sortSlots .sort-slot');
+
+  if (isOk) {
+    slots.forEach(s => s.classList.add('ok'));
+    document.querySelectorAll('#answerArea button').forEach(b => { b.disabled = true; });
+    onCorrectAnswer();
+  } else {
+    slots.forEach(s => {
+      s.classList.remove('ng');
+      void s.offsetWidth;
+      s.classList.add('ng');
+    });
+    onWrongAnswer('わくの 数字を タップすると やり直せるよ！');
+  }
+}
+
+/* ==========================================================================
+   8. 4択・○×判定 ＆ 正解・不正解処理
+   ========================================================================== */
+function checkChoice(btn, isOk) {
+  if (quiz.answered) return;
+  if (isOk) {
+    btn.classList.add('ok');
+    document.querySelectorAll('#answerArea button').forEach(b => { b.disabled = true; });
+    onCorrectAnswer();
+  } else {
+    btn.classList.add('ng');
+    btn.disabled = true;
+    onWrongAnswer('もう1回 考えてみよう！');
+  }
+}
+
+function onWrongAnswer(hintMsg) {
+  const q = quiz.list[quiz.idx];
+  if (quiz.firstTry) {
+    quiz.firstTry = false;
+    // のびしろコーナーに記録（重複なし）
+    if (!appState.nobishiro.includes(q.id)) {
+      appState.nobishiro.push(q.id);
+      saveState(appState);
+    }
+    sendRecord({
+      number: getNumber(),
+      correct: false,
+      firstTry: true,
+      itemId: q.id,
+      points: 0,
+      total: appState.points,
+      time: new Date().toISOString()
+    });
+  }
+  const fb = $('feedbackBox');
+  fb.className = 'feedback ng show';
+  $('feedbackTitle').textContent = 'おしい！ ' + hintMsg;
+  $('feedbackExp').textContent = '';
+}
+
+function onCorrectAnswer() {
+  quiz.answered = true;
+  const q = quiz.list[quiz.idx];
+  const pts = quiz.firstTry ? 3 : 1;
+  const prevMedal = getMedalInfo(appState.points).current;
+
+  appState.points += pts;
+  quiz.gainedPts += pts;
+  quiz.results.push({ id: q.id, firstTry: quiz.firstTry });
+
+  // 今日の正解数を記録（1回で正解なら正解カウント+1）
+  const todayStr = _todayStr();
+  if (!appState.today || appState.today.date !== todayStr) {
+    appState.today = { date: todayStr, total: 0, correct: 0 };
+  }
+  appState.today.total += 1;
+  if (quiz.firstTry) {
+    appState.today.correct += 1;
+  }
+  updateTodayStatsUI();
+
+  // のびしろ復習モードで1回正解したらクリア扱い
+  if (quiz.mode === 'nobishiro' && quiz.firstTry) {
+    appState.nobishiro = appState.nobishiro.filter(id => id !== q.id);
+    appState.solvedNobishiro = (appState.solvedNobishiro || 0) + 1;
+  }
+
+  saveState(appState);
+  sendRecord({
+    number: getNumber(),
+    correct: true,
+    firstTry: quiz.firstTry,
+    itemId: q.id,
+    points: pts,
+    total: appState.points,
+    time: new Date().toISOString()
+  });
+
+  // ヘッダー点数＆浮き上がり演出
+  $('hdrPoints').textContent = appState.points + '点';
+  showFloatingPoints(pts);
+
+  // メダルランクアップ確認
+  const newMedal = getMedalInfo(appState.points).current;
+  if (newMedal && (!prevMedal || prevMedal.key !== newMedal.key)) {
+    const hm = $('hdrMedal');
+    hm.className = 'medal ' + newMedal.key;
+    hm.textContent = newMedal.label;
+    showMedalCelebration(newMedal);
+  }
+
+  // 解説と「つぎへ」ボタンを表示（スクロール0で押せるよう、入力系ボタンの「こたえあわせ」は隠す）
+  const enterBtn = $('btnInputCheck') || $('btnSortCheck');
+  if (enterBtn) enterBtn.classList.add('hidden');
+
+  const fb = $('feedbackBox');
+  fb.className = 'feedback ok show';
+  $('feedbackTitle').textContent = quiz.firstTry ? `せいかい！ ＋${pts}点` : `せいかい！ ＋${pts}点`;
+  $('feedbackExp').innerHTML = q.explain;
+  $('nextWrap').classList.add('show');
+}
+
+/* ==========================================================================
+   9. 5問クリア結果 ＆ 派手な演出（無音）
+   ========================================================================== */
+function finishQuiz() {
+  if (quiz.mode === 'stage') {
+    appState.clearedStages[quiz.stageId] = true;
+    saveState(appState);
+  }
+
+  const firstCount = quiz.results.filter(r => r.firstTry).length;
+  $('resTitle').textContent = quiz.mode === 'nobishiro' ? 'のびしろ 復習 クリア！' : `ステージ ${quiz.stageId} クリア！`;
+  $('resPts').textContent = `+${quiz.gainedPts}点`;
+  $('resSub').textContent = `${quiz.results.length}問中 ${firstCount}問 1回で せいかい！（合計 ${appState.points}点）`;
+
+  const dots = $('resDots');
+  dots.innerHTML = '';
+  quiz.results.forEach((r, idx) => {
+    const d = document.createElement('span');
+    d.className = 'res-dot ' + (r.firstTry ? 'first' : 'retry');
+    d.textContent = r.firstTry ? '◎' : '○';
+    d.title = `${idx + 1}問目`;
+    dots.appendChild(d);
+  });
+
+  if (quiz.mode === 'nobishiro') {
+    $('resNobiMsg').textContent = `のびしろ コーナー のこり ${appState.nobishiro.length}問！`;
+  } else {
+    $('resNobiMsg').textContent = appState.nobishiro.length > 0
+      ? `まちがえた 問題 ${appState.nobishiro.length}問が のびしろ コーナーに はいったよ`
+      : '全問 1回で せいかい！ すばらしい！';
+  }
+
+  // 「もう1回」ボタンの制御（のびしろ0問なら非表示）
+  const retryBtn = $('btnRetry');
+  if (quiz.mode === 'nobishiro' && appState.nobishiro.length === 0) {
+    retryBtn.classList.add('hidden');
+  } else {
+    retryBtn.classList.remove('hidden');
+  }
+
+  spawnConfetti(28);
+  showView('viewResult');
+}
+
+function showFloatingPoints(pts) {
+  const el = document.createElement('div');
+  el.className = 'float-pts';
+  el.textContent = `+${pts}点！`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 950);
+}
+
+function showMedalCelebration(medal) {
+  const icon = $('modalMedalIcon');
+  icon.className = 'medal lg ' + medal.key;
+  icon.textContent = medal.label;
+  $('modalMedalDesc').textContent = `${appState.points}点に なって、「${medal.name}」を 手に いれたよ！`;
+  $('medalModal').classList.add('show');
+  spawnConfetti(42);
+}
+
+function spawnConfetti(count) {
+  const colors = ['#ff6b3d', '#2e9d62', '#2f6f9f', '#ffd23f', '#f5a6e6'];
+  for (let i = 0; i < count; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti';
+    c.style.left = Math.random() * 100 + 'vw';
+    c.style.top = '-14px';
+    c.style.background = colors[i % colors.length];
+    c.style.animationDuration = (1.1 + Math.random() * 0.8) + 's';
+    c.style.animationDelay = (Math.random() * 0.25) + 's';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 2200);
+  }
+}
+
+/* ==========================================================================
+   10. イベント登録 ＆ 起動
+   ========================================================================== */
+$('btnHome').onclick = () => {
+  refreshHeaderAndHome();
+  showView('viewHome');
+};
+
+$('btnBackHome').onclick = () => {
+  refreshHeaderAndHome();
+  showView('viewHome');
+};
+
+$('btnStartNobi').onclick = () => startNobishiro();
+
+$('btnNext').onclick = () => {
+  if (quiz.idx + 1 < quiz.list.length) {
+    quiz.idx++;
+    renderQuestion();
+  } else {
+    finishQuiz();
+  }
+};
+
+$('btnRetry').onclick = () => {
+  if (quiz.mode === 'nobishiro') startNobishiro();
+  else startStage(quiz.stageId);
+};
+
+$('btnCloseModal').onclick = () => {
+  $('medalModal').classList.remove('show');
+};
+
+// 物理キーボード（ローマ字・数字モード）対応
+document.addEventListener('keydown', e => {
+  if ($('viewQuiz').classList.contains('hidden')) return;
+  const q = quiz.list[quiz.idx];
+  if (!q) return;
+
+  if (q.type === 'input' && !quiz.answered) {
+    if (e.key >= '0' && e.key <= '9') {
+      e.preventDefault();
+      handleInputKey(e.key);
+    } else if (e.key === '.') {
+      e.preventDefault();
+      handleInputKey('.');
+    } else if (e.key === 'Backspace' || e.key === 'Delete') {
+      e.preventDefault();
+      handleInputKey('けす');
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      submitInputAnswer();
+    }
+  } else if (quiz.answered && e.key === 'Enter') {
+    e.preventDefault();
+    $('btnNext').click();
+  }
+});
+
+// 初期起動
+(function init() {
+  if (CONFIG.USE_NUMBER) {
+    initNumberScreen();
+  } else {
+    refreshHeaderAndHome();
+    showView('viewHome');
+  }
+})();
+</script>
+</body>
+</html>
