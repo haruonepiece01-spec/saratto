@@ -628,15 +628,19 @@ var APPS = DATA.apps || [];
   function act(url, cls, title, sub){
     return '<a class="act ' + cls + (url ? '' : ' off') + '" href="' + (url ? esc(url) : '#') + '"><b>' + title + '</b><span>' + (url ? sub : '準備中') + '</span></a>';
   }
+  function tryn(id){
+    var n = COUNTS.copy["try_" + id];
+    return n ? '<p class="copyn">これまでに <b>' + n + '</b>人の先生がためしました</p>' : '';
+  }
   function twoWays(a){
     var li = function(ok, ng){ return '<ul>' + ok.map(function(t){ return '<li>○ ' + t + '</li>'; }).join("") + ng.map(function(t){ return '<li class="ng">× ' + t + '</li>'; }).join("") + '</ul>'; };
     var none = function(name, only, why){ return '<div class="way none"><div class="act off"><b>' + name + '</b><span>このアプリにはありません</span></div><p><strong>このアプリは「' + only + '」だけです。</strong><br>' + why + '</p></div>'; };
     var easy, full, note;
     if (a.tryUrl) {
-      easy = '<div class="way">' + act(a.tryUrl, "main web", "かんたんに（お試し版）", "押すだけで、すぐ遊べます") +
+      easy = '<div class="way">' + act(a.tryUrl, "main web", "かんたんに（お試し版）", "押すだけで、すぐ遊べます") + tryn(a.id) +
         li(["コピーもデプロイもいりません", "ひらがな→漢字→特産品を体験できます", "同じタブレットなら、続きから遊べます"], ["子どもの記録を、先生がまとめて見ることはできません", "別のタブレットには、記録を引きつげません"]) + '</div>';
     } else if (a.openUrl) {
-      easy = '<div class="way">' + act(a.openUrl, "main web", "かんたん（ひらいて使う）", "ひらくだけ。ログインはいりません") +
+      easy = '<div class="way">' + act(a.openUrl, "main web", "かんたん（ひらいて使う）", "ひらくだけ。ログインはいりません") + tryn(a.id) +
         li([a.fullSoon ? "ひらくだけで、作曲ができます" : "ひらくだけで、すべての機能が使えます", "コピーもデプロイもいりません", a.easyNote || ""].filter(Boolean), a.easyNg || []) + '</div>';
     } else {
       easy = none("かんたん", "どっぷり", "記録を残して使うアプリなので、はじめにひな形のコピーと設定（約5分）が必要です。");
@@ -767,9 +771,11 @@ var APPS = DATA.apps || [];
     call("a=" + (me ? "peek" : "hit") + "&v=" + vid, show);
     call("a=voices", function(r){ if (r && r.ok && r.voices) VOICES = r.voices; });
     document.addEventListener("click", function(e){
-      var l = e.target.closest ? e.target.closest("a.act.main:not(.web)") : null;
+      var l = e.target.closest ? e.target.closest("a.act.main") : null;
       if (!l || !curId || me) return;
-      call("a=copy&app=" + encodeURIComponent(curId) + "&v=" + vid, null);
+      // かんたん（.web）は「try_」をつけて、コピー人数と同じしくみで数える
+      var key = l.classList.contains("off") ? "" : (l.classList.contains("web") ? "try_" : "") + curId;
+      if (key) call("a=copy&app=" + encodeURIComponent(key) + "&v=" + vid, null);
     }, true);
   })();
 
