@@ -1,0 +1,2309 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>さらっと⬜︎を使った式</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f6f3ec;
+  --card:#fff;
+  --ink:#2b2a28;
+  --sub:#77736b;
+  --line:#e3ded3;
+  --main:#2f6f9f;
+  --main2:#e8f1f8;
+  --ok:#2e9d62;
+  --ng:#d9534f;
+  --hi:#ff6b3d;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{margin:0;padding:0;font-family:"Zen Maru Gothic",sans-serif;background:var(--bg);color:var(--ink);font-weight:500}
+body.quiz-mode{height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+
+/* ルビ（3年生向け：まだ習っていない漢字にルビ） */
+ruby{ruby-align:center}
+rt{font-size:.55em;font-weight:700;color:var(--sub)}
+
+/* ヘッダー */
+.top{
+  display:flex;align-items:center;gap:10px;
+  padding:8px 16px;min-height:60px;
+  background:var(--card);border-bottom:2px solid var(--line);
+  position:sticky;top:0;z-index:50;flex-shrink:0;
+}
+.top-title{font-size:20px;font-weight:900;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-back{
+  min-height:44px;padding:0 14px;font-size:16px;font-weight:900;
+  background:var(--bg);border:2px solid var(--line);border-radius:12px;
+  color:var(--ink);box-shadow:0 3px 0 var(--line);
+}
+.btn-back:active{transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+.num-badge{
+  background:var(--hi);color:#fff;font-weight:900;font-size:15px;
+  padding:5px 11px;border-radius:999px;cursor:pointer;min-height:36px;
+  display:inline-flex;align-items:center;
+}
+.pill{
+  background:var(--main2);color:var(--main);
+  border-radius:999px;padding:6px 14px;font-weight:900;font-size:17px;
+  display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
+}
+.pill.pop{animation:scorePop .35s cubic-bezier(.2,1.5,.4,1)}
+@keyframes scorePop{
+  0%{transform:scale(1)}
+  50%{transform:scale(1.24);background:#ffe9b3;color:#9a5b00}
+  100%{transform:scale(1)}
+}
+
+/* メダル・ランクバッジ（銅→銀→金→プラチナ→レジェンド→神様→神様2,3...） */
+.medal{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:46px;height:40px;padding:0 11px;border-radius:999px;
+  font-weight:900;font-size:13px;color:#fff;flex-shrink:0;
+  position:relative;overflow:hidden;white-space:nowrap;
+  box-shadow:inset 0 -3px 0 rgba(0,0,0,.22),0 2px 4px rgba(0,0,0,.12);
+}
+.medal.none{background:#d5cfc3;color:#77736b;font-size:11px;box-shadow:none}
+.medal.bronze{background:linear-gradient(135deg,#e09a63,#9e5824)}
+.medal.silver{background:linear-gradient(135deg,#e6ebf0,#8e99a4);color:#2b2a28}
+.medal.gold{background:linear-gradient(135deg,#ffe26a,#d49400);color:#5c3c00}
+.medal.platinum{background:linear-gradient(135deg,#a8f0ff,#7b8cff 50%,#f5a3ff);color:#231f42}
+.medal.legend{
+  background:linear-gradient(135deg,#ff5e62,#ff9966,#f9d423,#38ef7d,#3a7bd5,#a770ef);
+  color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);
+}
+.medal.god{
+  background:radial-gradient(circle at 30% 30%,#fffbe0,#ffd700 45%,#ff6b00 85%,#b81d13);
+  color:#421a00;border:2px solid #fff2a6;
+  box-shadow:0 0 14px rgba(255,196,0,.85),inset 0 -3px 0 rgba(0,0,0,.2);
+  animation:godPulse 2s infinite alternate ease-in-out;
+}
+@keyframes godPulse{
+  0%{box-shadow:0 0 8px rgba(255,196,0,.6),inset 0 -3px 0 rgba(0,0,0,.2)}
+  100%{box-shadow:0 0 18px rgba(255,136,0,.95),inset 0 -3px 0 rgba(0,0,0,.2)}
+}
+.medal.gold::after,.medal.platinum::after,.medal.legend::after,.medal.god::after{
+  content:"";position:absolute;top:-50%;left:-60%;width:45%;height:200%;
+  background:rgba(255,255,255,.75);transform:rotate(25deg);
+  animation:shine 2.2s infinite ease-in-out;
+}
+@keyframes shine{
+  0%,55%{left:-60%}
+  100%{left:140%}
+}
+
+/* 汎用ボタン・カード */
+button{
+  font-family:inherit;cursor:pointer;
+  min-height:48px;border-radius:14px;
+  border:2px solid var(--line);background:var(--card);
+  color:var(--ink);font-size:20px;font-weight:900;
+  box-shadow:0 3px 0 var(--line);
+  transition:transform .06s,box-shadow .06s,background .15s,border-color .15s;
+}
+button:active:not(:disabled){transform:translateY(2px);box-shadow:0 1px 0 var(--line)}
+button:disabled{cursor:default}
+button.main{
+  background:var(--main);border-color:var(--main);color:#fff;
+  box-shadow:0 3px 0 #1f4f73;font-size:19px;
+}
+button.main:active:not(:disabled){box-shadow:0 1px 0 #1f4f73}
+button.ok-btn{
+  background:var(--ok);border-color:var(--ok);color:#fff;
+  box-shadow:0 3px 0 #1e6e43;font-size:20px;
+}
+button.ok-btn:active:not(:disabled){box-shadow:0 1px 0 #1e6e43}
+
+.card{
+  background:var(--card);border:2px solid var(--line);
+  border-radius:18px;padding:16px;margin-bottom:14px;
+}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden}
+.bar i{display:block;height:100%;width:0%;background:var(--main);border-radius:99px;transition:width .3s ease}
+
+/* 画面切り替え */
+.view{display:none}
+.view.active{display:block}
+#viewQuiz.active{display:flex;flex:1;min-height:0}
+
+/* 出席番号選択画面 */
+.wrap{max-width:940px;margin:0 auto;padding:16px}
+.num-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:12px;margin-top:16px}
+.num-choice{
+  min-height:64px;font-size:26px;font-weight:900;
+  background:var(--card);border:2px solid var(--main);color:var(--main);
+  box-shadow:0 3px 0 #b8d2e6;
+}
+
+/* ホーム画面：1. ステータスカード */
+.status-box{
+  display:flex;flex-wrap:wrap;align-items:center;gap:16px;
+}
+.status-medal-wrap{display:flex;align-items:center;gap:12px}
+.medal.big{min-width:78px;height:64px;padding:0 16px;font-size:20px}
+.status-info{flex:1;min-width:200px}
+.status-pts{font-size:30px;font-weight:900;color:var(--main);line-height:1.2}
+.status-sub{font-size:14px;font-weight:700;color:var(--sub);margin:4px 0 6px}
+
+/* ホーム画面：2. 4ステージグリッド */
+.stage-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-bottom:18px}
+@media (max-width: 700px) {
+  .stage-grid{grid-template-columns:1fr}
+}
+.stage-card{
+  background:var(--card);border:2px solid var(--line);border-radius:18px;
+  padding:16px;display:flex;flex-direction:column;justify-content:space-between;
+  gap:10px;position:relative;overflow:hidden;
+  box-shadow:0 4px 0 var(--line);
+}
+.stage-card.bonus-stage{
+  border-color:#e8b339;
+  background:linear-gradient(180deg,#fffef9,#fff9e6);
+}
+.stage-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.stage-no{
+  background:var(--main2);color:var(--main);font-weight:900;font-size:14px;
+  padding:4px 10px;border-radius:999px;
+}
+.bonus-tag{
+  background:var(--hi);color:#fff;font-weight:900;font-size:13px;
+  padding:4px 10px;border-radius:999px;
+}
+.stage-rank{
+  font-size:13px;font-weight:900;padding:4px 10px;border-radius:999px;
+  background:#eeeae1;color:var(--sub);margin-left:auto;
+}
+.stage-name{font-size:20px;font-weight:900;line-height:1.35}
+.stage-desc{font-size:14px;color:var(--sub);font-weight:700;line-height:1.4}
+
+/* ステージ内の3つのコースボタン（正答率の線の上） */
+.course-row{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;
+  margin-top:4px;
+}
+.course-btn{
+  min-height:58px;padding:6px 4px;border-radius:12px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:2px;line-height:1.15;
+  background:#fff;border:2px solid var(--main);color:var(--main);
+  box-shadow:0 3px 0 #b7d2e6;
+}
+.course-btn .c-label{font-size:18px;font-weight:900}
+.course-btn .c-pts{font-size:13px;font-weight:900;color:var(--sub)}
+
+/* ステージ4の高得点コース強調 */
+.course-btn.high-pts{
+  border-color:#d98200;color:#995700;background:#fffdf5;
+  box-shadow:0 3px 0 #ebd094;
+}
+.course-btn.high-pts .c-pts{
+  color:#d93800;font-size:14px;
+}
+
+.course-btn.cleared{
+  background:#eaf7f0;border-color:var(--ok);color:#1d6b42;
+  box-shadow:0 3px 0 #9cd6b7;
+}
+.course-btn.cleared .c-pts{color:#1d6b42}
+
+.stage-foot{
+  display:flex;align-items:center;justify-content:space-between;
+  font-size:13px;font-weight:700;color:var(--sub);
+  border-top:2px solid var(--line);padding-top:8px;
+}
+
+/* ステージランク別の輝き（銅→銀→金→プラチナ→レジェンド→神様） */
+.stage-card.rank-bronze{
+  border-color:#c98249;background:linear-gradient(180deg,#fff,#fdf5ee);
+  box-shadow:0 4px 0 #c98249;
+}
+.stage-card.rank-bronze .stage-rank{background:#d9925b;color:#fff}
+
+.stage-card.rank-silver{
+  border-color:#8fa0b0;background:linear-gradient(180deg,#fff,#f2f6fa);
+  box-shadow:0 4px 0 #8fa0b0;
+}
+.stage-card.rank-silver .stage-rank{background:#8e99a4;color:#fff}
+
+.stage-card.rank-gold{
+  border-color:#e0a800;background:linear-gradient(145deg,#fffdf2,#fff3c4);
+  box-shadow:0 4px 0 #d49400;
+}
+.stage-card.rank-gold .stage-rank{background:#f2b705;color:#4a3200}
+
+.stage-card.rank-platinum{
+  border-color:#7b8cff;
+  background:linear-gradient(135deg,#f4fcff 0%,#f5f0ff 50%,#fff2fa 100%);
+  box-shadow:0 4px 0 #6a7be8;
+}
+.stage-card.rank-platinum .stage-rank{
+  background:linear-gradient(90deg,#3ab4d9,#7b8cff,#d668c7);color:#fff;
+}
+
+.stage-card.rank-legend{
+  border-color:#ff7b54;
+  background:linear-gradient(135deg,#fff5f5,#fffbe6,#f0fff4,#f0f7ff);
+  box-shadow:0 4px 0 #e05a36;
+}
+.stage-card.rank-legend .stage-rank{
+  background:linear-gradient(90deg,#ff5e62,#f9d423,#38ef7d,#3a7bd5);color:#fff;
+}
+
+.stage-card.rank-god{
+  border-color:#ffb700;
+  background:linear-gradient(135deg,#fffdf0,#ffefb3,#ffe082);
+  box-shadow:0 4px 0 #d98200,0 0 14px rgba(255,196,0,.45);
+}
+.stage-card.rank-god .stage-rank{
+  background:linear-gradient(90deg,#ffd700,#ff7b00);color:#3b1600;
+}
+
+.stage-card.rank-gold::after,
+.stage-card.rank-platinum::after,
+.stage-card.rank-legend::after,
+.stage-card.rank-god::after{
+  content:"";position:absolute;top:-50%;left:-70%;width:40%;height:200%;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.78),transparent);
+  transform:rotate(25deg);pointer-events:none;
+  animation:cardShine 3s infinite ease-in-out;
+}
+@keyframes cardShine{
+  0%,55%{left:-70%}
+  100%{left:150%}
+}
+
+/* ホーム画面：3. 一番下の「伸びしろコーナー」（1問1点・大きめ強調） */
+.nobishiro-card{
+  display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;
+  background:linear-gradient(135deg,#fff8f3,#ffede0);
+  border:3px solid var(--hi);border-radius:18px;
+  padding:18px 20px;margin-bottom:20px;
+  box-shadow:0 4px 0 #f2c3ae;
+}
+.nobi-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.nobi-title{font-size:23px;font-weight:900;color:#b8370f}
+.nobi-count{
+  background:var(--hi);color:#fff;font-size:15px;font-weight:900;
+  padding:4px 12px;border-radius:999px;
+}
+.nobi-pts-big{
+  display:inline-flex;align-items:center;gap:8px;
+  background:#fff;border:2px solid var(--hi);color:#d93800;
+  font-size:22px;font-weight:900;padding:6px 16px;border-radius:14px;
+  margin-top:8px;
+}
+.nobi-pts-big span{font-size:28px;text-decoration:underline;text-decoration-thickness:3px}
+.nobi-sub{font-size:14px;font-weight:700;color:var(--sub);margin-top:6px}
+.btn-nobi{
+  min-height:60px;padding:0 24px;font-size:20px;
+  background:var(--hi);border-color:var(--hi);color:#fff;
+  box-shadow:0 4px 0 #bd3c13;white-space:nowrap;
+}
+.btn-nobi:disabled{background:#e3ded3;border-color:#e3ded3;color:#8c877e;box-shadow:none}
+
+/* クイズ画面（2ペイン・スクロール0） */
+.quiz-layout{
+  display:flex;flex:1;min-height:0;width:100%;
+  padding:10px;gap:10px;
+}
+.left-pane{
+  width:320px;flex-shrink:0;
+  display:flex;flex-direction:column;gap:10px;
+  min-height:0;
+}
+.progress-card{
+  background:var(--card);border:2px solid var(--line);border-radius:16px;
+  padding:10px 14px;flex-shrink:0;
+}
+.prog-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;font-size:14px;font-weight:900;gap:4px}
+.pts-pill-mini{
+  background:#fff2ea;color:#c73b0e;border:1px solid #f5c0aa;
+  font-size:12px;font-weight:900;padding:2px 8px;border-radius:999px;white-space:nowrap;
+}
+.q-badge{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:34px;height:34px;border-radius:50%;background:var(--hi);color:#fff;
+  font-weight:900;font-size:18px;margin-right:10px;flex-shrink:0;
+}
+
+.answer-area{
+  background:var(--card);border:2px solid var(--line);border-radius:18px;
+  padding:12px;flex:1;display:flex;flex-direction:column;justify-content:center;
+  gap:10px;min-height:0;overflow-y:auto;
+}
+
+/* 4択・○×ボタン */
+.choices-grid{display:grid;grid-template-columns:1fr;gap:9px}
+.choice-btn{
+  min-height:56px;font-size:24px;font-weight:900;padding:8px 12px;
+  background:var(--card);border:2px solid var(--line);color:var(--ink);
+  box-shadow:0 3px 0 var(--line);
+}
+.choice-btn.ok{
+  background:#dff4e8;border-color:var(--ok);color:#1d6b42;
+  box-shadow:0 3px 0 var(--ok);animation:popOk .28s ease;
+}
+.choice-btn.ng{
+  background:#fbe3e2;border-color:var(--ng);color:#b8403c;
+  box-shadow:0 2px 0 var(--ng);opacity:.78;animation:shakeNg .28s ease;
+}
+.ox-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ox-btn{min-height:86px;font-size:40px}
+
+@keyframes popOk{
+  0%{transform:scale(1)}
+  50%{transform:scale(1.05)}
+  100%{transform:scale(1)}
+}
+@keyframes shakeNg{
+  0%,100%{transform:translateX(0)}
+  25%{transform:translateX(-6px)}
+  75%{transform:translateX(6px)}
+}
+
+/* 独自テンキー入力（予測変換防止） */
+.num-display{
+  min-height:56px;background:var(--bg);border:3px solid var(--main);
+  border-radius:14px;display:flex;align-items:center;justify-content:center;
+  font-size:32px;font-weight:900;color:var(--ink);letter-spacing:2px;
+  padding:4px 12px;
+}
+.num-display.placeholder{color:#a8a296;font-size:18px;letter-spacing:0}
+.num-display.ok{background:#dff4e8;border-color:var(--ok);color:#1d6b42}
+.num-display.ng{background:#fbe3e2;border-color:var(--ng);color:#b8403c;animation:shakeNg .28s ease}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+.key-btn{
+  min-height:46px;font-size:24px;font-weight:900;padding:0;
+  background:#fff;border:2px solid var(--line);box-shadow:0 3px 0 var(--line);
+}
+.key-btn.del{background:#f3efe6;font-size:16px;color:var(--sub)}
+.key-btn.zero{grid-column:span 2}
+
+/* 正解後の解説と「つぎへ」ボタン */
+.feedback-box{
+  display:none;flex-direction:column;gap:8px;
+  background:#eef9f2;border:2px solid var(--ok);border-radius:14px;padding:10px 12px;
+}
+.feedback-box.show{display:flex;animation:popOk .28s ease}
+.fb-head{font-size:18px;font-weight:900;color:#1d6b42;display:flex;align-items:center;justify-content:space-between}
+.fb-pts{background:var(--ok);color:#fff;font-size:14px;padding:2px 10px;border-radius:999px}
+.fb-exp{font-size:15px;font-weight:700;color:var(--ink);line-height:1.45}
+
+/* 左下：きょうのせいかい */
+.today-card{
+  background:var(--card);border:2px solid var(--line);border-radius:14px;
+  padding:8px 14px;display:flex;align-items:center;justify-content:space-between;
+  font-size:14px;font-weight:900;flex-shrink:0;
+}
+.today-val{color:var(--main);font-size:17px}
+
+/* 右ペイン：方眼マス付き手書きノート */
+.right-pane{
+  flex:1;min-width:0;min-height:0;
+  background:var(--card);border:2px solid var(--line);border-radius:18px;
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.note-toolbar{
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px;
+  padding:8px 10px;background:#faf8f3;border-bottom:2px solid var(--line);
+  flex-shrink:0;
+}
+.tool-btn{
+  min-height:44px;padding:0 11px;font-size:14px;font-weight:900;
+  border-radius:11px;background:#fff;border:2px solid var(--line);
+  box-shadow:0 2px 0 var(--line);
+}
+.tool-btn.active{
+  background:var(--main2);border-color:var(--main);color:var(--main);
+  box-shadow:0 2px 0 var(--main);
+}
+.zoom-group{display:flex;align-items:center;gap:4px;margin-left:auto}
+.zoom-btn{min-height:44px;min-width:44px;padding:0 8px;font-size:15px}
+
+.note-viewport{
+  flex:1;position:relative;overflow:hidden;touch-action:none;
+  background:#fff;
+}
+.note-stage{
+  position:absolute;top:0;left:0;
+  width:1200px;height:960px;
+  transform-origin:0 0;
+  /* 40px × 40px のうっすら方眼マス */
+  background-color:#fff;
+  background-image:
+    linear-gradient(to right, #ebe6da 1px, transparent 1px),
+    linear-gradient(to bottom, #ebe6da 1px, transparent 1px);
+  background-size:40px 40px;
+}
+.note-content{
+  position:relative;z-index:2;padding:24px 28px;max-width:740px;
+  pointer-events:none;
+}
+.q-box{
+  display:flex;align-items:flex-start;
+  font-size:27px;font-weight:900;line-height:1.65;color:var(--ink);
+  background:rgba(255,255,255,.92);padding:14px 18px;border-radius:16px;
+  border:2px solid #ece7dc;
+}
+.q-text{flex:1}
+.q-eq{
+  font-size:34px;letter-spacing:2px;color:var(--main);
+  display:block;margin-bottom:4px;
+}
+.diagram-box{
+  margin-top:16px;
+  background:rgba(255,255,255,.94);border:2px solid #ece7dc;
+  border-radius:16px;padding:12px 16px;display:inline-block;max-width:100%;
+}
+#drawCanvas{
+  position:absolute;top:0;left:0;width:1200px;height:960px;
+  z-index:3;touch-action:none;
+}
+
+.qn-row{display:flex;align-items:center;gap:8px;margin:0 0 12px 4px;font-weight:900;font-size:15px;flex-wrap:wrap}
+.diagram-box{display:block;max-width:494px}
+.q-box,.q-text{min-width:0;overflow-wrap:anywhere}
+
+/* 縦向き・スマホ：上から ノート → こたえ の順に ならべ、ページごと スクロール */
+@media (orientation: portrait), (max-width: 700px) {
+  body.quiz-mode{height:auto;min-height:100dvh;overflow:auto}
+  .quiz-layout{flex-direction:column;padding:8px;gap:8px}
+  .left-pane{display:contents}
+  .progress-card{order:1}
+  .right-pane{order:2;flex:none}
+  .answer-area{order:3;flex:none;overflow:visible}
+  .today-card{order:4}
+  .choices-grid{grid-template-columns:1fr}
+  .q-box{font-size:20px;padding:10px 12px}
+  .q-eq{font-size:28px}
+  .note-content{padding:12px}
+  .diagram-box{padding:8px;margin-top:10px}
+  .tool-btn{padding:0 9px}
+}
+
+@media (max-width: 480px){.top{gap:6px;padding:8px 10px}.top-title{font-size:15px}.btn-back{padding:0 10px;font-size:14px}}
+
+/* リザルト画面 */
+.result-card{text-align:center;padding:28px 20px}
+.result-title{font-size:28px;font-weight:900;color:var(--main);margin:0 0 12px}
+.result-stats{display:flex;justify-content:center;gap:16px;flex-wrap:wrap;margin:18px 0}
+.stat-box{
+  background:var(--bg);border:2px solid var(--line);border-radius:16px;
+  padding:14px 22px;min-width:140px;
+}
+.stat-label{font-size:14px;font-weight:700;color:var(--sub)}
+.stat-num{font-size:32px;font-weight:900;color:var(--ink);margin-top:4px}
+.rank-up-banner{
+  background:linear-gradient(90deg,#fff6d6,#ffe8a3);border:2px solid #e0a800;
+  color:#5c3c00;font-size:19px;font-weight:900;padding:12px 16px;
+  border-radius:14px;margin:14px auto;max-width:460px;
+}
+
+/* ランクアップモーダル＆紙吹雪 */
+.modal-bg{
+  position:fixed;inset:0;background:rgba(43,42,40,.55);
+  display:none;align-items:center;justify-content:center;z-index:200;padding:16px;
+}
+.modal-bg.show{display:flex}
+.modal-box{
+  background:var(--card);border:3px solid var(--main);border-radius:24px;
+  padding:28px 24px;max-width:410px;width:100%;text-align:center;
+  box-shadow:0 10px 30px rgba(0,0,0,.25);animation:popOk .35s ease;
+  position:relative;z-index:202;
+}
+.modal-medal{min-width:128px;height:86px;padding:0 22px;font-size:26px;margin:14px auto}
+.confetti-layer{position:fixed;inset:0;pointer-events:none;z-index:201;overflow:hidden}
+.confetti{
+  position:absolute;top:-20px;width:12px;height:18px;border-radius:3px;
+  animation:fall linear forwards;
+}
+@keyframes fall{
+  to{transform:translateY(105dvh) rotate(720deg);opacity:0}
+}
+</style>
+</head>
+<body>
+
+<!-- 共通ヘッダー -->
+<header class="top">
+  <button id="btnBack" class="btn-back" style="display:none" onclick="goHome()">もどる</button>
+  <div class="top-title">さらっと⬜︎を使った式</div>
+  <span id="hdrNum" class="num-badge" style="display:none" onclick="openNumberSelect()"></span>
+  <span id="hdrPoints" class="pill">0点</span>
+  <span id="hdrMedal" class="medal none">なし</span>
+</header>
+
+<!-- 出席番号選択画面（USE_NUMBER: true のとき） -->
+<main id="viewNumber" class="view">
+  <div class="wrap">
+    <div class="card" style="text-align:center;padding:24px">
+      <div style="font-size:24px;font-weight:900;margin-bottom:6px">出席番号を えらんでね</div>
+      <div style="font-size:15px;color:var(--sub);font-weight:700">じぶんの 番号を タップすると スタートします</div>
+      <div id="numGrid" class="num-grid"></div>
+    </div>
+  </div>
+</main>
+
+<!-- ホーム画面 -->
+<main id="viewHome" class="view">
+  <div class="wrap">
+    <!-- 1. ランク・点数カード -->
+    <div class="card status-box">
+      <div class="status-medal-wrap">
+        <div id="homeMedal" class="medal big none">なし</div>
+        <div>
+          <div style="font-size:13px;font-weight:700;color:var(--sub)">いまの ランク</div>
+          <div id="homeMedalName" style="font-size:20px;font-weight:900">なし</div>
+        </div>
+      </div>
+      <div class="status-info">
+        <div class="status-pts"><span id="homePoints">0</span> 点</div>
+        <div id="homeNextText" class="status-sub">銅メダル（30点）まで あと 30点</div>
+        <div class="bar"><i id="homeBar"></i></div>
+      </div>
+    </div>
+
+    <!-- 2. 4つのステージカード -->
+    <div style="font-size:17px;font-weight:900;margin:0 0 10px 4px">
+      ステージの 中から コースを えらぼう！（正答率が 高くなると 輝くよ）
+    </div>
+    <div class="qn-row"><span>1回の 問題の数</span>
+      <button id="qn5" class="tool-btn" onclick="setQn(5)">5問</button>
+      <button id="qn10" class="tool-btn" onclick="setQn(10)">10問</button>
+    </div>
+    <div id="stageGrid" class="stage-grid"></div>
+
+    <!-- 3. 一番下に配置：伸びしろコーナー（1問1点・最高得点クラス） -->
+    <div class="nobishiro-card">
+      <div>
+        <div class="nobi-head">
+          <span class="nobi-title">伸びしろコーナー</span>
+          <span id="weakBadge" class="nobi-count">0問</span>
+        </div>
+        <div class="nobi-pts-big">
+          せいかいすると <span>1問 1点！</span>
+        </div>
+        <div class="nobi-sub">
+          まちがえた 問題に もう1回 ちょうせんして、得点を ゲットしよう！
+        </div>
+      </div>
+      <button id="btnWeak" class="btn-nobi" onclick="startWeakPractice()">伸びしろに ちょうせん！</button>
+    </div>
+  </div>
+</main>
+
+<!-- クイズ画面（スクロール0・2ペイン） -->
+<main id="viewQuiz" class="view">
+  <div class="quiz-layout">
+    <!-- 左ペイン：操作パネル -->
+    <section class="left-pane">
+      <div class="progress-card">
+        <div class="prog-row">
+          <span id="quizStageTitle">ステージ1</span>
+          <span id="quizPtsRule" class="pts-pill-mini">1回 2点</span>
+          <span id="quizCountText">1 / 5問</span>
+        </div>
+        <div class="bar"><i id="quizBar"></i></div>
+      </div>
+
+      <div class="answer-area">
+        <div id="inputContainer"></div>
+
+        <!-- 正解後の解説と「つぎへ」 -->
+        <div id="feedbackBox" class="feedback-box">
+          <div class="fb-head">
+            <span>せいかい！</span>
+            <span id="fbPtsBadge" class="fb-pts">+3点</span>
+          </div>
+          <div id="fbExplain" class="fb-exp"></div>
+          <button id="btnNext" class="ok-btn" onclick="nextQuestion()">つぎへ</button>
+        </div>
+      </div>
+
+      <div class="today-card">
+        <span>きょうの せいかい</span>
+        <span id="todayScore" class="today-val">0問 / 0問中</span>
+      </div>
+    </section>
+
+    <!-- 右ペイン：うっすら方眼マス付き手書きノート -->
+    <section class="right-pane">
+      <div class="note-toolbar">
+        <button id="toolPen" class="tool-btn active" onclick="setTool('pen')">かく</button>
+        <button id="toolEraser" class="tool-btn" onclick="setTool('eraser')">けす</button>
+        <button id="toolPan" class="tool-btn" onclick="setTool('pan')">うごかす</button>
+        <button class="tool-btn" onclick="undoStroke()">もどす</button>
+        <button class="tool-btn" onclick="clearCanvas()">ぜんぶけす</button>
+        <div class="zoom-group">
+          <button class="tool-btn zoom-btn" onclick="changeZoom(-0.15)">－</button>
+          <button id="zoomLabel" class="tool-btn zoom-btn" onclick="resetView()">100%</button>
+          <button class="tool-btn zoom-btn" onclick="changeZoom(0.15)">＋</button>
+        </div>
+      </div>
+
+      <div id="noteViewport" class="note-viewport">
+        <div id="noteStage" class="note-stage">
+          <div class="note-content">
+            <div class="q-box">
+              <span id="qBadge" class="q-badge">1</span>
+              <div id="qText" class="q-text"></div>
+            </div>
+            <div id="diagramWrap"></div>
+          </div>
+          <canvas id="drawCanvas" width="1200" height="960"></canvas>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- リザルト画面 -->
+<main id="viewResult" class="view">
+  <div class="wrap">
+    <div class="card result-card">
+      <h2 id="resTitle" class="result-title">5問 クリア！</h2>
+      <div id="resRankUp" class="rank-up-banner" style="display:none"></div>
+      <div class="result-stats">
+        <div class="stat-box">
+          <div class="stat-label">1回で 正解</div>
+          <div id="resCorrect" class="stat-num">5 / 5問</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">ふえた 点数</div>
+          <div id="resEarned" class="stat-num" style="color:var(--ok)">+15点</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">合計の 点数</div>
+          <div id="resTotal" class="stat-num" style="color:var(--main)">15点</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:12px;max-width:480px;margin:20px auto 0;flex-wrap:wrap">
+        <button id="btnRetryStage" class="main" style="flex:1;min-width:190px" onclick="retryCurrent()">もう1回 ちょうせん！</button>
+        <button style="flex:1;min-width:190px" onclick="goHome()">ステージを えらぶ</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- ランクアップモーダル -->
+<div id="medalModal" class="modal-bg" onclick="closeMedalModal()">
+  <div class="modal-box" onclick="event.stopPropagation()">
+    <div style="font-size:17px;font-weight:900;color:var(--hi)">ランクアップ！ おめでとう！</div>
+    <div id="modalMedalTitle" style="font-size:26px;font-weight:900;margin-top:4px">銅メダル ゲット！</div>
+    <div id="modalMedalIcon" class="medal modal-medal bronze">銅</div>
+    <div id="modalMedalDesc" style="font-size:15px;font-weight:700;color:var(--sub);margin-bottom:18px">
+      30点 たっせい！ つぎの ランクも めざそう！
+    </div>
+    <button class="ok-btn" style="width:100%" onclick="closeMedalModal()">やったね！</button>
+  </div>
+</div>
+<div id="confettiLayer" class="confetti-layer"></div>
+
+<script>
+/* =========================================================
+   1. 設定と保存関数（ここだけを通してデータ管理）
+   ========================================================= */
+const CONFIG = {
+  MODE: 'simple',          // 'simple'＝localStorageのみ / 'gas'＝あとでスプレッドシート送信
+  APP_ID: 'saratto-shikaku3',
+  USE_NUMBER: false,       // trueにすると最初に出席番号（1〜14）のボタン選択画面を表示
+  NUM_COUNT: 14            // 出席番号の人数
+};
+
+let currentNumber = null;
+
+function getTodayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function defaultState() {
+  return {
+    points: 0,
+    medal: 'none',
+    stageStats: {},   // { [stageId]: { attempts: 0, firstCorrect: 0, clears: 0 } }
+    courseClears: {}, // { 'st1_ox': true, ... }
+    weakIds: [],      // 1回で正解できなかった問題IDリスト
+    today: { date: getTodayStr(), total: 0, first: 0 }
+  };
+}
+
+function loadState() {
+  const key = `${CONFIG.APP_ID}_state` + (CONFIG.USE_NUMBER && currentNumber ? `_n${currentNumber}` : '');
+  try {
+    const raw = localStorage.getItem(key);
+    if (!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    const st = Object.assign(defaultState(), parsed);
+    if (!st.today || st.today.date !== getTodayStr()) {
+      st.today = { date: getTodayStr(), total: 0, first: 0 };
+    }
+    if (!Array.isArray(st.weakIds)) st.weakIds = [];
+    if (!st.stageStats) st.stageStats = {};
+    if (!st.courseClears) st.courseClears = {};
+    return st;
+  } catch (e) {
+    return defaultState();
+  }
+}
+
+function saveState(state) {
+  const key = `${CONFIG.APP_ID}_state` + (CONFIG.USE_NUMBER && currentNumber ? `_n${currentNumber}` : '');
+  try {
+    localStorage.setItem(key, JSON.stringify(state));
+  } catch (e) {
+    // ストレージ制限時などは安全に無視
+  }
+}
+
+function sendRecord(rec) {
+  // rec = { number, correct, firstTry, itemId, points, total, time }
+  if (CONFIG.MODE === 'simple') return;
+  if (CONFIG.MODE === 'gas') {
+    // あとでGASのURLへ送信する処理を差し替え可能
+  }
+}
+
+function getNumber() {
+  if (!CONFIG.USE_NUMBER) return null;
+  return currentNumber;
+}
+
+/* =========================================================
+   2. ステージ・問題データ（全180問＝4ステージ × 3形式 × 15問）
+   ========================================================= */
+const STAGES = [
+  {
+    id: 'st1',
+    no: 'ステージ1',
+    name: 'わからない数を ⬜︎ にして式にかこう',
+    desc: 'わからない 数を ⬜︎ にして、たし算や ひき算の 式に 表そう。',
+    bonus: false
+  },
+  {
+    id: 'st2',
+    no: 'ステージ2',
+    name: 'たし算・ひき算の ⬜︎ を使った式',
+    desc: '⬜︎ ＋ 4 ＝ 18 や 20 － ⬜︎ ＝ 13 の 式と ⬜︎ の 数を みつけよう。',
+    bonus: false
+  },
+  {
+    id: 'st3',
+    no: 'ステージ3',
+    name: 'かけ算・わり算の ⬜︎ を使った式',
+    desc: '⬜︎ × 3 ＝ 36 や 32 ÷ ⬜︎ ＝ 8 の 式と ⬜︎ の 数を みつけよう。',
+    bonus: false
+  },
+  {
+    id: 'st4',
+    no: 'ステージ4',
+    name: '文とテープ図と式',
+    desc: 'テープ図や 問題文に あう 式と ⬜︎ の 数を みつけよう！',
+    bonus: true
+  }
+];
+
+const QUESTIONS = [
+  /* =========================================================
+     ステージ1：わからない数を ⬜︎ にして式にかこう（○×5 / 4たく5 / すうじ5）
+     ========================================================= */
+  // --- ○×（5問）---
+  {
+    id: 's1_ox1', stage: 'st1', type: 'ox',
+    q: 'あめが 1<ruby>袋<rt>ふくろ</rt></ruby>（⬜︎こ）と、ばらで 4こ あります。<br>全部の 数を 表す 式は「⬜︎ ＋ 4」である。',
+    ans: '○',
+    explain: '⬜︎こと 4こを 合わせるから、⬜︎ ＋ 4 で 正しいです。'
+  },
+  {
+    id: 's1_ox2', stage: 'st1', type: 'ox',
+    q: '20こ 入りの チョコレートの うち、⬜︎こ 食べました。<br>のこりの 数を 表す 式は「⬜︎ － 20」である。',
+    ans: '×',
+    explain: '20こから 食べた ⬜︎こを ひくので、「20 － ⬜︎」が 正しいです。'
+  },
+  {
+    id: 's1_ox3', stage: 'st1', type: 'ox',
+    q: '公園に 子どもが ⬜︎人 います。あとから 6人 来ました。<br>全部の 人数を 表す 式は「⬜︎ ＋ 6」である。',
+    ans: '○',
+    explain: '⬜︎人に 6人 ふえるので、⬜︎ ＋ 6 で 正しいです。'
+  },
+  {
+    id: 's1_ox4', stage: 'st1', type: 'ox',
+    q: '⬜︎まいの おりがみを 4人で 同じ 数ずつ 分けます。<br>1人分の 数を 表す 式は「⬜︎ ÷ 4」である。',
+    ans: '○',
+    explain: '全部の ⬜︎まいを 4人で 分けるので、⬜︎ ÷ 4 で 正しいです。'
+  },
+  {
+    id: 's1_ox5', stage: 'st1', type: 'ox',
+    q: '1本 ⬜︎円の えんぴつを 5本 買います。<br>全部の 代金を 表す 式は「⬜︎ ＋ 5」である。',
+    ans: '×',
+    explain: '1本分（⬜︎円）の 5つ分 なので、「⬜︎ × 5」が 正しいです。'
+  },
+
+  // --- 4たく（5問）---
+  {
+    id: 's1_c1', stage: 'st1', type: 'choice4',
+    q: 'あめが 1<ruby>袋<rt>ふくろ</rt></ruby>（⬜︎こ）と、ばらで 4こ あります。<br>全部の 数を 表す 式は どれですか。',
+    choices: ['⬜︎ ＋ 4', '⬜︎ － 4', '4 － ⬜︎', '⬜︎ × 4'],
+    ans: '⬜︎ ＋ 4',
+    explain: '⬜︎こと 4こを 合わせるから、⬜︎ ＋ 4 に なります。'
+  },
+  {
+    id: 's1_c2', stage: 'st1', type: 'choice4',
+    q: '20こ 入りの チョコレートの うち、⬜︎こ 食べました。<br>のこりの 数を 表す 式は どれですか。',
+    choices: ['20 － ⬜︎', '⬜︎ － 20', '20 ＋ ⬜︎', '20 ÷ ⬜︎'],
+    ans: '20 － ⬜︎',
+    explain: 'はじめの 20こから 食べた ⬜︎こを ひくから、20 － ⬜︎ に なります。'
+  },
+  {
+    id: 's1_c3', stage: 'st1', type: 'choice4',
+    q: '1本 ⬜︎円の えんぴつを 5本 買います。<br>全部の 代金を 表す 式は どれですか。',
+    choices: ['⬜︎ × 5', '⬜︎ ＋ 5', '5 － ⬜︎', '⬜︎ ÷ 5'],
+    ans: '⬜︎ × 5',
+    explain: '1本分（⬜︎円）の 5つ分 なので、⬜︎ × 5 に なります。'
+  },
+  {
+    id: 's1_c4', stage: 'st1', type: 'choice4',
+    q: '⬜︎まいの おりがみを 4人で 同じ 数ずつ 分けます。<br>1人分の 数を 表す 式は どれですか。',
+    choices: ['⬜︎ ÷ 4', '4 ÷ ⬜︎', '⬜︎ × 4', '⬜︎ － 4'],
+    ans: '⬜︎ ÷ 4',
+    explain: '全部の ⬜︎まいを 4人で 分けるので、⬜︎ ÷ 4 に なります。'
+  },
+  {
+    id: 's1_c5', stage: 'st1', type: 'choice4',
+    q: 'おかねを ⬜︎円 持っています。40円 使いました。<br>のこりの おかねを 表す 式は どれですか。',
+    choices: ['⬜︎ － 40', '40 － ⬜︎', '⬜︎ ＋ 40', '50 － ⬜︎'],
+    ans: '⬜︎ － 40',
+    explain: 'はじめの ⬜︎円から 40円を ひくから、⬜︎ － 40 に なります。'
+  },
+
+  // --- すうじ（5問）---
+  {
+    id: 's1_n1', stage: 'st1', type: 'input',
+    q: '全部の あめの 数を「⬜︎ ＋ 4」と 表しました。<br>⬜︎ が 12 の とき、全部で 何こに なりますか。',
+    ans: '16',
+    explain: '12 ＋ 4 ＝ 16 に なります。'
+  },
+  {
+    id: 's1_n2', stage: 'st1', type: 'input',
+    q: 'のこりの チョコレートの 数を「20 － ⬜︎」と 表しました。<br>⬜︎ が 7 の とき、のこりは 何こに なりますか。',
+    ans: '13',
+    explain: '20 － 7 ＝ 13 に なります。'
+  },
+  {
+    id: 's1_n3', stage: 'st1', type: 'input',
+    q: '全部の 代金を「⬜︎ × 5」と 表しました。<br>⬜︎ が 30 の とき、全部で 何円に なりますか。',
+    ans: '150',
+    explain: '30 × 5 ＝ 150 に なります。'
+  },
+  {
+    id: 's1_n4', stage: 'st1', type: 'input',
+    q: '1人分の 数を「⬜︎ ÷ 4」と 表しました。<br>⬜︎ が 24 の とき、1人分は 何まいに なりますか。',
+    ans: '6',
+    explain: '24 ÷ 4 ＝ 6 に なります。'
+  },
+  {
+    id: 's1_n5', stage: 'st1', type: 'input',
+    q: 'のこりの おかねを「⬜︎ － 40」と 表しました。<br>⬜︎ が 90 の とき、のこりは 何円に なりますか。',
+    ans: '50',
+    explain: '90 － 40 ＝ 50 に なります。'
+  },
+
+  /* =========================================================
+     ステージ2：たし算・ひき算の ⬜︎ を使った式（○×5 / 4たく5 / すうじ5）
+     ========================================================= */
+  // --- ○×（5問）---
+  {
+    id: 's2_ox1', stage: 'st2', type: 'ox',
+    q: '「⬜︎ ＋ 4 ＝ 18」の ⬜︎ に あてはまる 数は「14」である。',
+    ans: '○',
+    explain: '18 － 4 ＝ 14 なので 正しいです。'
+  },
+  {
+    id: 's2_ox2', stage: 'st2', type: 'ox',
+    q: '「⬜︎ ＋ 15 ＝ 42」の ⬜︎ に あてはまる 数は「57」である。',
+    ans: '×',
+    explain: '42 － 15 ＝ 27 が 正しいです。'
+  },
+  {
+    id: 's2_ox3', stage: 'st2', type: 'ox',
+    q: '「20 － ⬜︎ ＝ 13」の ⬜︎ に あてはまる 数は「7」である。',
+    ans: '○',
+    explain: '20 － 13 ＝ 7 なので 正しいです。'
+  },
+  {
+    id: 's2_ox4', stage: 'st2', type: 'ox',
+    q: '「⬜︎ － 40 ＝ 50」の ⬜︎ に あてはまる 数は「10」である。',
+    ans: '×',
+    explain: 'はじめの 数は 50 ＋ 40 ＝ 90 が 正しいです。'
+  },
+  {
+    id: 's2_ox5', stage: 'st2', type: 'ox',
+    q: '色紙が 80まい あり、⬜︎まい もらったら 110まい に なりました。<br>式は「80 ＋ ⬜︎ ＝ 110」である。',
+    ans: '○',
+    explain: '80まいに ⬜︎まいを たして 110まい に なったので 正しいです。'
+  },
+
+  // --- 4たく（5問）---
+  {
+    id: 's2_c1', stage: 'st2', type: 'choice4',
+    q: 'あめが ⬜︎こと ばらで 4こ あり、全部で 18こ あります。<br>式は どれですか。',
+    choices: ['⬜︎ ＋ 4 ＝ 18', '18 ＋ 4 ＝ ⬜︎', '⬜︎ － 4 ＝ 18', '4 － ⬜︎ ＝ 18'],
+    ans: '⬜︎ ＋ 4 ＝ 18',
+    explain: '⬜︎こ ＋ 4こ ＝ 18こ と かきます。'
+  },
+  {
+    id: 's2_c2', stage: 'st2', type: 'choice4',
+    q: '色紙が 80まい あります。⬜︎まい もらったら、110まい に なりました。<br>式は どれですか。',
+    choices: ['80 ＋ ⬜︎ ＝ 110', '110 ＋ 80 ＝ ⬜︎', '80 － ⬜︎ ＝ 110', '⬜︎ － 80 ＝ 110'],
+    ans: '80 ＋ ⬜︎ ＝ 110',
+    explain: '80まいに ⬜︎まいを たすと 110まい に なります。'
+  },
+  {
+    id: 's2_c3', stage: 'st2', type: 'choice4',
+    q: '20この うち ⬜︎こ 食べたら、のこりは 13こです。<br>式は どれですか。',
+    choices: ['20 － ⬜︎ ＝ 13', '⬜︎ － 20 ＝ 13', '20 ＋ ⬜︎ ＝ 13', '13 － ⬜︎ ＝ 20'],
+    ans: '20 － ⬜︎ ＝ 13',
+    explain: 'はじめの 20こから ⬜︎こ ひいて 13こに なりました。'
+  },
+  {
+    id: 's2_c4', stage: 'st2', type: 'choice4',
+    q: '⬜︎円 あります。40円 使ったら、のこりは 50円です。<br>式は どれですか。',
+    choices: ['⬜︎ － 40 ＝ 50', '40 － ⬜︎ ＝ 50', '50 － ⬜︎ ＝ 40', '⬜︎ ＋ 40 ＝ 50'],
+    ans: '⬜︎ － 40 ＝ 50',
+    explain: 'はじめの ⬜︎円から 40円を 使って 50円に なりました。'
+  },
+  {
+    id: 's2_c5', stage: 'st2', type: 'choice4',
+    q: '「⬜︎ － 24 ＝ 38」の ⬜︎ に あてはまる 数は どれですか。',
+    choices: ['62', '14', '52', '64'],
+    ans: '62',
+    explain: '38 ＋ 24 ＝ 62 に なります。'
+  },
+
+  // --- すうじ（5問）---
+  {
+    id: 's2_n1', stage: 'st2', type: 'input',
+    q: '<span class="q-eq">⬜︎ ＋ 4 ＝ 18</span>⬜︎ に あてはまる 数は いくつですか。',
+    ans: '14',
+    explain: '18 － 4 ＝ 14 に なります。'
+  },
+  {
+    id: 's2_n2', stage: 'st2', type: 'input',
+    q: '<span class="q-eq">80 ＋ ⬜︎ ＝ 110</span>⬜︎ に あてはまる 数は いくつですか。',
+    ans: '30',
+    explain: '110 － 80 ＝ 30 に なります。'
+  },
+  {
+    id: 's2_n3', stage: 'st2', type: 'input',
+    q: '<span class="q-eq">20 － ⬜︎ ＝ 13</span>⬜︎ に あてはまる 数は いくつですか。',
+    ans: '7',
+    explain: '20 － 13 ＝ 7 に なります。'
+  },
+  {
+    id: 's2_n4', stage: 'st2', type: 'input',
+    q: '<span class="q-eq">⬜︎ － 40 ＝ 50</span>⬜︎ に あてはまる 数は いくつですか。',
+    ans: '90',
+    explain: '50 ＋ 40 ＝ 90 に なります。'
+  },
+  {
+    id: 's2_n5', stage: 'st2', type: 'input',
+    q: '<span class="q-eq">35 － ⬜︎ ＝ 19</span>⬜︎ に あてはまる 数は いくつですか。',
+    ans: '16',
+    explain: '35 － 19 ＝ 16 に なります。'
+  },
+
+  /* =========================================================
+     ステージ3：かけ算・わり算の ⬜︎ を使った式（○×5 / 4たく5 / すうじ5）
+     ========================================================= */
+  // --- ○×（5問）---
+  {
+    id: 's3_ox1', stage: 'st3', type: 'ox',
+    q: '1かごに ⬜︎こずつ 入った いちごが 3かごで 36こ あります。<br>式は「⬜︎ × 3 ＝ 36」である。',
+    ans: '○',
+    explain: '1かごの 数（⬜︎こ）× かごの 数（3）＝ 全部（36こ）なので 正しいです。'
+  },
+  {
+    id: 's3_ox2', stage: 'st3', type: 'ox',
+    q: '「⬜︎ × 4 ＝ 28」の ⬜︎ に あてはまる 数は「7」である。',
+    ans: '○',
+    explain: '7 × 4 ＝ 28 なので 正しいです。'
+  },
+  {
+    id: 's3_ox3', stage: 'st3', type: 'ox',
+    q: '32この キャラメルを ⬜︎こずつ 分けたら 8人に 分けられました。<br>式は「⬜︎ ÷ 32 ＝ 8」である。',
+    ans: '×',
+    explain: '全部の 32こを ⬜︎こずつ 分けるので、「32 ÷ ⬜︎ ＝ 8」が 正しいです。'
+  },
+  {
+    id: 's3_ox4', stage: 'st3', type: 'ox',
+    q: '「45 ÷ ⬜︎ ＝ 9」の ⬜︎ に あてはまる 数は「5」である。',
+    ans: '○',
+    explain: '45 ÷ 9 ＝ 5 なので 正しいです。'
+  },
+  {
+    id: 's3_ox5', stage: 'st3', type: 'ox',
+    q: '「⬜︎ ÷ 4 ＝ 7」の ⬜︎ に あてはまる 数は「28」である。',
+    ans: '○',
+    explain: '7 × 4 ＝ 28。28 ÷ 4 ＝ 7 なので 正しいです。'
+  },
+
+  // --- 4たく（5問）---
+  {
+    id: 's3_c1', stage: 'st3', type: 'choice4',
+    q: 'いちごが ⬜︎こずつ 入った かごが 3つあり、全部で 36こ あります。<br>式は どれですか。',
+    choices: ['⬜︎ × 3 ＝ 36', '⬜︎ ＋ 3 ＝ 36', '36 × 3 ＝ ⬜︎', '⬜︎ ÷ 3 ＝ 36'],
+    ans: '⬜︎ × 3 ＝ 36',
+    explain: '1かごの 数（⬜︎こ）× 3つ ＝ 36こ と かきます。'
+  },
+  {
+    id: 's3_c2', stage: 'st3', type: 'choice4',
+    q: '32この キャラメルを ⬜︎こずつ 分けたら、8人に 分けられました。<br>式は どれですか。',
+    choices: ['32 ÷ ⬜︎ ＝ 8', '⬜︎ ÷ 32 ＝ 8', '32 × ⬜︎ ＝ 8', '32 － ⬜︎ ＝ 8'],
+    ans: '32 ÷ ⬜︎ ＝ 8',
+    explain: '全部の 数（32こ）÷ 1人分の 数（⬜︎こ）＝ 人数（8人）と かきます。'
+  },
+  {
+    id: 's3_c3', stage: 'st3', type: 'choice4',
+    q: '1箱に 6本入りの えんぴつが ⬜︎箱 あり、全部で 48本 あります。<br>式は どれですか。',
+    choices: ['6 × ⬜︎ ＝ 48', '6 ＋ ⬜︎ ＝ 48', '48 × 6 ＝ ⬜︎', '⬜︎ ÷ 6 ＝ 48'],
+    ans: '6 × ⬜︎ ＝ 48',
+    explain: '1箱分（6本）× 箱の 数（⬜︎箱）＝ 全部（48本）と かきます。'
+  },
+  {
+    id: 's3_c4', stage: 'st3', type: 'choice4',
+    q: '「⬜︎ × 3 ＝ 36」の ⬜︎ に あてはまる 数は どれですか。',
+    choices: ['12', '33', '39', '9'],
+    ans: '12',
+    explain: '36 ÷ 3 ＝ 12 に なります。'
+  },
+  {
+    id: 's3_c5', stage: 'st3', type: 'choice4',
+    q: '「32 ÷ ⬜︎ ＝ 8」の ⬜︎ に あてはまる 数は どれですか。',
+    choices: ['4', '24', '40', '6'],
+    ans: '4',
+    explain: '32 ÷ 8 ＝ 4 に なります。'
+  },
+
+  // --- すうじ（5問）---
+  {
+    id: 's3_n1', stage: 'st3', type: 'input',
+    q: '<span class="q-eq">⬜︎ × 3 ＝ 36</span>⬜︎ に あてはまる 数は いくつですか。',
+    ans: '12',
+    explain: '36 ÷ 3 ＝ 12 に なります。'
+  },
+  {
+    id: 's3_n2', stage: 'st3', type: 'input',
+    q: '<span class="q-eq">32 ÷ ⬜︎ ＝ 8</span>⬜︎ に あてはまる 数は いくつですか。',
+    ans: '4',
+    explain: '32 ÷ 8 ＝ 4 に なります。'
+  },
+  {
+    id: 's3_n3', stage: 'st3', type: 'input',
+    q: '<span class="q-eq">⬜︎ × 7 ＝ 56</span>⬜︎ に あてはまる 数は いくつですか。',
+    ans: '8',
+    explain: '56 ÷ 7 ＝ 8 に なります。'
+  },
+  {
+    id: 's3_n4', stage: 'st3', type: 'input',
+    q: '<span class="q-eq">45 ÷ ⬜︎ ＝ 9</span>⬜︎ に あてはまる 数は いくつですか。',
+    ans: '5',
+    explain: '45 ÷ 9 ＝ 5 に なります。'
+  },
+  {
+    id: 's3_n5', stage: 'st3', type: 'input',
+    q: 'クッキーが 42まい あります。1<ruby>袋<rt>ふくろ</rt></ruby>に ⬜︎まいずつ 入れたら、6<ruby>袋<rt>ふくろ</rt></ruby> できました。<br>⬜︎ に あてはまる 数は いくつですか。',
+    ans: '7',
+    explain: '式は 42 ÷ ⬜︎ ＝ 6。42 ÷ 6 ＝ 7 に なります。'
+  },
+
+  /* =========================================================
+     ステージ4：文とテープ図と式（○×5 / 4たく5 / すうじ5）★高得点ステージ
+     ========================================================= */
+  // --- ○×（5問・1回3点）---
+  {
+    id: 's4_ox1', stage: 'st4', type: 'ox',
+    q: '下の テープ図に あう 式は「⬜︎ ＋ 28 ＝ 75」である。',
+    ans: '○',
+    diagram: { kind: 'add', top: 'ぜんぶ 75', left: '⬜︎', right: '28', hi: 'left' },
+    explain: '⬜︎ と 28 を 合わせると 75 に なるので 正しいです。'
+  },
+  {
+    id: 's4_ox2', stage: 'st4', type: 'ox',
+    q: '下の テープ図に あう 式は「45 － ⬜︎ ＝ 35」である。',
+    ans: '×',
+    diagram: { kind: 'sub', top: 'はじめ ⬜︎', left: 'のこり 45', right: 'つかった 35', hi: 'top' },
+    explain: 'はじめの ⬜︎ から 35 を ひいて 45 に なるので、「⬜︎ － 35 ＝ 45」が 正しいです。'
+  },
+  {
+    id: 's4_ox3', stage: 'st4', type: 'ox',
+    q: '下の テープ図の ⬜︎ に あてはまる 数は「40」である。',
+    ans: '○',
+    diagram: { kind: 'sub', top: 'はじめ 90円', left: 'のこり 50円', right: 'つかった ⬜︎円', hi: 'right' },
+    explain: '90 － 50 ＝ 40 なので 正しいです。'
+  },
+  {
+    id: 's4_ox4', stage: 'st4', type: 'ox',
+    q: '下の テープ図に あう 式は「⬜︎ × 4 ＝ 60」である。',
+    ans: '○',
+    diagram: { kind: 'mul', top: 'ぜんぶ 60こ', unit: '⬜︎こ', count: 4 },
+    explain: '⬜︎こ の 4つ分で 60こ なので、⬜︎ × 4 ＝ 60 で 正しいです。'
+  },
+  {
+    id: 's4_ox5', stage: 'st4', type: 'ox',
+    q: 'バスに ⬜︎人 乗っていました。14人 おりたら、のこりは 19人です。<br>式は「19 － ⬜︎ ＝ 14」である。',
+    ans: '×',
+    explain: 'はじめの ⬜︎人から 14人 おりたので、「⬜︎ － 14 ＝ 19」が 正しいです。'
+  },
+
+  // --- 4たく（5問・1回4点）---
+  {
+    id: 's4_c1', stage: 'st4', type: 'choice4',
+    q: '下の テープ図に あう 式は どれですか。',
+    choices: ['⬜︎ ＋ 28 ＝ 75', '75 ＋ 28 ＝ ⬜︎', '⬜︎ － 28 ＝ 75', '28 － ⬜︎ ＝ 75'],
+    ans: '⬜︎ ＋ 28 ＝ 75',
+    diagram: { kind: 'add', top: 'ぜんぶ 75', left: '⬜︎', right: '28', hi: 'left' },
+    explain: '⬜︎ と 28 を 合わせると 75 に なるので、⬜︎ ＋ 28 ＝ 75 です。'
+  },
+  {
+    id: 's4_c2', stage: 'st4', type: 'choice4',
+    q: '下の テープ図に あう 式は どれですか。',
+    choices: ['⬜︎ － 35 ＝ 45', '35 － ⬜︎ ＝ 45', '45 － ⬜︎ ＝ 35', '⬜︎ ＋ 35 ＝ 45'],
+    ans: '⬜︎ － 35 ＝ 45',
+    diagram: { kind: 'sub', top: 'はじめ ⬜︎', left: 'のこり 45', right: 'つかった 35', hi: 'top' },
+    explain: 'はじめの ⬜︎ から 35 を ひくと 45 に なるので、⬜︎ － 35 ＝ 45 です。'
+  },
+  {
+    id: 's4_c3', stage: 'st4', type: 'choice4',
+    q: '下の テープ図に あう 式は どれですか。',
+    choices: ['90 － ⬜︎ ＝ 50', '⬜︎ － 90 ＝ 50', '50 － ⬜︎ ＝ 90', '90 ＋ ⬜︎ ＝ 50'],
+    ans: '90 － ⬜︎ ＝ 50',
+    diagram: { kind: 'sub', top: 'はじめ 90円', left: 'のこり 50円', right: 'つかった ⬜︎円', hi: 'right' },
+    explain: 'はじめの 90円から ⬜︎円 使って 50円に なったので、90 － ⬜︎ ＝ 50 です。'
+  },
+  {
+    id: 's4_c4', stage: 'st4', type: 'choice4',
+    q: '下の テープ図に あう 式は どれですか。',
+    choices: ['⬜︎ × 4 ＝ 60', '⬜︎ ＋ 4 ＝ 60', '60 × 4 ＝ ⬜︎', '⬜︎ ÷ 4 ＝ 60'],
+    ans: '⬜︎ × 4 ＝ 60',
+    diagram: { kind: 'mul', top: 'ぜんぶ 60こ', unit: '⬜︎こ', count: 4 },
+    explain: '⬜︎こ の 4つ分で 60こ なので、⬜︎ × 4 ＝ 60 です。'
+  },
+  {
+    id: 's4_c5', stage: 'st4', type: 'choice4',
+    q: '下の テープ図に あう 問題文は どれですか。',
+    choices: [
+      '⬜︎円 持っていて、35円 使ったら 45円 のこりました。',
+      '35円 持っていて、⬜︎円 もらったら 45円 に なりました。',
+      '45円 持っていて、35円 使ったら ⬜︎円 のこりました。',
+      '⬜︎円 持っていて、45円 もらったら 35円 に なりました。'
+    ],
+    ans: '⬜︎円 持っていて、35円 使ったら 45円 のこりました。',
+    diagram: { kind: 'sub', top: 'はじめ ⬜︎円', left: 'のこり 45円', right: 'つかった 35円', hi: 'top' },
+    explain: 'はじめが ⬜︎円、使ったのが 35円、のこりが 45円 の 図です。'
+  },
+
+  // --- すうじ（5問・1回5点）---
+  {
+    id: 's4_n1', stage: 'st4', type: 'input',
+    q: '下の テープ図の ⬜︎ に あてはまる 数は いくつですか。',
+    ans: '47',
+    diagram: { kind: 'add', top: 'ぜんぶ 75', left: '⬜︎', right: '28', hi: 'left' },
+    explain: '式は ⬜︎ ＋ 28 ＝ 75。75 － 28 ＝ 47 に なります。'
+  },
+  {
+    id: 's4_n2', stage: 'st4', type: 'input',
+    q: '下の テープ図の ⬜︎ に あてはまる 数は いくつですか。',
+    ans: '80',
+    diagram: { kind: 'sub', top: 'はじめ ⬜︎', left: 'のこり 45', right: 'つかった 35', hi: 'top' },
+    explain: '式は ⬜︎ － 35 ＝ 45。45 ＋ 35 ＝ 80 に なります。'
+  },
+  {
+    id: 's4_n3', stage: 'st4', type: 'input',
+    q: '下の テープ図の ⬜︎ に あてはまる 数は いくつですか。',
+    ans: '40',
+    diagram: { kind: 'sub', top: 'はじめ 90円', left: 'のこり 50円', right: 'つかった ⬜︎円', hi: 'right' },
+    explain: '式は 90 － ⬜︎ ＝ 50。90 － 50 ＝ 40 に なります。'
+  },
+  {
+    id: 's4_n4', stage: 'st4', type: 'input',
+    q: '下の テープ図の ⬜︎ に あてはまる 数は いくつですか。',
+    ans: '15',
+    diagram: { kind: 'mul', top: 'ぜんぶ 60こ', unit: '⬜︎こ', count: 4 },
+    explain: '式は ⬜︎ × 4 ＝ 60。60 ÷ 4 ＝ 15 に なります。'
+  },
+  {
+    id: 's4_n5', stage: 'st4', type: 'input',
+    q: 'リボンが 65cm あります。⬜︎cm 使ったら、のこりは 27cmです。<br>⬜︎ に あてはまる 数は いくつですか。',
+    ans: '38',
+    explain: '式は 65 － ⬜︎ ＝ 27。65 － 27 ＝ 38 に なります。'
+  },
+  // --- ついか問題（各コース10問）---
+  {"id": "s1_ox6", "stage": "st1", "type": "ox", "q": "カードを ⬜︎まい 持っています。友だちから 8まい もらいました。<br>全部の 数を 表す 式は「⬜︎ ＋ 8」である。", "ans": "○", "explain": "もらうと ふえるので、たし算です。「⬜︎ ＋ 8」で 正しいです。"},
+  {"id": "s1_ox7", "stage": "st1", "type": "ox", "q": "ジュースが 500mL あります。⬜︎mL 飲みました。<br>のこりの りょうを 表す 式は「⬜︎ － 500」である。", "ans": "×", "explain": "はじめの 500mL から 飲んだ 分を ひきます。「500 － ⬜︎」が 正しいです。"},
+  {"id": "s1_ox8", "stage": "st1", "type": "ox", "q": "1こ ⬜︎円の ガムを 6こ 買います。<br>全部の 代金を 表す 式は「⬜︎ × 6」である。", "ans": "○", "explain": "1こ分の ねだんの 6つ分なので、かけ算です。「⬜︎ × 6」で 正しいです。"},
+  {"id": "s1_ox9", "stage": "st1", "type": "ox", "q": "18この いちごを ⬜︎人で 同じ 数ずつ 分けます。<br>1人分の 数を 表す 式は「⬜︎ ÷ 18」である。", "ans": "×", "explain": "全部の 数を 人数で わります。「18 ÷ ⬜︎」が 正しいです。"},
+  {"id": "s1_ox10", "stage": "st1", "type": "ox", "q": "教室に ⬜︎人 います。5人 帰りました。<br>のこりの 人数を 表す 式は「⬜︎ － 5」である。", "ans": "○", "explain": "帰った 分だけ へるので、ひき算です。「⬜︎ － 5」で 正しいです。"},
+  {"id": "s1_ox11", "stage": "st1", "type": "ox", "q": "牛にゅうが ⬜︎dL あります。3dL 買いたしました。<br>全部の りょうを 表す 式は「⬜︎ － 3」である。", "ans": "×", "explain": "買いたすと ふえるので、たし算です。「⬜︎ ＋ 3」が 正しいです。"},
+  {"id": "s1_ox12", "stage": "st1", "type": "ox", "q": "1たばが 10まいの おりがみが ⬜︎たば あります。<br>全部の まい数を 表す 式は「10 × ⬜︎」である。", "ans": "○", "explain": "10まいの ⬜︎つ分なので、かけ算です。「10 × ⬜︎」で 正しいです。"},
+  {"id": "s1_ox13", "stage": "st1", "type": "ox", "q": "⬜︎cm の テープを 3人で 同じ 長さに 分けます。<br>1人分の 長さを 表す 式は「3 ÷ ⬜︎」である。", "ans": "×", "explain": "全部の 長さを 3人で わります。「⬜︎ ÷ 3」が 正しいです。"},
+  {"id": "s1_ox14", "stage": "st1", "type": "ox", "q": "100円を 持って、⬜︎円の おかしを 買います。<br>おつりを 表す 式は「100 － ⬜︎」である。", "ans": "○", "explain": "出した お金から 代金を ひきます。「100 － ⬜︎」で 正しいです。"},
+  {"id": "s1_ox15", "stage": "st1", "type": "ox", "q": "シールを 25まい 持っています。⬜︎まい ふえました。<br>全部の 数を 表す 式は「25 － ⬜︎」である。", "ans": "×", "explain": "ふえるので、たし算です。「25 ＋ ⬜︎」が 正しいです。"},
+  {"id": "s1_c6", "stage": "st1", "type": "choice4", "q": "色紙が ⬜︎まい あります。12まい 使いました。<br>のこりの まい数を 表す 式は どれですか。", "ans": "⬜︎ － 12", "explain": "使った 分を ひきます。「⬜︎ － 12」に なります。", "choices": ["⬜︎ － 12", "12 － ⬜︎", "⬜︎ ＋ 12", "⬜︎ ÷ 12"]},
+  {"id": "s1_c7", "stage": "st1", "type": "choice4", "q": "バスに 16人 乗っています。あとから ⬜︎人 乗りました。<br>全部の 人数を 表す 式は どれですか。", "ans": "16 ＋ ⬜︎", "explain": "乗った 分だけ ふえます。「16 ＋ ⬜︎」に なります。", "choices": ["16 ＋ ⬜︎", "16 － ⬜︎", "16 × ⬜︎", "⬜︎ － 16"]},
+  {"id": "s1_c8", "stage": "st1", "type": "choice4", "q": "1箱 ⬜︎こ入りの クッキーが 4箱 あります。<br>全部の 数を 表す 式は どれですか。", "ans": "⬜︎ × 4", "explain": "1箱分の 4つ分です。「⬜︎ × 4」に なります。", "choices": ["⬜︎ × 4", "⬜︎ ＋ 4", "⬜︎ ÷ 4", "4 － ⬜︎"]},
+  {"id": "s1_c9", "stage": "st1", "type": "choice4", "q": "30本の えんぴつを 1人に ⬜︎本ずつ 配ります。<br>配れる 人数を 表す 式は どれですか。", "ans": "30 ÷ ⬜︎", "explain": "全部の 数を 1人分で わります。「30 ÷ ⬜︎」に なります。", "choices": ["30 ÷ ⬜︎", "⬜︎ ÷ 30", "30 × ⬜︎", "30 － ⬜︎"]},
+  {"id": "s1_c10", "stage": "st1", "type": "choice4", "q": "⬜︎ページの 本を 45ページ 読みました。<br>のこりの ページ数を 表す 式は どれですか。", "ans": "⬜︎ － 45", "explain": "全部から 読んだ 分を ひきます。「⬜︎ － 45」に なります。", "choices": ["⬜︎ － 45", "45 － ⬜︎", "⬜︎ ＋ 45", "45 ÷ ⬜︎"]},
+  {"id": "s1_c11", "stage": "st1", "type": "choice4", "q": "長さ ⬜︎cm の リボンと 20cm の リボンを つなぎます。<br>全部の 長さを 表す 式は どれですか。", "ans": "⬜︎ ＋ 20", "explain": "合わせるので、たし算です。「⬜︎ ＋ 20」に なります。", "choices": ["⬜︎ ＋ 20", "⬜︎ － 20", "⬜︎ × 20", "20 － ⬜︎"]},
+  {"id": "s1_c12", "stage": "st1", "type": "choice4", "q": "1ふくろ 8こ入りの あめを ⬜︎ふくろ 買います。<br>全部の 数を 表す 式は どれですか。", "ans": "8 × ⬜︎", "explain": "8この ⬜︎つ分です。「8 × ⬜︎」に なります。", "choices": ["8 × ⬜︎", "8 ＋ ⬜︎", "8 ÷ ⬜︎", "⬜︎ － 8"]},
+  {"id": "s1_c13", "stage": "st1", "type": "choice4", "q": "⬜︎この たまごを 6こずつ パックに 入れます。<br>パックの 数を 表す 式は どれですか。", "ans": "⬜︎ ÷ 6", "explain": "全部の 数を 1パック分で わります。「⬜︎ ÷ 6」に なります。", "choices": ["⬜︎ ÷ 6", "6 ÷ ⬜︎", "⬜︎ × 6", "⬜︎ － 6"]},
+  {"id": "s1_c14", "stage": "st1", "type": "choice4", "q": "35この ボールから ⬜︎こ かりました。<br>のこりの 数を 表す 式は どれですか。", "ans": "35 － ⬜︎", "explain": "かりた 分を ひきます。「35 － ⬜︎」に なります。", "choices": ["35 － ⬜︎", "⬜︎ － 35", "35 ＋ ⬜︎", "35 × ⬜︎"]},
+  {"id": "s1_c15", "stage": "st1", "type": "choice4", "q": "⬜︎円 ちょ金していて、200円 ふやしました。<br>全部の お金を 表す 式は どれですか。", "ans": "⬜︎ ＋ 200", "explain": "ふえるので、たし算です。「⬜︎ ＋ 200」に なります。", "choices": ["⬜︎ ＋ 200", "⬜︎ － 200", "200 － ⬜︎", "⬜︎ × 200"]},
+  {"id": "s1_n6", "stage": "st1", "type": "input", "q": "全部の カードの 数を「⬜︎ ＋ 8」と 表しました。<br>⬜︎ が 15 の とき、何まいに なりますか。", "ans": "23", "explain": "15 ＋ 8 ＝ 23 に なります。"},
+  {"id": "s1_n7", "stage": "st1", "type": "input", "q": "のこりの ジュースを「500 － ⬜︎」と 表しました。<br>⬜︎ が 200 の とき、何mLに なりますか。", "ans": "300", "explain": "500 － 200 ＝ 300 に なります。"},
+  {"id": "s1_n8", "stage": "st1", "type": "input", "q": "全部の 代金を「⬜︎ × 6」と 表しました。<br>⬜︎ が 20 の とき、何円に なりますか。", "ans": "120", "explain": "20 × 6 ＝ 120 に なります。"},
+  {"id": "s1_n9", "stage": "st1", "type": "input", "q": "1人分の いちごを「18 ÷ ⬜︎」と 表しました。<br>⬜︎ が 3 の とき、何こに なりますか。", "ans": "6", "explain": "18 ÷ 3 ＝ 6 に なります。"},
+  {"id": "s1_n10", "stage": "st1", "type": "input", "q": "のこりの 人数を「⬜︎ － 5」と 表しました。<br>⬜︎ が 32 の とき、何人に なりますか。", "ans": "27", "explain": "32 － 5 ＝ 27 に なります。"},
+  {"id": "s1_n11", "stage": "st1", "type": "input", "q": "全部の まい数を「10 × ⬜︎」と 表しました。<br>⬜︎ が 7 の とき、何まいに なりますか。", "ans": "70", "explain": "10 × 7 ＝ 70 に なります。"},
+  {"id": "s1_n12", "stage": "st1", "type": "input", "q": "1人分の テープを「⬜︎ ÷ 3」と 表しました。<br>⬜︎ が 27 の とき、何cmに なりますか。", "ans": "9", "explain": "27 ÷ 3 ＝ 9 に なります。"},
+  {"id": "s1_n13", "stage": "st1", "type": "input", "q": "おつりを「100 － ⬜︎」と 表しました。<br>⬜︎ が 65 の とき、何円に なりますか。", "ans": "35", "explain": "100 － 65 ＝ 35 に なります。"},
+  {"id": "s1_n14", "stage": "st1", "type": "input", "q": "全部の シールを「25 ＋ ⬜︎」と 表しました。<br>⬜︎ が 18 の とき、何まいに なりますか。", "ans": "43", "explain": "25 ＋ 18 ＝ 43 に なります。"},
+  {"id": "s1_n15", "stage": "st1", "type": "input", "q": "全部の クッキーを「⬜︎ × 4」と 表しました。<br>⬜︎ が 9 の とき、何こに なりますか。", "ans": "36", "explain": "9 × 4 ＝ 36 に なります。"},
+  {"id": "s2_ox6", "stage": "st2", "type": "ox", "q": "「⬜︎ ＋ 9 ＝ 23」の ⬜︎ に あてはまる 数は「14」である。", "ans": "○", "explain": "23 － 9 ＝ 14 なので、正しいです。"},
+  {"id": "s2_ox7", "stage": "st2", "type": "ox", "q": "「⬜︎ － 8 ＝ 17」の ⬜︎ に あてはまる 数は「35」である。", "ans": "×", "explain": "17 ＋ 8 ＝ 25 なので、「25」が 正しいです。"},
+  {"id": "s2_ox8", "stage": "st2", "type": "ox", "q": "「26 ＋ ⬜︎ ＝ 60」の ⬜︎ に あてはまる 数は「34」である。", "ans": "○", "explain": "60 － 26 ＝ 34 なので、正しいです。"},
+  {"id": "s2_ox9", "stage": "st2", "type": "ox", "q": "「50 － ⬜︎ ＝ 18」の ⬜︎ に あてはまる 数は「42」である。", "ans": "×", "explain": "50 － 18 ＝ 32 なので、「32」が 正しいです。"},
+  {"id": "s2_ox10", "stage": "st2", "type": "ox", "q": "「⬜︎ ＋ 120 ＝ 300」の ⬜︎ に あてはまる 数は「180」である。", "ans": "○", "explain": "300 － 120 ＝ 180 なので、正しいです。"},
+  {"id": "s2_ox11", "stage": "st2", "type": "ox", "q": "「⬜︎ － 35 ＝ 65」の ⬜︎ に あてはまる 数は「110」である。", "ans": "×", "explain": "65 ＋ 35 ＝ 100 なので、「100」が 正しいです。"},
+  {"id": "s2_ox12", "stage": "st2", "type": "ox", "q": "「47 ＋ ⬜︎ ＝ 92」の ⬜︎ に あてはまる 数は「45」である。", "ans": "○", "explain": "92 － 47 ＝ 45 なので、正しいです。"},
+  {"id": "s2_ox13", "stage": "st2", "type": "ox", "q": "「100 － ⬜︎ ＝ 46」の ⬜︎ に あてはまる 数は「64」である。", "ans": "×", "explain": "100 － 46 ＝ 54 なので、「54」が 正しいです。"},
+  {"id": "s2_ox14", "stage": "st2", "type": "ox", "q": "「⬜︎ ＋ 58 ＝ 83」の ⬜︎ に あてはまる 数は「25」である。", "ans": "○", "explain": "83 － 58 ＝ 25 なので、正しいです。"},
+  {"id": "s2_ox15", "stage": "st2", "type": "ox", "q": "「⬜︎ － 27 ＝ 44」の ⬜︎ に あてはまる 数は「81」である。", "ans": "×", "explain": "44 ＋ 27 ＝ 71 なので、「71」が 正しいです。"},
+  {"id": "s2_c6", "stage": "st2", "type": "choice4", "q": "シールが ⬜︎まい あります。7まい もらうと、全部で 31まいに なりました。<br>式は どれですか。", "ans": "⬜︎ ＋ 7 ＝ 31", "explain": "わからない 数を ⬜︎ に して、「⬜︎ ＋ 7 ＝ 31」と かきます。", "choices": ["⬜︎ ＋ 7 ＝ 31", "⬜︎ － 7 ＝ 31", "31 ＋ 7 ＝ ⬜︎", "7 － ⬜︎ ＝ 31"]},
+  {"id": "s2_c7", "stage": "st2", "type": "choice4", "q": "あめが 45こ あります。⬜︎こ 配ると、のこりは 19こです。<br>式は どれですか。", "ans": "45 － ⬜︎ ＝ 19", "explain": "わからない 数を ⬜︎ に して、「45 － ⬜︎ ＝ 19」と かきます。", "choices": ["45 － ⬜︎ ＝ 19", "45 ＋ ⬜︎ ＝ 19", "⬜︎ － 45 ＝ 19", "19 － ⬜︎ ＝ 45"]},
+  {"id": "s2_c8", "stage": "st2", "type": "choice4", "q": "公園に 14人 います。⬜︎人 来たので、30人に なりました。<br>式は どれですか。", "ans": "14 ＋ ⬜︎ ＝ 30", "explain": "わからない 数を ⬜︎ に して、「14 ＋ ⬜︎ ＝ 30」と かきます。", "choices": ["14 ＋ ⬜︎ ＝ 30", "14 － ⬜︎ ＝ 30", "30 ＋ 14 ＝ ⬜︎", "⬜︎ － 14 ＝ 30"]},
+  {"id": "s2_c9", "stage": "st2", "type": "choice4", "q": "テープが ⬜︎cm あります。25cm 切ると、のこりは 55cmです。<br>式は どれですか。", "ans": "⬜︎ － 25 ＝ 55", "explain": "わからない 数を ⬜︎ に して、「⬜︎ － 25 ＝ 55」と かきます。", "choices": ["⬜︎ － 25 ＝ 55", "25 － ⬜︎ ＝ 55", "⬜︎ ＋ 25 ＝ 55", "55 － 25 ＝ ⬜︎"]},
+  {"id": "s2_c10", "stage": "st2", "type": "choice4", "q": "図書室の 本を ⬜︎さつ かりて、そのあと 3さつ かりたら、全部で 11さつに なりました。<br>式は どれですか。", "ans": "⬜︎ ＋ 3 ＝ 11", "explain": "わからない 数を ⬜︎ に して、「⬜︎ ＋ 3 ＝ 11」と かきます。", "choices": ["⬜︎ ＋ 3 ＝ 11", "⬜︎ － 3 ＝ 11", "11 ＋ 3 ＝ ⬜︎", "⬜︎ × 3 ＝ 11"]},
+  {"id": "s2_c11", "stage": "st2", "type": "choice4", "q": "「⬜︎ ＋ 17 ＝ 41」の ⬜︎ に あてはまる 数は どれですか。", "ans": "24", "explain": "41 － 17 ＝ 24 に なります。", "choices": ["24", "58", "34", "14"]},
+  {"id": "s2_c12", "stage": "st2", "type": "choice4", "q": "「63 － ⬜︎ ＝ 28」の ⬜︎ に あてはまる 数は どれですか。", "ans": "35", "explain": "63 － 28 ＝ 35 に なります。", "choices": ["35", "91", "45", "25"]},
+  {"id": "s2_c13", "stage": "st2", "type": "choice4", "q": "「⬜︎ － 16 ＝ 34」の ⬜︎ に あてはまる 数は どれですか。", "ans": "50", "explain": "34 ＋ 16 ＝ 50 に なります。", "choices": ["50", "18", "40", "60"]},
+  {"id": "s2_c14", "stage": "st2", "type": "choice4", "q": "「29 ＋ ⬜︎ ＝ 75」の ⬜︎ に あてはまる 数は どれですか。", "ans": "46", "explain": "75 － 29 ＝ 46 に なります。", "choices": ["46", "104", "56", "36"]},
+  {"id": "s2_c15", "stage": "st2", "type": "choice4", "q": "「⬜︎ ＋ 200 ＝ 650」の ⬜︎ に あてはまる 数は どれですか。", "ans": "450", "explain": "650 － 200 ＝ 450 に なります。", "choices": ["450", "850", "550", "400"]},
+  {"id": "s2_n6", "stage": "st2", "type": "input", "q": "<span class=\"q-eq\">⬜︎ ＋ 6 ＝ 15</span>⬜︎ に あてはまる 数は いくつですか。", "ans": "9", "explain": "15 － 6 ＝ 9 に なります。"},
+  {"id": "s2_n7", "stage": "st2", "type": "input", "q": "<span class=\"q-eq\">⬜︎ － 9 ＝ 28</span>⬜︎ に あてはまる 数は いくつですか。", "ans": "37", "explain": "28 ＋ 9 ＝ 37 に なります。"},
+  {"id": "s2_n8", "stage": "st2", "type": "input", "q": "<span class=\"q-eq\">72 － ⬜︎ ＝ 40</span>⬜︎ に あてはまる 数は いくつですか。", "ans": "32", "explain": "72 － 40 ＝ 32 に なります。"},
+  {"id": "s2_n9", "stage": "st2", "type": "input", "q": "<span class=\"q-eq\">38 ＋ ⬜︎ ＝ 81</span>⬜︎ に あてはまる 数は いくつですか。", "ans": "43", "explain": "81 － 38 ＝ 43 に なります。"},
+  {"id": "s2_n10", "stage": "st2", "type": "input", "q": "<span class=\"q-eq\">⬜︎ － 150 ＝ 250</span>⬜︎ に あてはまる 数は いくつですか。", "ans": "400", "explain": "250 ＋ 150 ＝ 400 に なります。"},
+  {"id": "s2_n11", "stage": "st2", "type": "input", "q": "はとが ⬜︎わ います。12わ とんで来たので、40わに なりました。<br>⬜︎ に あてはまる 数は いくつですか。", "ans": "28", "explain": "式は ⬜︎ ＋ 12 ＝ 40。40 － 12 ＝ 28 に なります。"},
+  {"id": "s2_n12", "stage": "st2", "type": "input", "q": "おり紙が 90まい あります。⬜︎まい 使うと、のこりは 52まいです。<br>⬜︎ に あてはまる 数は いくつですか。", "ans": "38", "explain": "式は 90 － ⬜︎ ＝ 52。90 － 52 ＝ 38 に なります。"},
+  {"id": "s2_n13", "stage": "st2", "type": "input", "q": "お金を ⬜︎円 持っています。80円 使うと、のこりは 120円です。<br>⬜︎ に あてはまる 数は いくつですか。", "ans": "200", "explain": "式は ⬜︎ － 80 ＝ 120。120 ＋ 80 ＝ 200 に なります。"},
+  {"id": "s2_n14", "stage": "st2", "type": "input", "q": "体重 27kg の 人が ⬜︎kg の かばんを せおうと、31kgに なりました。<br>⬜︎ に あてはまる 数は いくつですか。", "ans": "4", "explain": "式は 27 ＋ ⬜︎ ＝ 31。31 － 27 ＝ 4 に なります。"},
+  {"id": "s2_n15", "stage": "st2", "type": "input", "q": "ジュースが 900mL あります。⬜︎mL 飲むと、のこりは 650mLです。<br>⬜︎ に あてはまる 数は いくつですか。", "ans": "250", "explain": "式は 900 － ⬜︎ ＝ 650。900 － 650 ＝ 250 に なります。"},
+  {"id": "s3_ox6", "stage": "st3", "type": "ox", "q": "「⬜︎ × 5 ＝ 40」の ⬜︎ に あてはまる 数は「8」である。", "ans": "○", "explain": "40 ÷ 5 ＝ 8 なので、正しいです。"},
+  {"id": "s3_ox7", "stage": "st3", "type": "ox", "q": "「⬜︎ ÷ 3 ＝ 6」の ⬜︎ に あてはまる 数は「19」である。", "ans": "×", "explain": "6 × 3 ＝ 18 なので、「18」が 正しいです。"},
+  {"id": "s3_ox8", "stage": "st3", "type": "ox", "q": "「7 × ⬜︎ ＝ 42」の ⬜︎ に あてはまる 数は「6」である。", "ans": "○", "explain": "42 ÷ 7 ＝ 6 なので、正しいです。"},
+  {"id": "s3_ox9", "stage": "st3", "type": "ox", "q": "「54 ÷ ⬜︎ ＝ 9」の ⬜︎ に あてはまる 数は「7」である。", "ans": "×", "explain": "54 ÷ 9 ＝ 6 なので、「6」が 正しいです。"},
+  {"id": "s3_ox10", "stage": "st3", "type": "ox", "q": "「⬜︎ × 9 ＝ 72」の ⬜︎ に あてはまる 数は「8」である。", "ans": "○", "explain": "72 ÷ 9 ＝ 8 なので、正しいです。"},
+  {"id": "s3_ox11", "stage": "st3", "type": "ox", "q": "「⬜︎ ÷ 8 ＝ 4」の ⬜︎ に あてはまる 数は「33」である。", "ans": "×", "explain": "4 × 8 ＝ 32 なので、「32」が 正しいです。"},
+  {"id": "s3_ox12", "stage": "st3", "type": "ox", "q": "「6 × ⬜︎ ＝ 48」の ⬜︎ に あてはまる 数は「8」である。", "ans": "○", "explain": "48 ÷ 6 ＝ 8 なので、正しいです。"},
+  {"id": "s3_ox13", "stage": "st3", "type": "ox", "q": "「63 ÷ ⬜︎ ＝ 7」の ⬜︎ に あてはまる 数は「10」である。", "ans": "×", "explain": "63 ÷ 7 ＝ 9 なので、「9」が 正しいです。"},
+  {"id": "s3_ox14", "stage": "st3", "type": "ox", "q": "「⬜︎ × 2 ＝ 18」の ⬜︎ に あてはまる 数は「9」である。", "ans": "○", "explain": "18 ÷ 2 ＝ 9 なので、正しいです。"},
+  {"id": "s3_ox15", "stage": "st3", "type": "ox", "q": "「⬜︎ ÷ 5 ＝ 9」の ⬜︎ に あてはまる 数は「46」である。", "ans": "×", "explain": "9 × 5 ＝ 45 なので、「45」が 正しいです。"},
+  {"id": "s3_c6", "stage": "st3", "type": "choice4", "q": "同じ 数の みかんを 6ふくろに 入れます。1ふくろに ⬜︎こずつで、全部で 42こです。<br>式は どれですか。", "ans": "⬜︎ × 6 ＝ 42", "explain": "わからない 数を ⬜︎ に して、「⬜︎ × 6 ＝ 42」と かきます。", "choices": ["⬜︎ × 6 ＝ 42", "⬜︎ ＋ 6 ＝ 42", "⬜︎ ÷ 6 ＝ 42", "42 × 6 ＝ ⬜︎"]},
+  {"id": "s3_c7", "stage": "st3", "type": "choice4", "q": "56cm の テープを ⬜︎cmずつ 切ると、7本 できました。<br>式は どれですか。", "ans": "56 ÷ ⬜︎ ＝ 7", "explain": "わからない 数を ⬜︎ に して、「56 ÷ ⬜︎ ＝ 7」と かきます。", "choices": ["56 ÷ ⬜︎ ＝ 7", "⬜︎ ÷ 56 ＝ 7", "56 × ⬜︎ ＝ 7", "56 － ⬜︎ ＝ 7"]},
+  {"id": "s3_c8", "stage": "st3", "type": "choice4", "q": "1人に 4まいずつ、⬜︎人に 配ると、全部で 36まい いりました。<br>式は どれですか。", "ans": "4 × ⬜︎ ＝ 36", "explain": "わからない 数を ⬜︎ に して、「4 × ⬜︎ ＝ 36」と かきます。", "choices": ["4 × ⬜︎ ＝ 36", "4 ＋ ⬜︎ ＝ 36", "36 × 4 ＝ ⬜︎", "⬜︎ ÷ 4 ＝ 36"]},
+  {"id": "s3_c9", "stage": "st3", "type": "choice4", "q": "⬜︎この ドーナツを 5人で 分けると、1人分は 3こでした。<br>式は どれですか。", "ans": "⬜︎ ÷ 5 ＝ 3", "explain": "わからない 数を ⬜︎ に して、「⬜︎ ÷ 5 ＝ 3」と かきます。", "choices": ["⬜︎ ÷ 5 ＝ 3", "⬜︎ × 5 ＝ 3", "5 ÷ ⬜︎ ＝ 3", "⬜︎ － 5 ＝ 3"]},
+  {"id": "s3_c10", "stage": "st3", "type": "choice4", "q": "1週間は 7日です。⬜︎週間で 28日に なります。<br>式は どれですか。", "ans": "7 × ⬜︎ ＝ 28", "explain": "わからない 数を ⬜︎ に して、「7 × ⬜︎ ＝ 28」と かきます。", "choices": ["7 × ⬜︎ ＝ 28", "7 ＋ ⬜︎ ＝ 28", "28 × 7 ＝ ⬜︎", "⬜︎ ÷ 7 ＝ 28"]},
+  {"id": "s3_c11", "stage": "st3", "type": "choice4", "q": "「⬜︎ × 4 ＝ 32」の ⬜︎ に あてはまる 数は どれですか。", "ans": "8", "explain": "32 ÷ 4 ＝ 8 に なります。", "choices": ["8", "28", "36", "128"]},
+  {"id": "s3_c12", "stage": "st3", "type": "choice4", "q": "「72 ÷ ⬜︎ ＝ 9」の ⬜︎ に あてはまる 数は どれですか。", "ans": "8", "explain": "72 ÷ 9 ＝ 8 に なります。", "choices": ["8", "63", "81", "7"]},
+  {"id": "s3_c13", "stage": "st3", "type": "choice4", "q": "「⬜︎ ÷ 6 ＝ 7」の ⬜︎ に あてはまる 数は どれですか。", "ans": "42", "explain": "7 × 6 ＝ 42 に なります。", "choices": ["42", "13", "36", "48"]},
+  {"id": "s3_c14", "stage": "st3", "type": "choice4", "q": "「8 × ⬜︎ ＝ 56」の ⬜︎ に あてはまる 数は どれですか。", "ans": "7", "explain": "56 ÷ 8 ＝ 7 に なります。", "choices": ["7", "48", "64", "6"]},
+  {"id": "s3_c15", "stage": "st3", "type": "choice4", "q": "「24 ÷ ⬜︎ ＝ 3」の ⬜︎ に あてはまる 数は どれですか。", "ans": "8", "explain": "24 ÷ 3 ＝ 8 に なります。", "choices": ["8", "27", "21", "72"]},
+  {"id": "s3_n6", "stage": "st3", "type": "input", "q": "<span class=\"q-eq\">⬜︎ × 6 ＝ 54</span>⬜︎ に あてはまる 数は いくつですか。", "ans": "9", "explain": "54 ÷ 6 ＝ 9 に なります。"},
+  {"id": "s3_n7", "stage": "st3", "type": "input", "q": "<span class=\"q-eq\">⬜︎ ÷ 7 ＝ 5</span>⬜︎ に あてはまる 数は いくつですか。", "ans": "35", "explain": "5 × 7 ＝ 35 に なります。"},
+  {"id": "s3_n8", "stage": "st3", "type": "input", "q": "<span class=\"q-eq\">9 × ⬜︎ ＝ 27</span>⬜︎ に あてはまる 数は いくつですか。", "ans": "3", "explain": "27 ÷ 9 ＝ 3 に なります。"},
+  {"id": "s3_n9", "stage": "st3", "type": "input", "q": "<span class=\"q-eq\">48 ÷ ⬜︎ ＝ 6</span>⬜︎ に あてはまる 数は いくつですか。", "ans": "8", "explain": "48 ÷ 6 ＝ 8 に なります。"},
+  {"id": "s3_n10", "stage": "st3", "type": "input", "q": "<span class=\"q-eq\">⬜︎ × 4 ＝ 80</span>⬜︎ に あてはまる 数は いくつですか。", "ans": "20", "explain": "80 ÷ 4 ＝ 20 に なります。"},
+  {"id": "s3_n11", "stage": "st3", "type": "input", "q": "1はこに ⬜︎こずつ 入った ケーキが 8はこで、32こです。<br>⬜︎ に あてはまる 数は いくつですか。", "ans": "4", "explain": "式は ⬜︎ × 8 ＝ 32。32 ÷ 8 ＝ 4 に なります。"},
+  {"id": "s3_n12", "stage": "st3", "type": "input", "q": "40人を ⬜︎人ずつの 組に 分けると、8組 できました。<br>⬜︎ に あてはまる 数は いくつですか。", "ans": "5", "explain": "式は 40 ÷ ⬜︎ ＝ 8。40 ÷ 8 ＝ 5 に なります。"},
+  {"id": "s3_n13", "stage": "st3", "type": "input", "q": "⬜︎まいの カードを 9人に 同じ 数ずつ 配ると、1人分は 4まいでした。<br>⬜︎ に あてはまる 数は いくつですか。", "ans": "36", "explain": "式は ⬜︎ ÷ 9 ＝ 4。4 × 9 ＝ 36 に なります。"},
+  {"id": "s3_n14", "stage": "st3", "type": "input", "q": "1こ ⬜︎円の あめを 3こ 買うと、60円でした。<br>⬜︎ に あてはまる 数は いくつですか。", "ans": "20", "explain": "式は ⬜︎ × 3 ＝ 60。60 ÷ 3 ＝ 20 に なります。"},
+  {"id": "s3_n15", "stage": "st3", "type": "input", "q": "花を 5本ずつ たばに すると、⬜︎たばで 35本です。<br>⬜︎ に あてはまる 数は いくつですか。", "ans": "7", "explain": "式は 5 × ⬜︎ ＝ 35。35 ÷ 5 ＝ 7 に なります。"},
+  {"id": "s4_ox6", "stage": "st4", "type": "ox", "q": "下の テープ図に あう 式は「⬜︎ ＋ 15 ＝ 60」である。", "ans": "○", "explain": "図に あう 式は「⬜︎ ＋ 15 ＝ 60」です。", "diagram": {"kind": "add", "top": "ぜんぶ 60", "left": "⬜︎", "right": "15", "hi": "left"}},
+  {"id": "s4_c6", "stage": "st4", "type": "choice4", "q": "下の テープ図に あう 式は どれですか。", "ans": "⬜︎ ＋ 15 ＝ 60", "explain": "図に あう 式は「⬜︎ ＋ 15 ＝ 60」です。", "choices": ["⬜︎ ＋ 15 ＝ 60", "⬜︎ － 15 ＝ 60", "60 ＋ 15 ＝ ⬜︎", "15 － ⬜︎ ＝ 60"], "diagram": {"kind": "add", "top": "ぜんぶ 60", "left": "⬜︎", "right": "15", "hi": "left"}},
+  {"id": "s4_n6", "stage": "st4", "type": "input", "q": "下の テープ図の ⬜︎ に あてはまる 数は いくつですか。", "ans": "45", "explain": "式は ⬜︎ ＋ 15 ＝ 60。⬜︎ は 45 に なります。", "diagram": {"kind": "add", "top": "ぜんぶ 60", "left": "⬜︎", "right": "15", "hi": "left"}},
+  {"id": "s4_ox7", "stage": "st4", "type": "ox", "q": "下の テープ図に あう 式は「34 － ⬜︎ ＝ 52」である。", "ans": "×", "explain": "図に あう 式は「34 ＋ ⬜︎ ＝ 52」です。", "diagram": {"kind": "add", "top": "ぜんぶ 52", "left": "34", "right": "⬜︎", "hi": "right"}},
+  {"id": "s4_c7", "stage": "st4", "type": "choice4", "q": "下の テープ図に あう 式は どれですか。", "ans": "34 ＋ ⬜︎ ＝ 52", "explain": "図に あう 式は「34 ＋ ⬜︎ ＝ 52」です。", "choices": ["34 ＋ ⬜︎ ＝ 52", "34 － ⬜︎ ＝ 52", "52 ＋ 34 ＝ ⬜︎", "⬜︎ － 34 ＝ 52"], "diagram": {"kind": "add", "top": "ぜんぶ 52", "left": "34", "right": "⬜︎", "hi": "right"}},
+  {"id": "s4_n7", "stage": "st4", "type": "input", "q": "下の テープ図の ⬜︎ に あてはまる 数は いくつですか。", "ans": "18", "explain": "式は 34 ＋ ⬜︎ ＝ 52。⬜︎ は 18 に なります。", "diagram": {"kind": "add", "top": "ぜんぶ 52", "left": "34", "right": "⬜︎", "hi": "right"}},
+  {"id": "s4_ox8", "stage": "st4", "type": "ox", "q": "下の テープ図に あう 式は「⬜︎ － 12 ＝ 30」である。", "ans": "○", "explain": "図に あう 式は「⬜︎ － 12 ＝ 30」です。", "diagram": {"kind": "sub", "top": "はじめ ⬜︎", "left": "のこり 30", "right": "つかった 12", "hi": "top"}},
+  {"id": "s4_c8", "stage": "st4", "type": "choice4", "q": "下の テープ図に あう 式は どれですか。", "ans": "⬜︎ － 12 ＝ 30", "explain": "図に あう 式は「⬜︎ － 12 ＝ 30」です。", "choices": ["⬜︎ － 12 ＝ 30", "12 － ⬜︎ ＝ 30", "⬜︎ ＋ 12 ＝ 30", "30 － ⬜︎ ＝ 12"], "diagram": {"kind": "sub", "top": "はじめ ⬜︎", "left": "のこり 30", "right": "つかった 12", "hi": "top"}},
+  {"id": "s4_n8", "stage": "st4", "type": "input", "q": "下の テープ図の ⬜︎ に あてはまる 数は いくつですか。", "ans": "42", "explain": "式は ⬜︎ － 12 ＝ 30。⬜︎ は 42 に なります。", "diagram": {"kind": "sub", "top": "はじめ ⬜︎", "left": "のこり 30", "right": "つかった 12", "hi": "top"}},
+  {"id": "s4_ox9", "stage": "st4", "type": "ox", "q": "下の テープ図に あう 式は「⬜︎ － 80 ＝ 55」である。", "ans": "×", "explain": "図に あう 式は「80 － ⬜︎ ＝ 55」です。", "diagram": {"kind": "sub", "top": "はじめ 80", "left": "のこり 55", "right": "つかった ⬜︎", "hi": "right"}},
+  {"id": "s4_c9", "stage": "st4", "type": "choice4", "q": "下の テープ図に あう 式は どれですか。", "ans": "80 － ⬜︎ ＝ 55", "explain": "図に あう 式は「80 － ⬜︎ ＝ 55」です。", "choices": ["80 － ⬜︎ ＝ 55", "⬜︎ － 80 ＝ 55", "80 ＋ ⬜︎ ＝ 55", "55 － ⬜︎ ＝ 80"], "diagram": {"kind": "sub", "top": "はじめ 80", "left": "のこり 55", "right": "つかった ⬜︎", "hi": "right"}},
+  {"id": "s4_n9", "stage": "st4", "type": "input", "q": "下の テープ図の ⬜︎ に あてはまる 数は いくつですか。", "ans": "25", "explain": "式は 80 － ⬜︎ ＝ 55。⬜︎ は 25 に なります。", "diagram": {"kind": "sub", "top": "はじめ 80", "left": "のこり 55", "right": "つかった ⬜︎", "hi": "right"}},
+  {"id": "s4_ox10", "stage": "st4", "type": "ox", "q": "下の テープ図に あう 式は「⬜︎ × 3 ＝ 24」である。", "ans": "○", "explain": "図に あう 式は「⬜︎ × 3 ＝ 24」です。", "diagram": {"kind": "mul", "top": "ぜんぶ 24こ", "unit": "⬜︎こ", "count": 3}},
+  {"id": "s4_c10", "stage": "st4", "type": "choice4", "q": "下の テープ図に あう 式は どれですか。", "ans": "⬜︎ × 3 ＝ 24", "explain": "図に あう 式は「⬜︎ × 3 ＝ 24」です。", "choices": ["⬜︎ × 3 ＝ 24", "⬜︎ ＋ 3 ＝ 24", "⬜︎ ÷ 3 ＝ 24", "24 × 3 ＝ ⬜︎"], "diagram": {"kind": "mul", "top": "ぜんぶ 24こ", "unit": "⬜︎こ", "count": 3}},
+  {"id": "s4_n10", "stage": "st4", "type": "input", "q": "下の テープ図の ⬜︎ に あてはまる 数は いくつですか。", "ans": "8", "explain": "式は ⬜︎ × 3 ＝ 24。⬜︎ は 8 に なります。", "diagram": {"kind": "mul", "top": "ぜんぶ 24こ", "unit": "⬜︎こ", "count": 3}},
+  {"id": "s4_ox11", "stage": "st4", "type": "ox", "q": "下の テープ図に あう 式は「⬜︎ × 5 ＝ 6」である。", "ans": "×", "explain": "図に あう 式は「6 × 5 ＝ ⬜︎」です。", "diagram": {"kind": "mul", "top": "ぜんぶ ⬜︎こ", "unit": "6こ", "count": 5}},
+  {"id": "s4_c11", "stage": "st4", "type": "choice4", "q": "下の テープ図に あう 式は どれですか。", "ans": "6 × 5 ＝ ⬜︎", "explain": "図に あう 式は「6 × 5 ＝ ⬜︎」です。", "choices": ["6 × 5 ＝ ⬜︎", "⬜︎ × 5 ＝ 6", "6 ＋ 5 ＝ ⬜︎", "⬜︎ × 6 ＝ 5"], "diagram": {"kind": "mul", "top": "ぜんぶ ⬜︎こ", "unit": "6こ", "count": 5}},
+  {"id": "s4_n11", "stage": "st4", "type": "input", "q": "下の テープ図の ⬜︎ に あてはまる 数は いくつですか。", "ans": "30", "explain": "式は 6 × 5 ＝ ⬜︎。⬜︎ は 30 に なります。", "diagram": {"kind": "mul", "top": "ぜんぶ ⬜︎こ", "unit": "6こ", "count": 5}},
+  {"id": "s4_ox12", "stage": "st4", "type": "ox", "q": "下の テープ図に あう 式は「46 ＋ 27 ＝ ⬜︎」である。", "ans": "○", "explain": "図に あう 式は「46 ＋ 27 ＝ ⬜︎」です。", "diagram": {"kind": "add", "top": "ぜんぶ ⬜︎", "left": "46", "right": "27", "hi": ""}},
+  {"id": "s4_c12", "stage": "st4", "type": "choice4", "q": "下の テープ図に あう 式は どれですか。", "ans": "46 ＋ 27 ＝ ⬜︎", "explain": "図に あう 式は「46 ＋ 27 ＝ ⬜︎」です。", "choices": ["46 ＋ 27 ＝ ⬜︎", "⬜︎ ＋ 46 ＝ 27", "46 － 27 ＝ ⬜︎", "27 ＋ ⬜︎ ＝ 46"], "diagram": {"kind": "add", "top": "ぜんぶ ⬜︎", "left": "46", "right": "27", "hi": ""}},
+  {"id": "s4_n12", "stage": "st4", "type": "input", "q": "下の テープ図の ⬜︎ に あてはまる 数は いくつですか。", "ans": "73", "explain": "式は 46 ＋ 27 ＝ ⬜︎。⬜︎ は 73 に なります。", "diagram": {"kind": "add", "top": "ぜんぶ ⬜︎", "left": "46", "right": "27", "hi": ""}},
+  {"id": "s4_ox13", "stage": "st4", "type": "ox", "q": "下の テープ図に あう 式は「⬜︎ － 200 ＝ 130」である。", "ans": "×", "explain": "図に あう 式は「200 － ⬜︎ ＝ 130」です。", "diagram": {"kind": "sub", "top": "はじめ 200円", "left": "のこり 130円", "right": "つかった ⬜︎円", "hi": "right"}},
+  {"id": "s4_c13", "stage": "st4", "type": "choice4", "q": "下の テープ図に あう 式は どれですか。", "ans": "200 － ⬜︎ ＝ 130", "explain": "図に あう 式は「200 － ⬜︎ ＝ 130」です。", "choices": ["200 － ⬜︎ ＝ 130", "⬜︎ － 200 ＝ 130", "200 ＋ ⬜︎ ＝ 130", "130 － ⬜︎ ＝ 200"], "diagram": {"kind": "sub", "top": "はじめ 200円", "left": "のこり 130円", "right": "つかった ⬜︎円", "hi": "right"}},
+  {"id": "s4_n13", "stage": "st4", "type": "input", "q": "下の テープ図の ⬜︎ に あてはまる 数は いくつですか。", "ans": "70", "explain": "式は 200 － ⬜︎ ＝ 130。⬜︎ は 70 に なります。", "diagram": {"kind": "sub", "top": "はじめ 200円", "left": "のこり 130円", "right": "つかった ⬜︎円", "hi": "right"}},
+  {"id": "s4_ox14", "stage": "st4", "type": "ox", "q": "下の テープ図に あう 式は「⬜︎ × 5 ＝ 35」である。", "ans": "○", "explain": "図に あう 式は「⬜︎ × 5 ＝ 35」です。", "diagram": {"kind": "mul", "top": "ぜんぶ 35cm", "unit": "⬜︎cm", "count": 5}},
+  {"id": "s4_c14", "stage": "st4", "type": "choice4", "q": "下の テープ図に あう 式は どれですか。", "ans": "⬜︎ × 5 ＝ 35", "explain": "図に あう 式は「⬜︎ × 5 ＝ 35」です。", "choices": ["⬜︎ × 5 ＝ 35", "⬜︎ ＋ 5 ＝ 35", "⬜︎ － 5 ＝ 35", "35 × 5 ＝ ⬜︎"], "diagram": {"kind": "mul", "top": "ぜんぶ 35cm", "unit": "⬜︎cm", "count": 5}},
+  {"id": "s4_n14", "stage": "st4", "type": "input", "q": "下の テープ図の ⬜︎ に あてはまる 数は いくつですか。", "ans": "7", "explain": "式は ⬜︎ × 5 ＝ 35。⬜︎ は 7 に なります。", "diagram": {"kind": "mul", "top": "ぜんぶ 35cm", "unit": "⬜︎cm", "count": 5}},
+  {"id": "s4_ox15", "stage": "st4", "type": "ox", "q": "下の テープ図に あう 式は「48 － ⬜︎ ＝ 36」である。", "ans": "×", "explain": "図に あう 式は「⬜︎ － 36 ＝ 48」です。", "diagram": {"kind": "sub", "top": "はじめ ⬜︎cm", "left": "のこり 48cm", "right": "つかった 36cm", "hi": "top"}},
+  {"id": "s4_c15", "stage": "st4", "type": "choice4", "q": "下の テープ図に あう 式は どれですか。", "ans": "⬜︎ － 36 ＝ 48", "explain": "図に あう 式は「⬜︎ － 36 ＝ 48」です。", "choices": ["⬜︎ － 36 ＝ 48", "48 － ⬜︎ ＝ 36", "⬜︎ ＋ 36 ＝ 48", "36 － ⬜︎ ＝ 48"], "diagram": {"kind": "sub", "top": "はじめ ⬜︎cm", "left": "のこり 48cm", "right": "つかった 36cm", "hi": "top"}},
+  {"id": "s4_n15", "stage": "st4", "type": "input", "q": "下の テープ図の ⬜︎ に あてはまる 数は いくつですか。", "ans": "84", "explain": "式は ⬜︎ － 36 ＝ 48。⬜︎ は 84 に なります。", "diagram": {"kind": "sub", "top": "はじめ ⬜︎cm", "left": "のこり 48cm", "right": "つかった 36cm", "hi": "top"}}
+];
+
+/* =========================================================
+   3. アプリ状態とランク（銅→銀→金→プラチナ→レジェンド→神様→神様2,3...）
+   ========================================================= */
+let appState = loadState();
+
+function getMedalInfo(pts) {
+  if (pts >= 2000) {
+    const lv = Math.floor((pts - 2000) / 1000) + 1;
+    const label = lv === 1 ? '神様' : `神様${lv}`;
+    return {
+      key: 'god',
+      id: `god_${lv}`,
+      name: `${label}ランク`,
+      short: label,
+      min: 2000 + (lv - 1) * 1000
+    };
+  }
+  if (pts >= 1000) {
+    return { key: 'legend', id: 'legend', name: 'レジェンドランク', short: 'レジェンド', min: 1000 };
+  }
+  if (pts >= 500) {
+    return { key: 'platinum', id: 'platinum', name: 'プラチナメダル', short: 'プラチナ', min: 500 };
+  }
+  if (pts >= 300) {
+    return { key: 'gold', id: 'gold', name: '金メダル', short: '金', min: 300 };
+  }
+  if (pts >= 150) {
+    return { key: 'silver', id: 'silver', name: '銀メダル', short: '銀', min: 150 };
+  }
+  if (pts >= 30) {
+    return { key: 'bronze', id: 'bronze', name: '銅メダル', short: '銅', min: 30 };
+  }
+  return { key: 'none', id: 'none', name: 'なし', short: 'なし', min: 0 };
+}
+
+function getNextMedalInfo(pts) {
+  if (pts < 30) return { name: '銅メダル', min: 30 };
+  if (pts < 150) return { name: '銀メダル', min: 150 };
+  if (pts < 300) return { name: '金メダル', min: 300 };
+  if (pts < 500) return { name: 'プラチナメダル', min: 500 };
+  if (pts < 1000) return { name: 'レジェンドランク', min: 1000 };
+  if (pts < 2000) return { name: '神様ランク', min: 2000 };
+  const lv = Math.floor((pts - 2000) / 1000) + 1;
+  const nextLv = lv + 1;
+  return { name: `神様${nextLv}ランク`, min: 2000 + lv * 1000 };
+}
+
+// ステージごとの正答率ランク（銅→銀→金→プラチナ→レジェンド→神様）
+function getStageRank(stageId) {
+  const st = appState.stageStats[stageId];
+  if (!st || st.attempts === 0) {
+    return { key: 'none', label: '未ちょうせん', rate: 0, attempts: 0 };
+  }
+  const rate = Math.round((st.firstCorrect / st.attempts) * 100);
+  if (st.attempts >= 25 && rate === 100) {
+    return { key: 'god', label: '神様', rate, attempts: st.attempts };
+  }
+  if (st.attempts >= 20 && rate >= 95) {
+    return { key: 'legend', label: 'レジェンド', rate, attempts: st.attempts };
+  }
+  if ((st.attempts >= 15 || st.clears >= 3) && rate >= 90) {
+    return { key: 'platinum', label: 'プラチナ', rate, attempts: st.attempts };
+  }
+  if ((st.attempts >= 10 && rate >= 85) || (st.clears >= 1 && rate === 100)) {
+    return { key: 'gold', label: '金', rate, attempts: st.attempts };
+  }
+  if (st.attempts >= 5 && rate >= 70) {
+    return { key: 'silver', label: '銀', rate, attempts: st.attempts };
+  }
+  if (st.clears >= 1 || st.firstCorrect >= 1) {
+    return { key: 'bronze', label: '銅', rate, attempts: st.attempts };
+  }
+  return { key: 'none', label: 'れんしゅう中', rate, attempts: st.attempts };
+}
+
+/* =========================================================
+   4. 画面遷移・ヘッダー・ホーム描画
+   ========================================================= */
+function showView(viewId) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.getElementById(viewId).classList.add('active');
+  document.body.classList.toggle('quiz-mode', viewId === 'viewQuiz');
+  const btnBack = document.getElementById('btnBack');
+  btnBack.style.display = (viewId === 'viewQuiz' || viewId === 'viewResult') ? 'inline-block' : 'none';
+}
+
+function updateHeaderAndHome(animatePts = false) {
+  const pts = appState.points;
+  const medal = getMedalInfo(pts);
+  appState.medal = medal.id;
+
+  // ヘッダー
+  const hdrPts = document.getElementById('hdrPoints');
+  hdrPts.textContent = `${pts}点`;
+  if (animatePts) {
+    hdrPts.classList.remove('pop');
+    void hdrPts.offsetWidth;
+    hdrPts.classList.add('pop');
+  }
+  const hdrMedal = document.getElementById('hdrMedal');
+  hdrMedal.className = `medal ${medal.key}`;
+  hdrMedal.textContent = medal.short;
+
+  const hdrNum = document.getElementById('hdrNum');
+  if (CONFIG.USE_NUMBER && currentNumber) {
+    hdrNum.style.display = 'inline-flex';
+    hdrNum.textContent = `${currentNumber}番`;
+  } else {
+    hdrNum.style.display = 'none';
+  }
+
+  // 1. ホーム画面：ステータスカード
+  document.getElementById('homePoints').textContent = pts;
+  const homeMedal = document.getElementById('homeMedal');
+  homeMedal.className = `medal big ${medal.key}`;
+  homeMedal.textContent = medal.short;
+  document.getElementById('homeMedalName').textContent = medal.name;
+
+  const nextM = getNextMedalInfo(pts);
+  if (nextM) {
+    const prevMin = medal.min;
+    const pct = Math.min(100, Math.max(0, Math.round(((pts - prevMin) / (nextM.min - prevMin)) * 100)));
+    document.getElementById('homeNextText').textContent = `${nextM.name}（${nextM.min}点）まで あと ${nextM.min - pts}点`;
+    document.getElementById('homeBar').style.width = `${pct}%`;
+  }
+
+  // 2. ホーム画面：4つのステージ一覧（各ステージ内に ○× / 4たく / すうじ を配置）
+  const grid = document.getElementById('stageGrid');
+  grid.innerHTML = '';
+  STAGES.forEach(st => {
+    const r = getStageRank(st.id);
+    const card = document.createElement('div');
+    card.className = `stage-card` + (st.bonus ? ' bonus-stage' : '') + (r.key !== 'none' ? ` rank-${r.key}` : '');
+
+    const oxCleared = !!appState.courseClears[`${st.id}_ox`];
+    const c4Cleared = !!appState.courseClears[`${st.id}_choice4`];
+    const inCleared = !!appState.courseClears[`${st.id}_input`];
+
+    // ステージ4は配点アップ（○×3点・4たく4点・すうじ5点）、ステージ1〜3は（2点・3点・4点）
+    const pOx = st.bonus ? 3 : 2;
+    const pC4 = st.bonus ? 4 : 3;
+    const pIn = st.bonus ? 5 : 4;
+    const highCls = st.bonus ? ' high-pts' : '';
+
+    const statText = r.attempts > 0 ? `正答率 ${r.rate}%（${r.attempts}問）` : '各コース 15問';
+
+    card.innerHTML = `
+      <div>
+        <div class="stage-head">
+          <span class="stage-no">${st.no}</span>
+          ${st.bonus ? '<span class="bonus-tag">高得点ステージ！</span>' : ''}
+          <span class="stage-rank">${r.label}</span>
+        </div>
+        <div class="stage-name" style="margin-top:8px">${st.name}</div>
+        <div class="stage-desc" style="margin-top:4px">${st.desc}</div>
+      </div>
+
+      <div class="course-row">
+        <button class="course-btn${highCls} ${oxCleared ? 'cleared' : ''}" onclick="startStageCourse('${st.id}','ox')">
+          <span class="c-label">${oxCleared ? '✓ ' : ''}○×</span>
+          <span class="c-pts">1回 ${pOx}点</span>
+        </button>
+        <button class="course-btn${highCls} ${c4Cleared ? 'cleared' : ''}" onclick="startStageCourse('${st.id}','choice4')">
+          <span class="c-label">${c4Cleared ? '✓ ' : ''}4たく</span>
+          <span class="c-pts">1回 ${pC4}点</span>
+        </button>
+        <button class="course-btn${highCls} ${inCleared ? 'cleared' : ''}" onclick="startStageCourse('${st.id}','input')">
+          <span class="c-label">${inCleared ? '✓ ' : ''}すうじ</span>
+          <span class="c-pts">1回 ${pIn}点</span>
+        </button>
+      </div>
+
+      <div class="stage-foot">
+        <span>${statText}</span>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+
+  // 3. ホーム画面一番下：伸びしろコーナー（1問1点）
+  const weakLen = appState.weakIds.length;
+  document.getElementById('weakBadge').textContent = `${weakLen}問`;
+  document.getElementById('btnWeak').disabled = weakLen === 0;
+
+  [5, 10].forEach(n => document.getElementById('qn' + n).classList.toggle('active', (appState.qn === 10 ? 10 : 5) === n));
+
+  // きょうのせいかい
+  document.getElementById('todayScore').textContent = `${appState.today.first}問 / ${appState.today.total}問中`;
+}
+
+function setQn(n) {
+  appState.qn = n;
+  saveState(appState);
+  updateHeaderAndHome(false);
+}
+
+function openNumberSelect() {
+  const count = CONFIG.NUM_COUNT || 30;
+  const grid = document.getElementById('numGrid');
+  grid.innerHTML = '';
+  for (let i = 1; i <= count; i++) {
+    const b = document.createElement('button');
+    b.className = 'num-choice';
+    b.textContent = i;
+    b.onclick = () => {
+      currentNumber = i;
+      appState = loadState();
+      goHome();
+    };
+    grid.appendChild(b);
+  }
+  showView('viewNumber');
+}
+
+function goHome() {
+  updateHeaderAndHome(false);
+  showView('viewHome');
+}
+
+/* =========================================================
+   5. クイズ進行・出題・判定ロジック
+   ========================================================= */
+let session = {
+  mode: 'course',     // 'course' | 'weak'
+  stageId: 'st1',
+  courseType: 'ox',   // 'ox' | 'choice4' | 'input'
+  questions: [],
+  index: 0,
+  firstTry: true,
+  answered: false,
+  inputVal: '',
+  earnedPoints: 0,
+  firstCorrectCount: 0,
+  prevRankKey: 'none'
+};
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getFirstTryPoints(q) {
+  if (session.mode === 'weak') return 1; // 伸びしろコーナーは1問1点（わざと間違えても得をしないように）
+  if (q.stage === 'st4') {
+    // ステージ4「文とテープ図と式」は高得点（○×3点・4たく4点・すうじ5点）
+    if (q.type === 'ox') return 3;
+    if (q.type === 'choice4') return 4;
+    return 5;
+  }
+  // ステージ1〜3（○×2点・4たく3点・すうじ4点）
+  if (q.type === 'ox') return 2;
+  if (q.type === 'choice4') return 3;
+  return 4;
+}
+
+function startStageCourse(stageId, courseType) {
+  const pool = QUESTIONS.filter(q => q.stage === stageId && q.type === courseType);
+  const picked = shuffle(pool).slice(0, appState.qn === 10 ? 10 : 5);
+  const st = STAGES.find(s => s.id === stageId);
+  const cNameMap = { ox: '○×', choice4: '4たく', input: 'すうじ' };
+  session = {
+    mode: 'course',
+    stageId,
+    courseType,
+    stageTitle: `${st ? st.no : ''}・${cNameMap[courseType]}`,
+    questions: picked,
+    index: 0,
+    firstTry: true,
+    answered: false,
+    inputVal: '',
+    earnedPoints: 0,
+    firstCorrectCount: 0,
+    prevRankKey: getStageRank(stageId).key
+  };
+  showView('viewQuiz');
+  renderQuestion();
+}
+
+function startWeakPractice() {
+  const pool = QUESTIONS.filter(q => appState.weakIds.includes(q.id));
+  if (pool.length === 0) return;
+  const picked = shuffle(pool).slice(0, appState.qn === 10 ? 10 : 5);
+  session = {
+    mode: 'weak',
+    stageId: null,
+    courseType: null,
+    stageTitle: '伸びしろコーナー',
+    questions: picked,
+    index: 0,
+    firstTry: true,
+    answered: false,
+    inputVal: '',
+    earnedPoints: 0,
+    firstCorrectCount: 0,
+    prevRankKey: 'none'
+  };
+  showView('viewQuiz');
+  renderQuestion();
+}
+
+function retryCurrent() {
+  if (session.mode === 'weak') {
+    if (appState.weakIds.length > 0) startWeakPractice();
+    else goHome();
+  } else {
+    startStageCourse(session.stageId, session.courseType);
+  }
+}
+
+function renderSVGDiagram(d) {
+  if (!d) return '';
+  if (d.kind === 'add') {
+    const lBg = d.hi === 'left' ? '#e8f1f8' : '#fff';
+    const lBd = d.hi === 'left' ? '#2f6f9f' : '#2b2a28';
+    const rBg = d.hi === 'right' ? '#e8f1f8' : '#fff';
+    const rBd = d.hi === 'right' ? '#2f6f9f' : '#2b2a28';
+    return `
+      <div class="diagram-box">
+        <svg width="460" height="122" viewBox="0 0 460 122" style="max-width:100%;height:auto;display:block">
+          <path d="M20,42 L20,30 L440,30 L440,42" fill="none" stroke="#2b2a28" stroke-width="2.5"/>
+          <text x="230" y="21" text-anchor="middle" font-size="18" font-weight="900" fill="#2b2a28">${d.top}</text>
+          <rect x="20" y="50" width="250" height="54" rx="8" fill="${lBg}" stroke="${lBd}" stroke-width="3"/>
+          <text x="145" y="84" text-anchor="middle" font-size="21" font-weight="900" fill="${lBd}">${d.left}</text>
+          <rect x="270" y="50" width="170" height="54" rx="8" fill="${rBg}" stroke="${rBd}" stroke-width="3"/>
+          <text x="355" y="84" text-anchor="middle" font-size="21" font-weight="900" fill="${rBd}">${d.right}</text>
+        </svg>
+      </div>`;
+  }
+  if (d.kind === 'sub') {
+    const tCol = d.hi === 'top' ? '#2f6f9f' : '#2b2a28';
+    const rBg = d.hi === 'right' ? '#fff3ee' : '#f7f5f0';
+    const rBd = d.hi === 'right' ? '#ff6b3d' : '#77736b';
+    return `
+      <div class="diagram-box">
+        <svg width="460" height="122" viewBox="0 0 460 122" style="max-width:100%;height:auto;display:block">
+          <path d="M20,42 L20,30 L440,30 L440,42" fill="none" stroke="${tCol}" stroke-width="2.5"/>
+          <text x="230" y="21" text-anchor="middle" font-size="18" font-weight="900" fill="${tCol}">${d.top}</text>
+          <rect x="20" y="50" width="250" height="54" rx="8" fill="#fff" stroke="#2b2a28" stroke-width="3"/>
+          <text x="145" y="84" text-anchor="middle" font-size="20" font-weight="900" fill="#2b2a28">${d.left}</text>
+          <rect x="270" y="50" width="170" height="54" rx="8" fill="${rBg}" stroke="${rBd}" stroke-width="3" stroke-dasharray="7 4"/>
+          <text x="355" y="84" text-anchor="middle" font-size="20" font-weight="900" fill="${rBd}">${d.right}</text>
+        </svg>
+      </div>`;
+  }
+  if (d.kind === 'mul') {
+    const n = d.count || 4;
+    const totalW = 420;
+    const w = Math.floor(totalW / n);
+    let rects = '';
+    for (let i = 0; i < n; i++) {
+      const x = 20 + i * w;
+      const fill = i === 0 ? '#e8f1f8' : '#fff';
+      const col = i === 0 ? '#2f6f9f' : '#2b2a28';
+      rects += `
+        <rect x="${x}" y="50" width="${w}" height="54" rx="6" fill="${fill}" stroke="#2b2a28" stroke-width="2.5"/>
+        <text x="${x + w / 2}" y="84" text-anchor="middle" font-size="20" font-weight="900" fill="${col}">${d.unit}</text>
+      `;
+    }
+    return `
+      <div class="diagram-box">
+        <svg width="460" height="122" viewBox="0 0 460 122" style="max-width:100%;height:auto;display:block">
+          <path d="M20,42 L20,30 L${20 + w * n},30 L${20 + w * n},42" fill="none" stroke="#2b2a28" stroke-width="2.5"/>
+          <text x="${20 + (w * n) / 2}" y="21" text-anchor="middle" font-size="18" font-weight="900" fill="#2b2a28">${d.top}</text>
+          ${rects}
+        </svg>
+      </div>`;
+  }
+  return '';
+}
+
+function renderQuestion() {
+  const total = session.questions.length;
+  const q = session.questions[session.index];
+  session.firstTry = true;
+  session.answered = false;
+  session.inputVal = '';
+
+  // 手書きノートリセット
+  clearCanvas();
+  resetView();
+
+  // 左上進捗＆得点ルール表示
+  const ptsRule = getFirstTryPoints(q);
+  document.getElementById('quizStageTitle').textContent = session.stageTitle;
+  document.getElementById('quizPtsRule').textContent = `1回 ${ptsRule}点`;
+  document.getElementById('quizCountText').textContent = `${session.index + 1} / ${total}問`;
+  document.getElementById('quizBar').style.width = `${(session.index / total) * 100}%`;
+
+  // ノート内の問題文・図
+  document.getElementById('qBadge').textContent = session.index + 1;
+  document.getElementById('qText').innerHTML = q.q;
+  document.getElementById('diagramWrap').innerHTML = renderSVGDiagram(q.diagram);
+
+  // 解説ボックス隠す
+  const fb = document.getElementById('feedbackBox');
+  fb.classList.remove('show');
+  document.getElementById('btnNext').textContent = (session.index + 1 === total) ? 'けっかを みる' : 'つぎへ';
+
+  window.scrollTo(0, 0);
+  requestAnimationFrame(fitNote);
+
+  // 左ペインの解答UI生成
+  const box = document.getElementById('inputContainer');
+  box.innerHTML = '';
+
+  if (q.type === 'choice4') {
+    const grid = document.createElement('div');
+    grid.className = 'choices-grid';
+    shuffle(q.choices).forEach(ch => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      btn.style.fontSize = ch.length > 14 ? '16px' : '24px';
+      btn.textContent = ch;
+      btn.onclick = () => checkChoice(btn, ch);
+      grid.appendChild(btn);
+    });
+    box.appendChild(grid);
+  } else if (q.type === 'ox') {
+    const grid = document.createElement('div');
+    grid.className = 'ox-grid';
+    ['○', '×'].forEach(mark => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn ox-btn';
+      btn.textContent = mark;
+      btn.onclick = () => checkChoice(btn, mark);
+      grid.appendChild(btn);
+    });
+    box.appendChild(grid);
+  } else if (q.type === 'input') {
+    const disp = document.createElement('div');
+    disp.id = 'numDisplay';
+    disp.className = 'num-display placeholder';
+    disp.textContent = '⬜︎に はいる 数';
+    box.appendChild(disp);
+
+    const pad = document.createElement('div');
+    pad.id = 'keypadArea';
+    pad.className = 'keypad';
+    const keys = ['7','8','9','4','5','6','1','2','3','0','けす'];
+    keys.forEach(k => {
+      const b = document.createElement('button');
+      b.className = 'key-btn' + (k === '0' ? ' zero' : '') + (k === 'けす' ? ' del' : '');
+      b.textContent = k;
+      b.onclick = () => handleKeyInput(k);
+      pad.appendChild(b);
+    });
+    box.appendChild(pad);
+
+    const submit = document.createElement('button');
+    submit.id = 'btnSubmitInput';
+    submit.className = 'main';
+    submit.textContent = 'こたえあわせ';
+    submit.onclick = () => checkNumberInput();
+    box.appendChild(submit);
+  }
+
+  document.getElementById('todayScore').textContent = `${appState.today.first}問 / ${appState.today.total}問中`;
+}
+
+function handleKeyInput(k) {
+  if (session.answered) return;
+  const disp = document.getElementById('numDisplay');
+  if (!disp) return;
+  disp.classList.remove('ng');
+
+  if (k === 'けす') {
+    session.inputVal = session.inputVal.slice(0, -1);
+  } else if (session.inputVal.length < 5) {
+    if (session.inputVal === '0') session.inputVal = k;
+    else session.inputVal += k;
+  }
+
+  if (session.inputVal === '') {
+    disp.className = 'num-display placeholder';
+    disp.textContent = '⬜︎に はいる 数';
+  } else {
+    disp.className = 'num-display';
+    disp.textContent = session.inputVal;
+  }
+}
+
+function checkChoice(btn, selected) {
+  if (session.answered) return;
+  const q = session.questions[session.index];
+  if (selected === q.ans) {
+    btn.classList.add('ok');
+    document.querySelectorAll('.choice-btn').forEach(b => b.disabled = true);
+    onCorrectAnswer();
+  } else {
+    btn.classList.add('ng');
+    btn.disabled = true;
+    session.firstTry = false;
+  }
+}
+
+function checkNumberInput() {
+  if (session.answered) return;
+  const q = session.questions[session.index];
+  const disp = document.getElementById('numDisplay');
+  if (!session.inputVal) {
+    disp.classList.remove('ng');
+    void disp.offsetWidth;
+    disp.classList.add('ng');
+    return;
+  }
+  if (session.inputVal === q.ans) {
+    disp.classList.remove('ng');
+    disp.classList.add('ok');
+    // 正解後はテンキーと「こたえあわせ」を非表示にして「つぎへ」を即表示
+    const pad = document.getElementById('keypadArea');
+    const sub = document.getElementById('btnSubmitInput');
+    if (pad) pad.style.display = 'none';
+    if (sub) sub.style.display = 'none';
+    onCorrectAnswer();
+  } else {
+    disp.classList.remove('ng');
+    void disp.offsetWidth;
+    disp.classList.add('ng');
+    session.firstTry = false;
+  }
+}
+
+function onCorrectAnswer() {
+  session.answered = true;
+  const q = session.questions[session.index];
+  const ptsGain = session.firstTry ? getFirstTryPoints(q) : 1;
+  const prevMedalId = getMedalInfo(appState.points).id;
+
+  appState.points += ptsGain;
+  session.earnedPoints += ptsGain;
+  if (session.firstTry) session.firstCorrectCount += 1;
+
+  // 今日の記録
+  appState.today.total += 1;
+  if (session.firstTry) appState.today.first += 1;
+
+  // ステージ成績更新
+  const stId = q.stage;
+  if (!appState.stageStats[stId]) {
+    appState.stageStats[stId] = { attempts: 0, firstCorrect: 0, clears: 0 };
+  }
+  appState.stageStats[stId].attempts += 1;
+  if (session.firstTry) appState.stageStats[stId].firstCorrect += 1;
+
+  // 伸びしろコーナー管理（1回で正解したらリストから卒業）
+  if (session.firstTry) {
+    appState.weakIds = appState.weakIds.filter(id => id !== q.id);
+  } else {
+    if (!appState.weakIds.includes(q.id)) appState.weakIds.push(q.id);
+  }
+
+  saveState(appState);
+  sendRecord({
+    number: getNumber(),
+    correct: true,
+    firstTry: session.firstTry,
+    itemId: q.id,
+    points: ptsGain,
+    total: appState.points,
+    time: new Date().toISOString()
+  });
+
+  updateHeaderAndHome(true);
+
+  // 解説と「つぎへ」ボタン即表示
+  document.getElementById('fbPtsBadge').textContent = `+${ptsGain}点`;
+  document.getElementById('fbExplain').innerHTML = q.explain;
+  document.getElementById('feedbackBox').classList.add('show');
+  setTimeout(() => document.getElementById('btnNext').scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 80);
+  document.getElementById('quizBar').style.width = `${((session.index + 1) / session.questions.length) * 100}%`;
+
+  // ランクアップチェック（銅→銀→金→プラチナ→レジェンド→神様→神様2,3...）
+  const newMedal = getMedalInfo(appState.points);
+  if (newMedal.id !== prevMedalId && newMedal.key !== 'none') {
+    showMedalModal(newMedal);
+  }
+}
+
+function nextQuestion() {
+  if (session.index + 1 < session.questions.length) {
+    session.index += 1;
+    renderQuestion();
+  } else {
+    finishSession();
+  }
+}
+
+function finishSession() {
+  let rankUpMsg = '';
+  if (session.mode === 'course' && session.stageId) {
+    if (!appState.stageStats[session.stageId]) {
+      appState.stageStats[session.stageId] = { attempts: 0, firstCorrect: 0, clears: 0 };
+    }
+    appState.stageStats[session.stageId].clears += 1;
+    appState.courseClears[`${session.stageId}_${session.courseType}`] = true;
+    saveState(appState);
+
+    const newRank = getStageRank(session.stageId);
+    const order = ['none','bronze','silver','gold','platinum','legend','god'];
+    if (order.indexOf(newRank.key) > order.indexOf(session.prevRankKey)) {
+      rankUpMsg = `ステージの かがやきが「${newRank.label}」に レベルアップ！`;
+      launchConfetti();
+    }
+  }
+
+  document.getElementById('resTitle').textContent = `${session.stageTitle} クリア！`;
+  document.getElementById('resCorrect').textContent = `${session.firstCorrectCount} / ${session.questions.length}問`;
+  document.getElementById('resEarned').textContent = `+${session.earnedPoints}点`;
+  document.getElementById('resTotal').textContent = `${appState.points}点`;
+
+  const banner = document.getElementById('resRankUp');
+  if (rankUpMsg) {
+    banner.style.display = 'block';
+    banner.textContent = rankUpMsg;
+  } else {
+    banner.style.display = 'none';
+  }
+
+  updateHeaderAndHome(false);
+  showView('viewResult');
+}
+
+/* =========================================================
+   6. ランクアップモーダル＆紙吹雪（完全無音）
+   ========================================================= */
+function showMedalModal(medalInfo) {
+  document.getElementById('modalMedalTitle').textContent = `${medalInfo.name} ゲット！`;
+  const icon = document.getElementById('modalMedalIcon');
+  icon.className = `medal modal-medal ${medalInfo.key}`;
+  icon.textContent = medalInfo.short;
+  document.getElementById('modalMedalDesc').textContent =
+    `${medalInfo.min}点 たっせい！ すごい 集中力だね！`;
+  document.getElementById('medalModal').classList.add('show');
+  launchConfetti();
+}
+
+function closeMedalModal() {
+  document.getElementById('medalModal').classList.remove('show');
+}
+
+function launchConfetti() {
+  const layer = document.getElementById('confettiLayer');
+  const colors = ['#ff6b3d', '#2f6f9f', '#2e9d62', '#f2b705', '#9b6bff'];
+  for (let i = 0; i < 48; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti';
+    el.style.left = `${Math.random() * 100}%`;
+    el.style.background = colors[i % colors.length];
+    el.style.animationDuration = `${1.4 + Math.random() * 1.2}s`;
+    el.style.animationDelay = `${Math.random() * 0.25}s`;
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 2800);
+  }
+}
+
+/* =========================================================
+   7. 物理キーボード入力サポート（予測変換なしの直接入力）
+   ========================================================= */
+document.addEventListener('keydown', (e) => {
+  if (!document.getElementById('viewQuiz').classList.contains('active')) return;
+  const q = session.questions[session.index];
+  if (!q) return;
+
+  if (session.answered) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      nextQuestion();
+    }
+    return;
+  }
+
+  if (q.type === 'input') {
+    const normalized = e.key.replace(/[０-９]/g, s => String.fromCharCode(s.charCodeAt(0) - 0xFEE0));
+    if (/^[0-9]$/.test(normalized)) {
+      e.preventDefault();
+      handleKeyInput(normalized);
+    } else if (e.key === 'Backspace' || e.key === 'Delete') {
+      e.preventDefault();
+      handleKeyInput('けす');
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      checkNumberInput();
+    }
+  }
+});
+
+/* =========================================================
+   8. 手書きノート（40px方眼・ピンチズーム・2本指パン・飛び散り防止）
+   ========================================================= */
+const canvas = document.getElementById('drawCanvas');
+const ctx = canvas.getContext('2d');
+const viewport = document.getElementById('noteViewport');
+const stageEl = document.getElementById('noteStage');
+
+let tool = 'pen'; // 'pen' | 'eraser' | 'pan'
+let strokes = [];
+let currentStroke = null;
+let pointers = new Map();
+let activePtr = null;
+
+let viewScale = 1;
+let viewX = 0;
+let viewY = 0;
+let pinchStartDist = 0;
+let pinchStartScale = 1;
+let panLastX = 0;
+let panLastY = 0;
+
+function setTool(t) {
+  tool = t;
+  ['toolPen', 'toolEraser', 'toolPan'].forEach(id => document.getElementById(id).classList.remove('active'));
+  if (t === 'pen') document.getElementById('toolPen').classList.add('active');
+  if (t === 'eraser') document.getElementById('toolEraser').classList.add('active');
+  if (t === 'pan') document.getElementById('toolPan').classList.add('active');
+}
+
+function applyTransform() {
+  stageEl.style.transform = `translate(${viewX}px, ${viewY}px) scale(${viewScale})`;
+  document.getElementById('zoomLabel').textContent = `${Math.round(viewScale * 100)}%`;
+}
+
+function changeZoom(delta) {
+  viewScale = Math.min(2.2, Math.max(0.6, +(viewScale + delta).toFixed(2)));
+  clampView();
+  applyTransform();
+}
+
+function resetView() {
+  viewScale = 1;
+  viewX = 0;
+  viewY = 0;
+  applyTransform();
+}
+
+function clampView() {
+  const vw = viewport.clientWidth || 600;
+  const vh = viewport.clientHeight || 500;
+  const sw = 1200 * viewScale;
+  const sh = 960 * viewScale;
+  viewX = Math.min(40, Math.max(vw - sw - 40, viewX));
+  viewY = Math.min(40, Math.max(vh - sh - 40, viewY));
+}
+
+function clientToCanvas(clientX, clientY) {
+  const rect = viewport.getBoundingClientRect();
+  return {
+    x: (clientX - rect.left - viewX) / viewScale,
+    y: (clientY - rect.top - viewY) / viewScale
+  };
+}
+
+function redrawCanvas() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  for (const s of strokes) {
+    if (s.points.length === 0) continue;
+    ctx.save();
+    if (s.tool === 'eraser') {
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.lineWidth = 28;
+    } else {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.strokeStyle = '#1f5a8a';
+      ctx.lineWidth = 4;
+    }
+    ctx.beginPath();
+    ctx.moveTo(s.points[0].x, s.points[0].y);
+    for (let i = 1; i < s.points.length; i++) {
+      ctx.lineTo(s.points[i].x, s.points[i].y);
+    }
+    if (s.points.length === 1) {
+      ctx.lineTo(s.points[0].x + 0.1, s.points[0].y);
+    }
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function undoStroke() {
+  if (strokes.length > 0) {
+    strokes.pop();
+    redrawCanvas();
+  }
+}
+
+function clearCanvas() {
+  strokes = [];
+  currentStroke = null;
+  redrawCanvas();
+}
+
+viewport.addEventListener('pointerdown', (e) => {
+  viewport.setPointerCapture(e.pointerId);
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+  if (pointers.size >= 2) {
+    if (currentStroke) {
+      strokes.pop();
+      currentStroke = null;
+      redrawCanvas();
+    }
+    activePtr = null;
+    const pts = Array.from(pointers.values());
+    pinchStartDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    pinchStartScale = viewScale;
+    panLastX = (pts[0].x + pts[1].x) / 2;
+    panLastY = (pts[0].y + pts[1].y) / 2;
+    return;
+  }
+
+  activePtr = e.pointerId;
+  if (tool === 'pan') {
+    panLastX = e.clientX;
+    panLastY = e.clientY;
+  } else {
+    const pt = clientToCanvas(e.clientX, e.clientY);
+    currentStroke = { tool, points: [pt] };
+    strokes.push(currentStroke);
+    redrawCanvas();
+  }
+});
+
+viewport.addEventListener('pointermove', (e) => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+  if (pointers.size >= 2) {
+    const pts = Array.from(pointers.values());
+    const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    const midX = (pts[0].x + pts[1].x) / 2;
+    const midY = (pts[0].y + pts[1].y) / 2;
+
+    if (pinchStartDist > 0) {
+      const nextScale = Math.min(2.2, Math.max(0.6, pinchStartScale * (dist / pinchStartDist)));
+      const rect = viewport.getBoundingClientRect();
+      const cx = midX - rect.left;
+      const cy = midY - rect.top;
+      viewX = cx - (cx - viewX) * (nextScale / viewScale);
+      viewY = cy - (cy - viewY) * (nextScale / viewScale);
+      viewScale = nextScale;
+    }
+    viewX += (midX - panLastX);
+    viewY += (midY - panLastY);
+    panLastX = midX;
+    panLastY = midY;
+    clampView();
+    applyTransform();
+    return;
+  }
+
+  if (e.pointerId !== activePtr) return;
+
+  if (tool === 'pan') {
+    viewX += (e.clientX - panLastX);
+    viewY += (e.clientY - panLastY);
+    panLastX = e.clientX;
+    panLastY = e.clientY;
+    clampView();
+    applyTransform();
+  } else if (currentStroke) {
+    const pt = clientToCanvas(e.clientX, e.clientY);
+    currentStroke.points.push(pt);
+    redrawCanvas();
+  }
+});
+
+function endPointer(e) {
+  pointers.delete(e.pointerId);
+  if (e.pointerId === activePtr) {
+    activePtr = null;
+    currentStroke = null;
+  }
+  if (pointers.size < 2) {
+    pinchStartDist = 0;
+  }
+}
+
+viewport.addEventListener('pointerup', endPointer);
+viewport.addEventListener('pointercancel', endPointer);
+
+/* =========================================================
+   ふりがな（3年生が まだ習っていないかもしれない 漢字につける）
+   ========================================================= */
+const YOMI = [["出席番号", "しゅっせきばんごう"],["問題文", "もんだいぶん"],["正答率", "せいとうりつ"],["集中力", "しゅうちゅうりょく"],["高得点", "こうとくてん"],["全部", "ぜんぶ"],["代金", "だいきん"],["問題", "もんだい"],["正解", "せいかい"],["合計", "ごうけい"],["神様", "かみさま"],["制覇", "せいは"],["挑戦", "ちょうせん"],["獲得", "かくとく"],["得点", "とくてん"],["達成", "たっせい"],["体重", "たいじゅう"],["使", "つか"],["式", "しき"],["表", "あらわ"],["袋", "ふくろ"],["飲", "の"],["乗", "の"],["配", "くば"],["箱", "はこ"],["全", "ぜん"],["部", "ぶ"],["代", "だい"],["問", "もん"],["解", "かい"],["合", "あ"],["指", "ゆび"],["持", "も"],["返", "かえ"],["勝", "か"],["負", "ま"],["対", "たい"],["送", "おく"],["拾", "ひろ"],["予", "よ"],["勉", "べん"],["級", "きゅう"],["号", "ごう"],["次", "つぎ"],["進", "すす"],["暗", "あん"],["化", "か"],["様", "さま"],["銅", "どう"],["銀", "ぎん"],["成", "せい"],["輝", "かがや"],["伸", "の"],["緒", "しょ"],["未", "み"],["各", "かく"],["重", "じゅう"]];
+const YOMI_RE = new RegExp(YOMI.map(y => y[0]).join('|'), 'g');
+const YOMI_MAP = new Map(YOMI.map(y => [y[0], y]));
+function rubyHtml(word) {
+  const [w, r] = YOMI_MAP.get(word);
+  return `<ruby>${w}<rt>${r}</rt></ruby>`;
+}
+function addRuby(root) {
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const list = [];
+  let n = root.nodeType === 3 ? root : walker.nextNode();
+  while (n) {
+    const p = n.parentElement;
+    if (p && !p.closest('ruby,svg,script,style,title')) { YOMI_RE.lastIndex = 0; if (YOMI_RE.test(n.nodeValue)) list.push(n); }
+    n = root.nodeType === 3 ? null : walker.nextNode();
+  }
+  list.forEach(t => {
+    const span = document.createElement('span');
+    span.innerHTML = t.nodeValue.replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c])).replace(YOMI_RE, rubyHtml);
+    t.replaceWith(span);
+  });
+}
+new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(n => { if (n.isConnected) addRuby(n); })))
+  .observe(document.body, { childList: true, subtree: true });
+addRuby(document.body);
+
+function fitNote() {
+  if (!document.getElementById('viewQuiz').classList.contains('active')) return;
+  const content = document.querySelector('.note-content');
+  const pane = document.querySelector('.right-pane');
+  content.style.width = Math.min(740, viewport.clientWidth) + 'px';
+  if (matchMedia('(orientation: portrait), (max-width: 700px)').matches) {
+    const bar = document.querySelector('.note-toolbar').offsetHeight;
+    pane.style.height = bar + Math.max(content.offsetHeight + 90, Math.round(innerHeight * 0.34)) + 'px';
+  } else {
+    pane.style.height = '';
+  }
+}
+window.addEventListener('resize', fitNote);
+document.fonts && document.fonts.ready.then(fitNote);
+
+/* =========================================================
+   9. 初期化
+   ========================================================= */
+(function init() {
+  if (CONFIG.USE_NUMBER) {
+    openNumberSelect();
+  } else {
+    appState = loadState();
+    goHome();
+  }
+})();
+</script>
+</body>
+</html>
