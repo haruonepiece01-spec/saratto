@@ -1002,13 +1002,25 @@
     body.playing .wrap { max-width: 1180px; padding: 10px 14px; }
     #scrPlay.active {
       display: grid;
-      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
       gap: 12px;
       align-items: start;
     }
     #scrPlay .card { padding: 12px; margin-bottom: 8px; }
-    #scrPlay .box3d-canvas { height: clamp(220px, calc(100vh - 385px), 520px); }
-    #scrPlay .box3d-canvas { height: clamp(220px, calc(100dvh - 385px), 520px); }
+    body.playing .wrap { max-width: 1400px; padding-bottom: 8px; }
+    #scrPlay .input-actions button { font-size: 16px; padding-left: 6px; padding-right: 6px; }
+    /* 正かいしたら、いらなくなったボタンをかくして「つぎへ」を見えるようにする */
+    #scrPlay.done .keypad-num, #scrPlay.done .keypad-kana,
+    #scrPlay.done .input-actions, #scrPlay.done .order-pool { display: none; }
+    #scrPlay .card { padding: 10px; }
+    #scrPlay .box3d-canvas { height: clamp(260px, calc(100vh - 292px), 620px); }
+    #scrPlay .box3d-canvas { height: clamp(260px, calc(100dvh - 292px), 620px); }
+    /* ボタンと説明は箱の枠の中に重ねて、そのぶん箱を大きくする */
+    #scrPlay .box3d-wrap { position: relative; }
+    #scrPlay .box3d-bar { position: absolute; inset: 0; margin: 0; pointer-events: none; display: block; }
+    #scrPlay .box3d-mini-btn { position: absolute; right: 4px; top: 4px; pointer-events: auto; }
+    #scrPlay .box3d-mini-btn:first-of-type { top: 56px; }
+    #scrPlay .box3d-tip { position: absolute; left: 0; right: 0; bottom: 0; text-align: center; font-size: 11px; }
   }
 </style>
 </head>
@@ -1688,8 +1700,8 @@ class Box3DViewer {
     const maxDim = Math.max(this.opts.w, this.opts.h, this.opts.d);
     const baseScale = this.opts.fixedScale
       ? (Math.min(this.viewW, this.viewH) / 20)
-      : (Math.min(this.viewW, this.viewH) / (maxDim * 1.9));
-    let scale = baseScale * (1 - this.unfold * 0.34);
+      : (Math.min(this.viewW, this.viewH) / (maxDim * (this.viewW > this.viewH * 1.3 && !(this.opts.w === this.opts.h && this.opts.h === this.opts.d) ? 1.6 : 1.9)));
+    let scale = baseScale * (1 - this.unfold * (this.viewW > this.viewH * 1.3 ? 0.1 : 0.34));
 
     // 展開図は、枠のまんなかに寄せて、はみ出すときは少し小さくする
     this.offX = 0;
@@ -2494,6 +2506,7 @@ function renderQuestion() {
   session.inputVal = '';
   session.romajiBuf = '';
   session.orderPicked = [];
+  document.getElementById('scrPlay').classList.remove('done');
 
   const total = session.questions.length;
   document.getElementById('playCountPill').textContent = (session.index + 1) + ' / ' + total + '問';
@@ -2869,6 +2882,7 @@ function handleWrong(q) {
 
 function handleCorrect(q) {
   session.answered = true;
+  document.getElementById('scrPlay').classList.add('done');
   if (session.firstTry) countToday(true);
   const pts = session.firstTry ? 3 : 1;
   if (session.firstTry) session.firstTryCount++;
