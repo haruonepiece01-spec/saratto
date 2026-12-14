@@ -473,8 +473,11 @@
   }
   .box3d-canvas {
     width: 100%;
-    max-width: 440px;
     height: 220px;
+    height: clamp(260px, 46vh, 500px);
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
     display: block;
     touch-action: none;
     cursor: grab;
@@ -484,8 +487,8 @@
     cursor: grabbing;
   }
   .box3d-canvas.lab-canvas {
-    max-width: 560px;
     height: 280px;
+    height: clamp(300px, 52vh, 600px);
   }
   .box3d-bar {
     display: flex;
@@ -1289,6 +1292,8 @@ class Box3DViewer {
     this.downX = 0;
     this.downY = 0;
     this.lastTapTime = 0;
+    this.zoom = 1;
+    this.pinch = null;
 
     this._buildDOM();
     this._bindEvents();
@@ -1313,8 +1318,17 @@ class Box3DViewer {
     tip.textContent = this.opts.type === 'frame'
       ? 'ゆびで まわせるよ'
       : 'ゆびで まわせる・2かいタップで ひらく';
+    tip.textContent += '・2本ゆびで 大きさを かえる';
 
     bar.appendChild(tip);
+
+    this.resetBtn = document.createElement('button');
+    this.resetBtn.type = 'button';
+    this.resetBtn.className = 'box3d-mini-btn';
+    this.resetBtn.textContent = 'もとの大きさ';
+    this.resetBtn.style.display = 'none';
+    this.resetBtn.addEventListener('click', () => this.setZoom(1));
+    bar.appendChild(this.resetBtn);
 
     if (this.opts.type !== 'frame') {
       this.toggleBtn = document.createElement('button');
@@ -1335,12 +1349,19 @@ class Box3DViewer {
     const rect = this.canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const cw = Math.max(240, rect.width || 300);
-    const ch = this.opts.isLab ? 280 : 220;
+    const ch = rect.height || (this.opts.isLab ? 300 : 260);
     this.canvas.width = Math.round(cw * dpr);
     this.canvas.height = Math.round(ch * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.viewW = cw;
     this.viewH = ch;
+  }
+
+  setZoom(z) {
+    this.zoom = Math.min(2.5, Math.max(0.6, z));
+    if (this.resetBtn) {
+      this.resetBtn.style.display = Math.abs(this.zoom - 1) > 0.02 ? '' : 'none';
+    }
   }
 
   setDimensions(w, h, d, dims) {
@@ -1405,9 +1426,41 @@ class Box3DViewer {
     window.addEventListener('mousemove', this._onMoveBound = onMove);
     window.addEventListener('mouseup', this._onUpBound = onUp);
 
-    this.canvas.addEventListener('touchstart', onDown, { passive: true });
-    this.canvas.addEventListener('touchmove', onMove, { passive: false });
-    this.canvas.addEventListener('touchend', onUp, { passive: true });
+    // 1本ゆび＝まわす、2本ゆび＝大きさをかえる
+    const spread = (t) => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+    const onTouchStart = (e) => {
+      if (e.touches.length >= 2) {
+        this.dragging = false;
+        this.lastTapTime = 0;
+        this.pinch = { dist: spread(e.touches) || 1, zoom: this.zoom };
+      } else if (!this.pinch) {
+        onDown(e);
+      }
+    };
+    const onTouchMove = (e) => {
+      if (this.pinch) {
+        if (e.cancelable) e.preventDefault();
+        if (e.touches.length >= 2) this.setZoom(this.pinch.zoom * spread(e.touches) / this.pinch.dist);
+        return;
+      }
+      onMove(e);
+    };
+    const onTouchEnd = (e) => {
+      // タップのあとに出る「マウス操作」をとめる（1回タップでひらかないように）
+      if (e.cancelable) e.preventDefault();
+      if (this.pinch) {
+        if (e.touches.length === 0) this.pinch = null;
+        return;
+      }
+      onUp(e);
+    };
+
+    this.canvas.addEventListener('touchstart', onTouchStart, { passive: true });
+    this.canvas.addEventListener('touchmove', onTouchMove, { passive: false });
+    this.canvas.addEventListener('touchend', onTouchEnd, { passive: false });
+    this.canvas.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    // iPadのページ全体の拡大は、箱の上ではおこさない
+    this.canvas.addEventListener('gesturestart', (e) => e.preventDefault());
 
     this._onResizeBound = () => this.resize();
     window.addEventListener('resize', this._onResizeBound);
@@ -1434,11 +1487,12 @@ class Box3DViewer {
     const y2 = pt[1] * cosX - z1 * sinX;
     const z2 = pt[1] * sinX + z1 * cosX;
 
-    const camDist = 420;
+    // 枠が大きくなっても、遠近のつき方（ゆがみ）は前と同じにする
+    const camDist = 420 * Math.max(1, Math.min(this.viewW, this.viewH) / 240) * this.zoom;
     const persp = camDist / (camDist + z2 * scale);
     return {
-      x: this.viewW / 2 + x1 * scale * persp,
-      y: this.viewH / 2 + y2 * scale * persp,
+      x: this.viewW / 2 + (this.offX || 0) + x1 * scale * persp,
+      y: this.viewH / 2 + (this.offY || 0) + y2 * scale * persp,
       z: z2
     };
   }
@@ -1542,9 +1596,27 @@ class Box3DViewer {
     // 展開するにつれて全体が収まるようズームを少し引く
     const maxDim = Math.max(this.opts.w, this.opts.h, this.opts.d);
     const baseScale = this.opts.fixedScale
-      ? (Math.min(this.viewW, this.viewH) / 21)
-      : (Math.min(this.viewW, this.viewH) / (maxDim * 2.15));
-    const scale = baseScale * (1 - this.unfold * 0.34);
+      ? (Math.min(this.viewW, this.viewH) / 20)
+      : (Math.min(this.viewW, this.viewH) / (maxDim * 1.9));
+    let scale = baseScale * (1 - this.unfold * 0.34);
+
+    // 展開図は、枠のまんなかに寄せて、はみ出すときは少し小さくする
+    this.offX = 0;
+    this.offY = 0;
+    if (this.opts.type !== 'frame' && this.unfold > 0.001) {
+      const pts = [];
+      this._buildFaces().forEach(f => f.pts.forEach(q => pts.push(this._project(q, scale))));
+      const xs = pts.map(q => q.x), ys = pts.map(q => q.y);
+      const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+      const fit = Math.min(1, this.viewW * 0.94 / (maxX - minX), this.viewH * 0.92 / (maxY - minY));
+      const k = 1 - (1 - fit) * this.unfold;
+      scale *= k;
+      this.offX = -((minX + maxX) / 2 - this.viewW / 2) * k * this.unfold;
+      this.offY = -((minY + maxY) / 2 - this.viewH / 2) * k * this.unfold;
+    }
+    scale *= this.zoom;
+    this.offX *= this.zoom;
+    this.offY *= this.zoom;
 
     if (this.opts.type === 'frame') {
       this._drawFrame(ctx, scale);
