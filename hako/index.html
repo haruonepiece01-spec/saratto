@@ -969,6 +969,47 @@
       align-items: start;
     }
   }
+
+  /* 今日の正答率 */
+  .today-bar {
+    margin-top: 10px;
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 14px;
+    padding: 10px 14px;
+    font-weight: 900;
+  }
+  .today-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    font-size: 15px;
+  }
+  .today-rate { font-size: 24px; color: var(--main); }
+  .today-track {
+    height: 14px;
+    border-radius: 999px;
+    background: var(--line);
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .today-track i { display: block; height: 100%; width: 0; background: var(--main); transition: width .3s; }
+
+  /* iPad：左に箱、右に答え（スクロールしないで とける） */
+  @media (min-width: 700px) and (min-height: 560px) {
+    body.playing .wrap { max-width: 1180px; padding: 10px 14px; }
+    #scrPlay.active {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: 12px;
+      align-items: start;
+    }
+    #scrPlay .card { padding: 12px; margin-bottom: 8px; }
+    #scrPlay .box3d-canvas { height: clamp(220px, calc(100vh - 385px), 520px); }
+    #scrPlay .box3d-canvas { height: clamp(220px, calc(100dvh - 385px), 520px); }
+  }
 </style>
 </head>
 <body>
@@ -1074,12 +1115,22 @@
       <div id="qFigure" class="figure-box" style="display:none;"></div>
     </div>
 
+    <div class="play-side">
     <div id="answerArea"></div>
 
     <div id="feedbackBox" class="feedback"></div>
 
     <div id="nextWrap" class="next-wrap" style="display:none;">
       <button id="btnNext" class="main-btn">つぎへ</button>
+    </div>
+
+    <div class="today-bar">
+      <div class="today-row">
+        <span>きょうの せいとうりつ <span class="today-rate" id="todayRate">－</span></span>
+        <span id="todayCount">1回で せいかい 0問 ／ といた 0問</span>
+      </div>
+      <div class="today-track"><i id="todayFill"></i></div>
+    </div>
     </div>
   </section>
 
@@ -1177,6 +1228,46 @@ function saveState(state) {
       cleared: state.cleared || {}
     }));
   } catch (e) {}
+}
+
+/* きょうの せいとうりつ（この端末だけ。日がかわると0にもどる） */
+let todayMemo = null;
+
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+}
+
+function loadToday() {
+  let t = todayMemo;
+  try {
+    const num = getNumber();
+    const raw = localStorage.getItem(CONFIG.APP_ID + '_today' + (num ? '_' + num : ''));
+    if (raw) t = JSON.parse(raw);
+  } catch (e) {}
+  if (!t || t.date !== todayKey()) t = { date: todayKey(), tried: 0, first: 0 };
+  return t;
+}
+
+// 1問につき、さいしょの こたえだけを かぞえる
+function countToday(isCorrect) {
+  const t = loadToday();
+  t.tried++;
+  if (isCorrect) t.first++;
+  todayMemo = t;
+  try {
+    const num = getNumber();
+    localStorage.setItem(CONFIG.APP_ID + '_today' + (num ? '_' + num : ''), JSON.stringify(t));
+  } catch (e) {}
+  updateTodayBar();
+}
+
+function updateTodayBar() {
+  const t = loadToday();
+  const rate = t.tried ? Math.round(t.first * 100 / t.tried) : 0;
+  document.getElementById('todayRate').textContent = t.tried ? rate + '％' : '－';
+  document.getElementById('todayCount').textContent = '1回で せいかい ' + t.first + '問 ／ といた ' + t.tried + '問';
+  document.getElementById('todayFill').style.width = rate + '%';
 }
 
 function sendRecord(rec) {
@@ -2192,6 +2283,8 @@ function showScreen(id) {
     labViewer.destroy();
     labViewer = null;
   }
+  document.body.classList.toggle('playing', id === 'scrPlay');
+  if (id === 'scrPlay') updateTodayBar();
   window.scrollTo(0, 0);
 }
 
@@ -2760,6 +2853,7 @@ function showHintMessage(msg) {
 }
 
 function handleWrong(q) {
+  if (session.firstTry) countToday(false);
   session.firstTry = false;
   showHintMessage('おしい！ ' + q.hint);
   sendRecord({
@@ -2775,6 +2869,7 @@ function handleWrong(q) {
 
 function handleCorrect(q) {
   session.answered = true;
+  if (session.firstTry) countToday(true);
   const pts = session.firstTry ? 3 : 1;
   if (session.firstTry) session.firstTryCount++;
   session.earned += pts;
@@ -2831,6 +2926,11 @@ function finishStage() {
   document.getElementById('resEarned').textContent = session.earned;
   document.getElementById('resDetail').textContent =
     '1回で せいかい：' + session.firstTryCount + ' / ' + session.questions.length + '問';
+  const today = loadToday();
+  if (today.tried) {
+    document.getElementById('resDetail').textContent +=
+      '　／　きょうの せいとうりつ ' + Math.round(today.first * 100 / today.tried) + '％（' + today.first + ' / ' + today.tried + '問）';
+  }
   document.getElementById('resTitle').textContent =
     session.firstTryCount === session.questions.length ? 'パーフェクト！すごいね！' : 'よく がんばったね！';
 
