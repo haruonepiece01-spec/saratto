@@ -219,6 +219,19 @@
 
   footer{border-top:1px solid var(--line);padding:30px 20px 70px;text-align:center;font-size:12.5px;color:var(--sub)}
   footer .logo{justify-content:center;margin-bottom:8px;color:var(--ink)}
+  .flt-btn{margin-top:14px;display:inline-flex;align-items:center;gap:6px;border:1.5px solid var(--green);background:#fff;color:var(--green-d);font-weight:700;font-size:13px;padding:9px 18px;border-radius:999px;cursor:pointer;font-family:inherit}
+  .flt-btn:hover{background:var(--pale)}
+  #fltDlg{border:0;border-radius:22px;padding:0;width:min(560px,92vw);max-height:88vh;overflow-y:auto;background:var(--card);color:var(--ink);box-shadow:var(--shadow-up)}
+  #fltDlg::backdrop{background:rgba(23,30,27,.5);backdrop-filter:blur(3px)}
+  .flt-in{position:relative;padding:26px 24px 22px;font-size:14px;line-height:1.8}
+  .flt-in h3{margin:0 0 8px;font-size:19px;font-weight:900}
+  .flt-in h4{margin:20px 0 8px;font-size:14.5px;font-weight:900}
+  .flt-in code{background:var(--pale);padding:2px 6px;border-radius:6px;font-size:12.5px;word-break:break-all}
+  .flt-in pre{white-space:pre-wrap;background:#F5F3EE;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-family:inherit;font-size:13px;line-height:1.75;margin:8px 0}
+  .flt-cp{border:1px solid var(--green);background:var(--green);color:#fff;font-weight:700;font-size:12.5px;padding:7px 14px;border-radius:999px;cursor:pointer;font-family:inherit}
+  .flt-x{position:absolute;right:14px;top:12px;border:0;background:none;font-size:22px;cursor:pointer;color:var(--sub)}
+  .flt-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0;flex-wrap:wrap}
+  .flt-st{font-size:12px;color:var(--green-d);font-weight:700;margin-left:8px}
 
   .visits{position:fixed;left:12px;bottom:12px;z-index:30;display:none;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 13px;font-size:11.5px;font-weight:700;color:var(--sub);box-shadow:var(--shadow)}
   .visits b{color:var(--green-d);font-size:13px}
@@ -485,6 +498,7 @@
 <footer>
   <div class="logo"><span class="box-ic"></span>さらっとアプリ箱</div>
   <p>つくった人：ひろき（小学校教員）　｜　ご感想・ご要望はXのDMへどうぞ</p>
+  <button type="button" class="flt-btn" id="fltOpen">学校のフィルターで開けないとき</button>
 </footer>
 
 <div class="modal" id="modal" aria-hidden="true">
@@ -784,6 +798,69 @@ var APPS = DATA.apps || [];
     var io = new IntersectionObserver(function(es){ es.forEach(function(en){ if (en.isIntersecting){ en.target.classList.add("in"); io.unobserve(en.target); } }); }, {threshold:.1});
     [].forEach.call(els, function(el){ io.observe(el); });
   } else { [].forEach.call(els, function(el){ el.classList.add("in"); }); }
+})();
+</script>
+<dialog id="fltDlg" aria-labelledby="fltT">
+  <div class="flt-in">
+    <button type="button" class="flt-x" id="fltClose" aria-label="閉じる">×</button>
+    <h3 id="fltT">学校のフィルターで開けないとき</h3>
+    <p>学校のフィルターに止められていると、このサイトや子ども向けのアプリが開けないことがあります。学校のICT担当の先生に、次のドメインを「許可（例外登録）」してもらってください。</p>
+    <h4>1. 許可してほしいドメイン</h4>
+    <div class="flt-row"><code>haruonepiece01-spec.github.io</code><button type="button" class="flt-cp" data-copy="haruonepiece01-spec.github.io">コピー</button></div>
+    <div class="flt-row"><code>script.googleusercontent.com</code><button type="button" class="flt-cp" data-copy="script.googleusercontent.com">コピー</button></div>
+    <p style="font-size:12.5px;color:var(--sub)">2つ目は閲覧人数の表示用です。なくてもアプリは使えます。</p>
+    <h4>2. ICT担当の先生への依頼文</h4>
+    <pre id="fltMsg">お世話になります。○○小学校の植田です。
+教材サイト「さらっとアプリ箱」（https://haruonepiece01-spec.github.io/saratto/）を、子どもたちが学習で使えるように、フィルターで許可していただけないでしょうか。
+許可が必要なドメインは次の2つです。
+・haruonepiece01-spec.github.io（教材本体）
+・script.googleusercontent.com（閲覧人数の表示用。なくても使えます）
+よろしくお願いいたします。</pre>
+    <button type="button" class="flt-cp" id="fltCopyMsg">依頼文をコピー</button><span class="flt-st" id="fltSt"></span>
+    <h4>3. フィルターの設定がわからないとき</h4>
+    <p>フィルターの種類によって、設定画面は違います。上の2つのドメインを、ICT担当の先生に「例外として許可」してもらえば大丈夫です。家庭のWi-Fiや個人のPCでは、ふつうはそのまま開けます。</p>
+    <p>それでも開けないときは、Xのダイレクトメッセージでお知らせください。</p>
+  </div>
+</dialog>
+<script>
+(function(){
+  var dlg = document.getElementById('fltDlg');
+  document.getElementById('fltOpen').addEventListener('click', function(){
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+  });
+  document.getElementById('fltClose').addEventListener('click', function(){
+    if (dlg.close) dlg.close(); else dlg.removeAttribute('open');
+  });
+  dlg.addEventListener('click', function(e){ if (e.target === dlg && dlg.close) dlg.close(); });
+  function fallback(text, done){
+    var t = document.createElement('textarea');
+    t.value = text; t.setAttribute('readonly', ''); t.style.position = 'fixed'; t.style.opacity = '0';
+    document.body.appendChild(t); t.select();
+    try { document.execCommand('copy'); done(); } catch (e) {}
+    document.body.removeChild(t);
+  }
+  function copy(text, done){
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done, function(){ fallback(text, done); });
+    } else { fallback(text, done); }
+  }
+  Array.prototype.forEach.call(dlg.querySelectorAll('[data-copy]'), function(b){
+    b.addEventListener('click', function(){
+      var old = b.textContent;
+      copy(b.getAttribute('data-copy'), function(){
+        b.textContent = 'コピーしました';
+        setTimeout(function(){ b.textContent = old; }, 1500);
+      });
+    });
+  });
+  document.getElementById('fltCopyMsg').addEventListener('click', function(){
+    var msg = document.getElementById('fltMsg').textContent;
+    copy(msg, function(){
+      var st = document.getElementById('fltSt');
+      st.textContent = 'コピーしました';
+      setTimeout(function(){ st.textContent = ''; }, 1500);
+    });
+  });
 })();
 </script>
 </body>
