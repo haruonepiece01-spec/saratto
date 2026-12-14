@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>さらっと振り返り はじめかた</title>
+<style>html,body{margin:0;height:100%;background:#14324f;color:#fff;font-family:"Hiragino Maru Gothic ProN","Yu Gothic",sans-serif}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:10px;box-sizing:border-box}
+img{max-width:100%;max-height:80vh;border-radius:12px;background:#fff;cursor:pointer}
+nav{display:flex;align-items:center;gap:16px}button{font:inherit;font-weight:700;font-size:18px;padding:12px 24px;border:0;border-radius:999px;background:#ffd23f;color:#14324f}
+button:disabled{opacity:.35}a{color:#ffd23f;font-weight:700}</style></head><body>
+<img id="s" src="slides/1.jpg" alt="はじめかたのスライド">
+<nav><button id="p">◀ もどる</button><span id="n"></span><button id="q">つぎ ▶</button></nav>
+<div><a href="video.html">使い方動画を見る</a>　<a href="../index.html">アプリ箱にもどる</a></div>
+<script>
+var N=21,i=1,$=function(x){return document.getElementById(x)},x0=null;
+function go(k){i=Math.max(1,Math.min(N,k));$("s").src="slides/"+i+".jpg";$("n").textContent=i+" / "+N;$("p").disabled=i==1;$("q").disabled=i==N;if(i<N)new Image().src="slides/"+(i+1)+".jpg"}
+$("p").onclick=function(){go(i-1)};$("q").onclick=function(){go(i+1)};$("s").onclick=function(){go(i+1)};
+document.onkeydown=function(e){if(e.key=="ArrowRight")go(i+1);if(e.key=="ArrowLeft")go(i-1)};
+document.addEventListener("touchstart",function(e){x0=e.touches[0].clientX},{passive:true});
+document.addEventListener("touchend",function(e){if(x0===null)return;var d=e.changedTouches[0].clientX-x0;if(Math.abs(d)>50)go(i+(d<0?1:-1));x0=null},{passive:true});
+go(1);
+</script></body></html>
