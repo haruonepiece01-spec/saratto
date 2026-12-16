@@ -609,7 +609,7 @@ var APPS = DATA.apps || [];
     syncFilters(); render();
   }
   function setSubj(s){
-    current = "すべて"; curSubj = s;
+    current = "すべて"; curSubj = s; $("q").value = "";
     syncFilters(); render();
   }
   $("grades").innerHTML = ["1年","2年","3年","4年","5年","6年","先生の校務"].map(function(g){
