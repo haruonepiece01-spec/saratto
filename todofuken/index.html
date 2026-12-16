@@ -243,12 +243,14 @@ nav.ctl button.arrow.next { background: var(--teal); color: #fff; }
 }
 .dots button[aria-current="true"] { background: var(--teal); transform: scale(1.25); }
 .count { font-weight: 900; color: var(--sub); font-size: 14px; min-width: 3.6em; text-align: right; font-variant-numeric: tabular-nums; }
+.backhome { position: fixed; top: 10px; left: 10px; z-index: 20; background: #fff; color: var(--teal-deep); border: 1.5px solid var(--line); border-radius: 999px; padding: 6px 12px; font-weight: 900; font-size: 13px; text-decoration: none; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
 button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 
 @media (max-width: 640px) {
   .grid3, .grid2 { grid-template-columns: minmax(0, 1fr); }
-  .dots button { width: 9px; height: 9px; }
-  .dots { gap: 5px; }
+  .dots button { width: 22px; height: 22px; border-width: 6px; border-color: transparent; box-shadow: inset 0 0 0 2px var(--teal); background-clip: padding-box; }
+  .dots button[aria-current="true"] { background-color: var(--teal); transform: none; }
+  .dots { gap: 0; }
   .count { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
@@ -287,13 +289,14 @@ figure.shot img { cursor: zoom-in; }
   <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
 </svg>
 
+<a class="backhome" href="../">← アプリ箱にもどる</a>
 <main id="deck" tabindex="-1">
 
 <section class="slide" id="s1" aria-label="1枚目 はじめに"><div class="inner">
-<div class="kicker"><svg class="icon"><use href="#i-map"/></svg>4年 社会「47都道府県」</div>
+<div class="kicker"><svg class="icon"><use href="#i-map"/></svg>4〜6年 社会「47都道府県」</div>
 <h1>さらっと都道府県<br>はじめかた</h1>
 <p class="lead">47都道府県と、県名とちがう県庁所在地・特産品を、ひらがな → 漢字の順に書けるようになる練習アプリです。</p>
-<div class="row"><span class="chip">無料</span><span class="chip">子どもは出席番号だけ</span><span class="chip">記録は先生のスプレッドシートに</span></div>
+<div class="row"><span class="chip">子どもは出席番号だけ</span><span class="chip">記録は先生のスプレッドシートに</span></div>
 <div class="row" style="align-items:flex-start"><div class="sticky">先生が1回だけする準備は<br><b>5つのステップ・約10分</b><small>右下の矢印、または 左右キー・スワイプでめくれます。画像は、押すと大きく見えます</small></div></div>
 </div></section>
 
@@ -319,7 +322,7 @@ figure.shot img { cursor: zoom-in; }
 </div></section>
 
 <section class="slide" id="s4" aria-label="4枚目 ステップ1 コピー"><div class="inner">
-<div class="kicker"><span class="badge">1</span>ひな形をコピーする</div><h2>リンクをひらいて「コピーを作成」</h2><figure class="shot narrow"><img src="img/copy.jpg" alt="Xの投稿のリンクをひらくと、この画面が出ます" loading="lazy"><figcaption>Xの投稿のリンクをひらくと、この画面が出ます</figcaption></figure><div class="bubble">これで、自分のドライブに自分用のコピーができます。</div>
+<div class="kicker"><span class="badge">1</span>ひな形をコピーする</div><h2>リンクをひらいて「コピーを作成」</h2><figure class="shot narrow"><img src="img/copy.jpg" alt="アプリ箱で「ひな形をコピー」を押すと、この画面が出ます" loading="lazy"><figcaption>アプリ箱で「ひな形をコピー」を押すと、この画面が出ます</figcaption></figure><div class="bubble">これで、自分のドライブに自分用のコピーができます。</div>
 </div></section>
 
 <section class="slide" id="s5" aria-label="5枚目 ステップ2 Apps Script"><div class="inner">
