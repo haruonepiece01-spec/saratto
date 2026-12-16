@@ -243,6 +243,9 @@
   .visits{position:fixed;left:12px;bottom:12px;z-index:30;display:none;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 13px;font-size:11.5px;font-weight:700;color:var(--sub);box-shadow:var(--shadow)}
   .visits b{color:var(--green-d);font-size:13px}
   .visits.on{display:block}
+  .visits-top{display:none;width:max-content;max-width:100%;margin:14px auto 0;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 14px;font-size:12px;font-weight:700;color:var(--sub);box-shadow:var(--shadow)}
+  .visits-top b{color:var(--green-d);font-size:14px}
+  .visits-top.on{display:block}
   .copyn{font-size:13px;color:var(--sub);margin:10px 2px 0}
   .copyn b{color:var(--green-d);font-size:15px}
   #welcome{position:fixed;left:50%;bottom:58px;white-space:nowrap;transform:translate(-50%,120px);z-index:60;background:var(--deep);color:#fff;border-radius:999px;padding:9px 12px 9px 18px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.22);transition:transform .4s;max-width:94vw}
@@ -407,6 +410,7 @@
       <span class="eyebrow">現役の小学校教員がつくる、学習アプリ</span>
       <h1>教室の「あと5分」を、<br><span class="hl">さらっと</span>学びに。</h1>
       <p class="lead">4年生の教室で生まれたアプリを、全国の先生へ。多くは<b>ひらくだけ</b>で試せます。記録を残して学級で使うときは、ひな形のスプレッドシートを1つコピーします。</p>
+      <div class="visits-top" id="visitsTop" title="同じ端末は1人と数えた目安です。名前などは記録しません"></div>
       <form class="search" id="searchForm" target="_self">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
         <input id="q" type="search" placeholder="アプリ名・教科・学年で検索" aria-label="アプリを検索">
@@ -808,7 +812,7 @@ var APPS = DATA.apps || [];
       if (!r || !r.ok) return;
       COUNTS = { copy: r.copy || {} };
       applyCounts();
-      if (r.total > 0) { box.innerHTML = "今週 <b>" + r.week + "</b>人 ・ 合計 <b>" + r.total + "</b>人"; box.className = "visits on"; }
+      if (r.total > 0) { box.innerHTML = "今週 <b>" + r.week + "</b>人 ・ 合計 <b>" + r.total + "</b>人"; box.className = "visits on"; var vt = $("visitsTop"); if (vt) { vt.innerHTML = box.innerHTML; vt.className = "visits-top on"; } }
       if (r.isNew && r.no > 0) {
         var w = document.createElement("div"); w.id = "welcome";
         w.innerHTML = '<span><small>ようこそ</small> あなたは <b>' + r.no + '</b>人目 のお客さんです</span><button type="button" aria-label="閉じる">×</button>';
