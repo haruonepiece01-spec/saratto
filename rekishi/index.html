@@ -1113,8 +1113,8 @@
     button.quit-btn {
       min-height: 40px;
       padding: 0 14px;
-      font-size: 15px;
-      color: var(--sub);
+      font-size: 16px;
+      color: var(--ink);
     }
 
     .modal-btns {
@@ -1413,6 +1413,25 @@
     // 0. アプリ設定（コードの先頭）
     // ==========================================
     const CONFIG = { MODE: 'simple', APP_ID: 'saratto-history6', USE_NUMBER: false };
+    // 正答率は、その時代で15問以上答えてから出す（数問だけで金色に光らないように）
+    const RATE_MIN = 15;
+
+    // 新しい版が出たら、古い版がのこっていても自動で読みなおす
+    const APP_VERSION = '2026-12-17a';
+    (function checkNewVersion() {
+      try {
+        fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+          .then(r => r.ok ? r.json() : null)
+          .then(j => {
+            if (!j || !j.v || j.v === APP_VERSION) return;
+            const key = 'rekishi-reloaded-' + j.v;
+            if (sessionStorage.getItem(key)) return;
+            sessionStorage.setItem(key, '1');
+            location.replace(location.pathname + '?v=' + encodeURIComponent(j.v));
+          })
+          .catch(() => {});
+      } catch (e) {}
+    })();
     // MODE: 'simple'＝この端末のlocalStorageだけ / 'gas'＝あとでスプレッドシートに記録
 
     // ==========================================
@@ -3283,10 +3302,13 @@
       // 時代ボタン（11時代＋ランダム＝12ボタン）
       const eraHtml = ERAS.map((era, idx) => {
         const stat = state.stats[era.id] || { answered: 0, correct: 0 };
-        const rate = stat.answered > 0 ? Math.round((stat.correct / stat.answered) * 100) : null;
+        const rate = stat.answered >= RATE_MIN ? Math.round((stat.correct / stat.answered) * 100) : null;
 
         let shine = 0;
         let rateHtml = '';
+        if (rate === null && stat.answered > 0) {
+          rateHtml = `<span class="era-rate">あと${RATE_MIN - stat.answered}問</span>`;
+        }
         if (rate !== null) {
           if (rate >= 95) shine = 3;
           else if (rate >= 80) shine = 2;
@@ -3308,12 +3330,13 @@
       }).join('');
 
       const allStat = state.stats['all'] || { answered: 0, correct: 0 };
-      const allRate = allStat.answered > 0 ? Math.round((allStat.correct / allStat.answered) * 100) : null;
+      const allRate = allStat.answered >= RATE_MIN ? Math.round((allStat.correct / allStat.answered) * 100) : null;
+      const allLeft = (allRate === null && allStat.answered > 0) ? `あと${RATE_MIN - allStat.answered}問` : null;
       const randomHtml = `
         <button class="era-btn random" onclick="startQuiz('all')">
           <div class="era-btn-top">
             <span class="era-idx">まとめ</span>
-            ${allRate !== null ? `<span class="era-rate" style="background:rgba(255,255,255,0.22); color:#fff;">${allRate}%</span>` : ''}
+            ${allRate !== null ? `<span class="era-rate" style="background:rgba(255,255,255,0.22); color:#fff;">${allRate}%</span>` : (allLeft ? `<span class="era-rate" style="background:rgba(255,255,255,0.22); color:#fff;">${allLeft}</span>` : '')}
           </div>
           <div class="era-name">全時代ランダム</div>
           <div class="era-sub">ぜんぶの時代から4問</div>
