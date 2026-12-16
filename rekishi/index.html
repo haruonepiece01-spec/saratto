@@ -1104,6 +1104,19 @@
       border-color: #e0a71c;
     }
 
+    /* クイズのとちゅうでやめるボタン */
+    .q-meta-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    button.quit-btn {
+      min-height: 40px;
+      padding: 0 14px;
+      font-size: 15px;
+      color: var(--sub);
+    }
+
     .modal-btns {
       margin-top: 18px;
       display: grid;
@@ -1260,7 +1273,10 @@
         <div class="bar"><i id="quizProgressBar"></i></div>
 
         <div class="q-meta">
-          <span id="quizEraTitle" class="q-era-label">時代名</span>
+          <div class="q-meta-left">
+            <button class="quit-btn" onclick="openQuitModal()" aria-label="クイズをやめて ホームへ もどる">✕ やめる</button>
+            <span id="quizEraTitle" class="q-era-label">時代名</span>
+          </div>
           <div style="display:flex; align-items:center; gap:8px;">
             <span id="attemptPill" class="pill">1回目（3点）</span>
             <span class="pill hi">今回 ＋<span id="sessionScore">0</span>点</span>
@@ -1353,6 +1369,24 @@
       <button class="btn-hi" style="width:100%; min-height:54px; font-size:20px;" onclick="closeMedalModal()">
         やったね！
       </button>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       クイズをやめる確認モーダル
+       ========================================== -->
+  <div id="quitModal" class="modal-bg hidden">
+    <div class="card modal-box">
+      <h3 style="margin:0 0 8px; font-size:20px; font-weight:900;">
+        クイズを やめて、ホームに もどりますか？
+      </h3>
+      <p style="margin:0; font-size:14px; font-weight:700; color:var(--sub); line-height:1.6;">
+        ここまでに こたえた もんだいの 点数は、ちゃんと のこります。
+      </p>
+      <div class="modal-btns">
+        <button onclick="closeQuitModal()">つづける</button>
+        <button class="btn-hi" onclick="confirmQuit()">やめる</button>
+      </div>
     </div>
   </div>
 
@@ -3166,6 +3200,26 @@
 
     function handleBrandClick() {
       if (CONFIG.USE_NUMBER && getNumber() === null) return;
+      if (!document.getElementById('quizScreen').classList.contains('hidden')) {
+        openQuitModal();
+        return;
+      }
+      goHome();
+    }
+
+    // クイズのとちゅうでやめる（点数は1問ごとに保存ずみなので、そのまま残る）
+    function openQuitModal() {
+      playTap();
+      document.getElementById('quitModal').classList.remove('hidden');
+    }
+
+    function closeQuitModal() {
+      playTap();
+      document.getElementById('quitModal').classList.add('hidden');
+    }
+
+    function confirmQuit() {
+      document.getElementById('quitModal').classList.add('hidden');
       goHome();
     }
 
