@@ -258,6 +258,80 @@
       100% { left: 155%; }
     }
 
+    /* ===== レジェンド（1000点）・神様（2000点〜、1000点ごとに神2・神3…） ===== */
+    .medal > span { position: relative; z-index: 2; }
+    .medal.legend {
+      color: #fff;
+      border-color: #7a3cff;
+      background: linear-gradient(135deg, #2a0f5e 0%, #7a3cff 40%, #ff4fd8 70%, #ffd34f 100%);
+      box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 0 16px rgba(160, 90, 255, 0.85), 0 0 30px rgba(255, 79, 216, 0.45);
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45);
+      animation: legendPulse 2.2s infinite ease-in-out;
+    }
+    .medal.legend::before,
+    .medal.kami::before {
+      content: "";
+      position: absolute;
+      inset: -60%;
+      background: conic-gradient(from 0deg, transparent 0 8%, rgba(255, 255, 255, 0.55) 10%, transparent 12% 33%, rgba(255, 255, 255, 0.55) 35%, transparent 37% 58%, rgba(255, 255, 255, 0.55) 60%, transparent 62% 83%, rgba(255, 255, 255, 0.55) 85%, transparent 87%);
+      animation: raySpin 6s linear infinite;
+      z-index: 1;
+    }
+    @keyframes legendPulse {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.25); }
+    }
+    @keyframes raySpin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* 神様：--k（1〜10）が大きいほど、色が変わり・光が強く・少し大きくなる */
+    .medal.kami {
+      --k: 1;
+      --hue: 45;
+      color: #3b2300;
+      border-color: hsl(var(--hue) 90% 40%);
+      background:
+        radial-gradient(circle at 35% 30%, #ffffff 0%, rgba(255, 255, 255, 0.85) 18%, transparent 42%),
+        linear-gradient(135deg, #fffbe6 0%, hsl(var(--hue) 100% 70%) 45%, hsl(calc(var(--hue) + 35) 95% 52%) 100%);
+      box-shadow:
+        inset 0 -3px 0 rgba(0, 0, 0, 0.2),
+        0 0 calc(10px + var(--k) * 3px) hsl(var(--hue) 100% 60% / 0.95),
+        0 0 calc(18px + var(--k) * 5px) hsl(calc(var(--hue) + 60) 100% 70% / 0.6);
+      transform: scale(calc(1 + var(--k) * 0.025));
+      text-shadow: 0 0 6px #fff;
+      animation: kamiPulse calc(2.6s - var(--k) * 0.14s) infinite ease-in-out;
+    }
+    .medal.kami::before { animation-duration: calc(7s - var(--k) * 0.45s); }
+    @keyframes kamiPulse {
+      0%, 100% { filter: brightness(1) saturate(1); }
+      50% { filter: brightness(1.35) saturate(1.25); }
+    }
+    .medal-strip .medal.kami,
+    #headerMedal.kami { transform: none; }
+
+    /* タッチしたときと、ランクが上がったときの「ピカッ」 */
+    .medal.pika { animation: pikaPop 0.6s ease-out !important; }
+    @keyframes pikaPop {
+      0% { transform: scale(1); filter: brightness(1); }
+      30% { transform: scale(1.35); filter: brightness(2.4); }
+      100% { transform: scale(1); filter: brightness(1); }
+    }
+    .pika-flash {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 200;
+      background: radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.95), rgba(255, 245, 190, 0.6) 40%, rgba(255, 255, 255, 0) 75%);
+      animation: pikaFlash 0.7s ease-out forwards;
+    }
+    @keyframes pikaFlash {
+      0% { opacity: 0; }
+      20% { opacity: 1; }
+      100% { opacity: 0; }
+    }
+    .medal.has-rank { cursor: pointer; }
+
     /* カード */
     .card {
       background: var(--card);
@@ -1357,7 +1431,7 @@
   <div id="medalModal" class="modal-bg hidden">
     <div class="card modal-box medal-modal-box">
       <div style="font-size:14px; font-weight:900; color:#9e6600; margin-bottom:10px;">
-        ★ おめでとう！新しいメダルをゲット！ ★
+        ★ おめでとう！ランクアップ！ ★
       </div>
       <div style="display:flex; justify-content:center; margin:8px 0 12px;">
         <div id="medalModalBadge" class="medal xl"></div>
@@ -1417,7 +1491,7 @@
     const RATE_MIN = 15;
 
     // 新しい版が出たら、古い版がのこっていても自動で読みなおす
-    const APP_VERSION = '2026-12-17a';
+    const APP_VERSION = '2026-12-17b';
     (function checkNewVersion() {
       try {
         fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
@@ -1495,13 +1569,34 @@
     // 2. メダル定義（30銅・100銀・200金・500プラチナ）
     // ==========================================
     const MEDALS = [
-      { id: 'bronze',   points: 30,  short: '銅',   name: '銅メダル',       shine: false },
-      { id: 'silver',   points: 100, short: '銀',   name: '銀メダル',       shine: false },
-      { id: 'gold',     points: 200, short: '金',   name: '金メダル',       shine: true  },
-      { id: 'platinum', points: 500, short: '白金', name: 'プラチナメダル', shine: true  }
+      { id: 'bronze',   points: 30,   short: '銅',   name: '銅メダル',       shine: false },
+      { id: 'silver',   points: 100,  short: '銀',   name: '銀メダル',       shine: false },
+      { id: 'gold',     points: 200,  short: '金',   name: '金メダル',       shine: true  },
+      { id: 'platinum', points: 500,  short: '白金', name: 'プラチナメダル', shine: true  },
+      { id: 'legend',   points: 1000, short: '伝説', name: 'レジェンド',   shine: true  }
     ];
+    // 2000点で「神様」、そのあと1000点ごとに「神2」「神3」…とどこまでも続く
+    const KAMI_START = 2000;
+    const KAMI_STEP = 1000;
+
+    function kamiRank(n) {
+      const k = Math.min(n, 10); // 見た目の強さは神10で頭打ち
+      return {
+        id: 'kami' + n,
+        points: KAMI_START + (n - 1) * KAMI_STEP,
+        short: n === 1 ? '神' : '神' + n,
+        name: n === 1 ? '神様' : '神' + n,
+        shine: true,
+        kami: n,
+        k: k,
+        hue: (45 + (k - 1) * 33) % 360
+      };
+    }
 
     function calcMedalId(points) {
+      if (points >= KAMI_START) {
+        return 'kami' + (Math.floor((points - KAMI_START) / KAMI_STEP) + 1);
+      }
       let achieved = null;
       for (const m of MEDALS) {
         if (points >= m.points) achieved = m.id;
@@ -1510,7 +1605,26 @@
     }
 
     function getMedalById(id) {
+      if (typeof id === 'string' && /^kami\d+$/.test(id)) return kamiRank(Number(id.slice(4)));
       return MEDALS.find(m => m.id === id) || null;
+    }
+
+    // つぎのランク（どこまでも続く）
+    function nextRankAfter(points) {
+      const base = MEDALS.find(m => points < m.points);
+      if (base) return base;
+      if (points < KAMI_START) return kamiRank(1);
+      return kamiRank(Math.floor((points - KAMI_START) / KAMI_STEP) + 2);
+    }
+
+    // ならび順のランク一覧（i番目）
+    function rankAt(i) {
+      return i < MEDALS.length ? MEDALS[i] : kamiRank(i - MEDALS.length + 1);
+    }
+    function rankIndex(id) {
+      const m = getMedalById(id);
+      if (!m) return -1;
+      return m.kami ? MEDALS.length + m.kami - 1 : MEDALS.indexOf(m);
     }
 
     // ==========================================
@@ -3129,15 +3243,47 @@
     // ==========================================
     // 5. メダルバッジ描画ヘルパー＆ヘッダー更新
     // ==========================================
+    function medalClass(m, sizeCls) {
+      const kind = m.kami ? 'kami' : m.id;
+      return `medal ${sizeCls} ${kind} ${m.shine ? 'shine' : ''} has-rank`.replace(/\s+/g, ' ').trim();
+    }
+    function medalStyle(m) {
+      return m.kami ? `--k:${m.k}; --hue:${m.hue};` : '';
+    }
+    function medalFontStyle(m) {
+      return m.short.length >= 3 ? 'font-size:0.78em; letter-spacing:-0.04em;' : '';
+    }
+
+    // タッチで「ピカッ」
+    function pikaMedal(el) {
+      if (!el) return;
+      el.classList.remove('pika');
+      void el.offsetWidth;
+      el.classList.add('pika');
+      setTimeout(() => el.classList.remove('pika'), 650);
+    }
+    function pikaScreen() {
+      const f = document.createElement('div');
+      f.className = 'pika-flash';
+      document.body.appendChild(f);
+      setTimeout(() => f.remove(), 750);
+    }
+    document.addEventListener('click', (e) => {
+      const el = e.target.closest && e.target.closest('.medal.has-rank');
+      if (el) pikaMedal(el);
+    });
+
     function applyMedalBadge(el, medalId, sizeCls = '', showPt = false) {
       const m = getMedalById(medalId);
       if (m) {
-        el.className = `medal ${sizeCls} ${m.id} ${m.shine ? 'shine' : ''}`.trim();
+        el.className = medalClass(m, sizeCls);
+        el.style.cssText = medalStyle(m);
         el.innerHTML = showPt
-          ? `<span>${m.short}</span><span class="medal-pt">${m.points}点</span>`
-          : `<span>${m.short}</span>`;
+          ? `<span style="${medalFontStyle(m)}">${m.short}</span><span class="medal-pt">${m.points}点</span>`
+          : `<span style="${medalFontStyle(m)}">${m.short}</span>`;
       } else {
         el.className = `medal ${sizeCls}`.trim();
+        el.style.cssText = '';
         el.innerHTML = '<span>ー</span>';
       }
     }
@@ -3266,32 +3412,28 @@
       applyMedalBadge(document.getElementById('homeCurrentMedal'), state.medal, 'lg');
 
       // つぎのメダルまでのバー
-      const nextMedal = MEDALS.find(m => state.points < m.points);
+      const nextMedal = nextRankAfter(state.points);
       const nextTextEl = document.getElementById('nextMedalText');
       const nextBarEl = document.getElementById('nextMedalBar');
+      const curMedal = getMedalById(state.medal);
+      const prevPts = curMedal ? curMedal.points : 0;
+      const remain = nextMedal.points - state.points;
+      const pct = Math.min(100, Math.max(0, ((state.points - prevPts) / (nextMedal.points - prevPts)) * 100));
+      nextTextEl.innerHTML = `つぎの「${nextMedal.name}」まで あと <span style="color:var(--hi);">${remain}点</span>！`;
+      nextBarEl.style.width = `${pct}%`;
 
-      if (nextMedal) {
-        const idx = MEDALS.indexOf(nextMedal);
-        const prevPts = idx > 0 ? MEDALS[idx - 1].points : 0;
-        const remain = nextMedal.points - state.points;
-        const pct = Math.min(100, Math.max(0, ((state.points - prevPts) / (nextMedal.points - prevPts)) * 100));
-        nextTextEl.innerHTML = `つぎの「${nextMedal.name}」まで あと <span style="color:var(--hi);">${remain}点</span>！`;
-        nextBarEl.style.width = `${pct}%`;
-      } else {
-        nextTextEl.textContent = 'プラチナメダル達成！ぜんぶコンプリート！';
-        nextBarEl.style.width = '100%';
-      }
-
-      // 4つのメダル一覧（銅30・銀100・金200・プラチナ500）
-      document.getElementById('medalStrip').innerHTML = MEDALS.map(m => {
+      // メダル一覧（4つ）：はじめは銅・銀・金・プラチナ。そのあとは、いまのランクのまわりを見せる
+      const curIdx = rankIndex(state.medal);
+      const start = curIdx >= 3 ? curIdx - 1 : 0;
+      const slots = [0, 1, 2, 3].map(i => rankAt(start + i));
+      document.getElementById('medalStrip').innerHTML = slots.map(m => {
         const unlocked = state.points >= m.points;
-        const cls = unlocked
-          ? `medal lg ${m.id} ${m.shine ? 'shine' : ''}`
-          : 'medal lg';
+        const cls = unlocked ? medalClass(m, 'lg') : 'medal lg';
+        const st = unlocked ? medalStyle(m) : '';
         return `
           <div class="medal-slot">
-            <div class="${cls}">
-              <span>${m.short}</span>
+            <div class="${cls}" style="${st}">
+              <span style="${medalFontStyle(m)}">${m.short}</span>
               <span class="medal-pt">${m.points}点</span>
             </div>
             <span class="medal-slot-label">${unlocked ? 'GET' : `${m.points}点`}</span>
@@ -3530,9 +3672,10 @@
       updateHeaderStatus(state, earnedPoints > 0);
 
       // 新メダルに到達したかチェック
-      const newlyUnlocked = MEDALS.filter(m => oldPoints < m.points && newPoints >= m.points);
-      if (newlyUnlocked.length > 0) {
-        const topNew = newlyUnlocked[newlyUnlocked.length - 1];
+      const oldId = calcMedalId(oldPoints);
+      const newId = calcMedalId(newPoints);
+      if (newId && newId !== oldId) {
+        const topNew = getMedalById(newId);
         setTimeout(() => showMedalCelebration(topNew), 380);
       }
     }
@@ -3764,12 +3907,20 @@
 
     function showMedalCelebration(medalObj) {
       playFanfare();
-      launchConfetti(55);
+      const big = medalObj.kami || medalObj.id === 'legend';
+      launchConfetti(big ? 90 : 55);
 
       const badge = document.getElementById('medalModalBadge');
       applyMedalBadge(badge, medalObj.id, 'xl');
+      // ランクアップの「ピカッ」
+      setTimeout(() => { pikaScreen(); pikaMedal(badge); }, 120);
+      if (big) setTimeout(() => { pikaScreen(); pikaMedal(badge); }, 900);
       document.getElementById('medalModalName').textContent = medalObj.name;
-      document.getElementById('medalModalMsg').textContent = `${medalObj.points}点 たっせい！よくがんばったね！`;
+      document.getElementById('medalModalMsg').textContent = medalObj.kami
+        ? `${medalObj.points}点 たっせい！「${medalObj.name}」ランクだ！メダルをタッチしてみよう`
+        : (medalObj.id === 'legend'
+          ? `${medalObj.points}点 たっせい！伝説の「レジェンド」ランク！`
+          : `${medalObj.points}点 たっせい！よくがんばったね！`);
       document.getElementById('medalModal').classList.remove('hidden');
     }
 
