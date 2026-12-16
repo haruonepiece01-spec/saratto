@@ -240,7 +240,7 @@
   .flt-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0;flex-wrap:wrap}
   .flt-st{font-size:12px;color:var(--green-d);font-weight:700;margin-left:8px}
 
-  .visits{display:none;width:max-content;margin:0 auto 18px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 13px;font-size:11.5px;font-weight:700;color:var(--sub);box-shadow:var(--shadow)}
+  .visits{position:fixed;left:12px;bottom:12px;z-index:30;display:none;background:#fff;border:1px solid var(--line);border-radius:999px;padding:4px 13px;font-size:11.5px;font-weight:700;color:var(--sub);box-shadow:var(--shadow)}
   .visits b{color:var(--green-d);font-size:13px}
   .visits.on{display:block}
   .copyn{font-size:13px;color:var(--sub);margin:10px 2px 0}
@@ -509,8 +509,8 @@
   </section>
 </main>
 
+<div class="visits" id="visits" title="同じ端末は1人と数えた目安です。名前などは記録しません"></div>
 <footer>
-  <div class="visits" id="visits" title="同じ端末は1人と数えた目安です。名前などは記録しません"></div>
   <div class="logo"><span class="box-ic"></span>さらっとアプリ箱</div>
   <p>つくった人：ひろき（小学校教員）　｜　ご感想・ご要望は、各アプリのカードの下にある「先生の声をおしえてください」から送れます（XのDMでもOK）</p>
   <button type="button" class="flt-btn" id="fltOpen">学校のフィルターで開けないとき</button>
@@ -742,7 +742,6 @@ var APPS = DATA.apps || [];
       '<h4>よくある質問</h4><div class="faq">' + a.faq.map(function(f){ return '<details><summary>' + esc(f[0]) + '</summary><p>' + esc(f[1]) + '</p></details>'; }).join("") + '</div>' +
       voicesHtml(a) + fbHtml(a);
     $("modal").classList.add("open"); $("modal").setAttribute("aria-hidden", "false");
-    if (window.hideWelcome) window.hideWelcome();
   }
   function close(){ $("modal").classList.remove("open"); $("modal").setAttribute("aria-hidden", "true"); }
   $("grid").addEventListener("click", function(e){ var c = e.target.closest(".card[data-id]"); if (c) open(c.getAttribute("data-id")); });
@@ -812,12 +811,11 @@ var APPS = DATA.apps || [];
       if (r.total > 0) { box.innerHTML = "今週 <b>" + r.week + "</b>人 ・ 合計 <b>" + r.total + "</b>人"; box.className = "visits on"; }
       if (r.isNew && r.no > 0) {
         var w = document.createElement("div"); w.id = "welcome";
-        w.innerHTML = '<span><small>ようこそ</small> あなたは <b>' + Math.max(r.no, r.total || 0) + '</b>人目 のお客さんです</span><button type="button" aria-label="閉じる">×</button>';
+        w.innerHTML = '<span><small>ようこそ</small> あなたは <b>' + r.no + '</b>人目 のお客さんです</span><button type="button" aria-label="閉じる">×</button>';
         document.body.appendChild(w);
         var off = function(){ w.classList.remove("on"); setTimeout(function(){ if (w.parentNode) w.parentNode.removeChild(w); }, 400); };
         w.querySelector("button").addEventListener("click", off);
-        setTimeout(function(){ w.classList.add("on"); }, 60); setTimeout(off, 5000);
-        window.hideWelcome = off;
+        setTimeout(function(){ w.classList.add("on"); }, 60); setTimeout(off, 12000);
       }
     }
     call("a=" + (me ? "peek" : "hit") + "&v=" + vid, show);
