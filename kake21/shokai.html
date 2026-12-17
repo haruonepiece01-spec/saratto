@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>さらっと2けた×1けたの筆算 しょうかいスライド</title>
+<style>*{box-sizing:border-box;margin:0}html,body{height:100%;overflow:hidden;background:#0f1a15;font-family:"Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;color:#1D211F}
+#wrap{position:fixed;inset:0 0 70px 0}#st{position:absolute;left:50%;top:50%;width:1280px;height:720px;background:#FAF8F4;border-radius:18px;overflow:hidden}
+.sl{position:absolute;inset:0;display:flex;align-items:center;gap:44px;padding:56px 60px;opacity:0;transform:translateX(70px);transition:.35s;pointer-events:none}
+.sl.on{opacity:1;transform:none;pointer-events:auto}.sl.past{transform:translateX(-70px)}
+.t{flex:1;min-width:0}.b{display:inline-block;background:#FFD84D;color:#173A2D;font-weight:900;font-size:26px;padding:6px 22px;border-radius:99px;margin-bottom:22px}
+h1{font-size:72px;line-height:1.35}h2{font-size:48px;line-height:1.35;word-break:auto-phrase}em{font-style:normal;background:linear-gradient(transparent 62%,#FFD84D 62%)}
+p{font-size:28px;line-height:1.75;margin-top:22px;color:#3c4440}img{width:660px;height:440px;object-fit:contain;border-radius:18px;box-shadow:0 8px 24px rgba(23,58,45,.18)}
+.cover,.two{flex-direction:column;justify-content:center;text-align:center;gap:0}.cover{background:#173A2D;color:#fff}.cover p{color:#d9eee4;font-size:32px}.cover em{background:none;color:#FFD84D}
+.cards{display:flex;gap:36px;margin-top:36px}.cards div{width:520px;background:#fff;border:3px solid #1E8A5E;border-radius:20px;padding:30px}h3{font-size:40px;color:#156B48}.note{font-size:22px}
+.ph{width:300px;height:600px}a{display:inline-block;margin-top:30px;background:#1E8A5E;color:#fff;font-weight:900;font-size:30px;padding:18px 40px;border-radius:16px;text-decoration:none}
+nav{position:fixed;left:0;right:0;bottom:10px;display:flex;gap:14px;justify-content:center;align-items:center;color:#fff;font-weight:700}
+button{font:900 17px inherit;font-family:inherit;border:0;border-radius:14px;padding:13px 32px;background:#1E8A5E;color:#fff}button:disabled{opacity:.3}
+</style></head><body><div id="wrap"><div id="st"><section class="sl cover"><span class="b">3年 算数</span><h1>2けた×1けたの筆算を、<br><em>マス目</em>で練習</h1><p>さらっと2けた×1けたの筆算</p></section><section class="sl"><div class="t"><span class="b">こんなときに</span><h2>丸つけプリントを作れなくても、<em>練習を出せる</em></h2><p>冬休みの宿題や、授業のあとの5分に。答え合わせはアプリがします。</p></div><img src="img/1.jpg" alt="アプリの画面"></section><section class="sl"><div class="t"><span class="b">筆算</span><h2><em>マス目</em>で位をそろえる</h2><p>1マスに1けた。右の方眼は指やペンで書きこめます。</p></div><img src="img/1.jpg" alt="アプリの画面"></section><section class="sl"><div class="t"><span class="b">9つのステージ</span><h2>何十のかけ算から<em>プレテスト</em>まで</h2><p>くり上がり、3けた×1けた、暗算、計算のきまりも練習できます。</p></div><img src="img/3.jpg" alt="アプリの画面"></section><section class="sl"><div class="t"><span class="b">文章題</span><h2>□に<em>数字を入れて</em>式をつくる</h2><p>文章題とまちがい見つけのステージです。</p></div><img src="img/2.jpg" alt="アプリの画面"></section><section class="sl"><div class="t"><span class="b">伸びしろコーナー</span><h2>まちがえた問題に<em>もう一度</em></h2><p>2回つづけて正解すると消えます。</p></div><img src="img/4.jpg" alt="アプリの画面"></section><section class="sl two"><h2>始め方は<em>2つ</em></h2><div class="cards"><div><h3>かんたん</h3><p>ひらくだけ。ログインはいりません。点数はその端末に残ります。</p></div><div><h3>どっぷり</h3><p>ひな形をコピーして準備（約10分）。記録が先生のスプレッドシートに残り、先生用の画面で見られます。</p></div></div><p class="note">まだ授業では使っていない、お試し版です。</p></section><section class="sl end"><div class="t"><h2>さらっとアプリ箱を<br><em>作りました</em></h2><p>「ここを直してほしい」があれば教えてください。</p><a href="../index.html">アプリ箱をひらく</a></div><img class="ph" src="img/site.jpg" alt="さらっとアプリ箱の画面"></section></div></div>
+<nav><button id="p">← まえ</button><span id="c"></span><button id="x">つぎ →</button></nav>
+<script>
+var s=[].slice.call(document.querySelectorAll(".sl")),i=0,w=document.getElementById("wrap"),st=document.getElementById("st"),p=document.getElementById("p"),x=document.getElementById("x");
+function fit(){st.style.transform="translate(-50%,-50%) scale("+Math.min((w.clientWidth-16)/1280,(w.clientHeight-16)/720)+")"}
+function show(n){i=Math.max(0,Math.min(s.length-1,n));s.forEach(function(e,k){e.className=e.className.replace(/ (on|past)/g,"")+(k===i?" on":k<i?" past":"")});p.disabled=!i;x.disabled=i===s.length-1;document.getElementById("c").textContent=(i+1)+" / "+s.length}
+p.onclick=function(){show(i-1)};x.onclick=function(){show(i+1)};
+var sx=null;w.ontouchstart=function(e){sx=e.touches[0].clientX};w.ontouchend=function(e){var d=e.changedTouches[0].clientX-sx;if(Math.abs(d)>40)show(i+(d<0?1:-1))};
+document.onkeydown=function(e){if(e.key==="ArrowRight")show(i+1);if(e.key==="ArrowLeft")show(i-1)};
+window.onresize=fit;fit();show(0);
+</script></body></html>
