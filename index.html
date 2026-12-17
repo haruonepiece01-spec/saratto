@@ -299,6 +299,10 @@
   .modal{position:fixed;inset:0;z-index:50;display:none;align-items:flex-start;justify-content:center;padding:40px 16px;background:rgba(23,30,27,.5);backdrop-filter:blur(3px);overflow-y:auto}
   .modal.open{display:flex}
   .sheet{background:#fff;border-radius:22px;max-width:760px;width:100%;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.25);animation:rise .3s cubic-bezier(.2,.8,.2,1)}
+  #mLead.clamp{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+  .sheet-head .more{border:0;background:none;padding:6px 0 2px;font:inherit;font-size:13px;font-weight:700;color:var(--green-d);text-decoration:underline;cursor:pointer}
+  .sheet-head .more[hidden]{display:none}
+  body.top-visits .visits{visibility:hidden}
   @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
   .sheet-head{padding:26px 30px 20px;background:var(--pale);position:relative}
   .sheet-head small{font-size:12px;font-weight:700;color:var(--green-d)}
@@ -391,6 +395,17 @@
     .maker{grid-template-columns:1fr;text-align:center;justify-items:center;padding:24px 20px}
     .sns{justify-content:center}
     .trust{gap:14px 24px}
+  }
+  /* スマホの詳細画面：始めるボタンが最初の画面に入るように */
+  @media (max-width:640px){
+    .modal{padding:14px 10px}
+    .sheet-head{padding:16px 20px 10px}
+    .sheet-head h3{font-size:21px}
+    #mLead.clamp{-webkit-line-clamp:2}
+    .sheet-body{padding:4px 20px 24px}
+    #mBody .shots{margin:8px 0 0;padding-bottom:4px}
+    #mBody .shots figure{flex-basis:62%}
+    #mBody .shots + h4{margin-top:10px}
   }
 </style>
 </head>
@@ -539,6 +554,7 @@
       <small id="mSub"></small>
       <h3 id="mTitle"></h3>
       <p id="mLead"></p>
+      <button type="button" class="more" id="mMore" hidden>続きを読む</button>
     </div>
     <div class="sheet-body" id="mBody"></div>
   </div>
@@ -685,10 +701,19 @@ var APPS = DATA.apps || [];
       if (e) e.innerHTML = n >= 5 ? "<b>" + n + "</b>人の先生が利用" : "";
     }
   }
+  // 読みがなでも探せるようにする（アプリを足したら、ここにも読みを足す）
+  var YOMI = {
+    furikaeri: "ふりかえり ぜんきょうか", rekishi: "れきし しゃかい くいず", todofuken: "とどうふけん けんちょうしょざいち しゃかい とくさんひん ちず",
+    shukudai: "しゅくだい ていしゅつぶつ わすれもの がっきゅうけいえい せんせい", tsuki: "つき たいよう みちかけ りか", chiso: "ちそう じしん かざん りか",
+    denki: "でんき はつでん りか", sakkyoku: "さっきょく おんがく", ookinakazu: "おおきなかず さんすう", tokei: "とけい じこく さんすう 時計",
+    kazu1000: "かず おおきなかず さんすう", hako: "はこのかたち ずけい てんかいず さんすう", shosu3: "しょうすう ひっさん さんすう",
+    shikaku: "しかく しき てーぷず さんすう", kake21: "ひっさん かけざん かけ算 さんすう"
+  };
+  function kana(t){ return t.normalize("NFKC").toLowerCase().replace(/[\u30a1-\u30f6]/g, function(c){ return String.fromCharCode(c.charCodeAt(0) - 96); }); }
   function render(){
-    var q = $("q").value.trim().toLowerCase();
+    var raw = $("q").value.trim().toLowerCase(), q = kana(raw);
     var list = APPS.filter(function(a){
-      var hay = (a.name + a.desc + a.tags.join(" ") + a.grade + gl(a).join(" ") + a.subject).toLowerCase();
+      var hay = kana(a.name + a.desc + a.tags.join(" ") + a.grade + gl(a).join(" ") + a.subject + " " + (YOMI[a.id] || ""));
       return (current === "すべて" || gl(a).indexOf(current) >= 0) && (!curSubj || a.subject === curSubj) && (!q || hay.indexOf(q) >= 0);
     });
     var html = list.map(card).join("");
@@ -696,7 +721,7 @@ var APPS = DATA.apps || [];
     $("grid").innerHTML = html;
     applyCounts();
     $("empty").style.display = (list.length || !q) ? "none" : "block";
-    [].forEach.call(document.querySelectorAll("#quick button"), function(b){ b.classList.toggle("on", b.getAttribute("data-q").toLowerCase() === q); });
+    [].forEach.call(document.querySelectorAll("#quick button"), function(b){ b.classList.toggle("on", b.getAttribute("data-q").toLowerCase() === raw); });
   }
   $("searchForm").addEventListener("submit", function(e){ e.preventDefault(); render(); $("apps").scrollIntoView({behavior:"smooth"}); });
   $("q").addEventListener("input", render);
@@ -779,7 +804,7 @@ var APPS = DATA.apps || [];
   function open(id){
     var a = APPS.filter(function(x){ return x.id === id; })[0]; if (!a) return;
     curId = id;
-    $("mSub").textContent = a.grade + "・" + a.subject;
+    $("mSub").textContent = a.grade + "・" + a.subject + (a.ribbon ? "・" + a.ribbon : "");
     $("mTitle").textContent = a.name;
     $("mLead").textContent = a.desc;
     $("mBody").innerHTML =
@@ -792,12 +817,45 @@ var APPS = DATA.apps || [];
       '<h4>よくある質問</h4><div class="faq">' + a.faq.map(function(f){ return '<details><summary>' + esc(f[0]) + '</summary><p>' + esc(f[1]) + '</p></details>'; }).join("") + '</div>' +
       voicesHtml(a) + fbHtml(a);
     $("modal").classList.add("open"); $("modal").setAttribute("aria-hidden", "false");
+    $("modal").scrollTop = 0;
+    setupLead();
+    // スマホの「戻る」で詳細だけが閉じるように、履歴を1つ足しておく
+    if (!(history.state && history.state.sheet)) history.pushState({ sheet: id }, "");
   }
-  function close(){ $("modal").classList.remove("open"); $("modal").setAttribute("aria-hidden", "true"); }
+  function hideSheet(){ $("modal").classList.remove("open"); $("modal").setAttribute("aria-hidden", "true"); }
+  function close(){
+    if (!$("modal").classList.contains("open")) return;
+    hideSheet();
+    if (history.state && history.state.sheet) history.back();
+  }
+  // 長い説明は3行にして「続きを読む」
+  function setupLead(){
+    var p = $("mLead"), b = $("mMore");
+    p.classList.add("clamp"); b.textContent = "続きを読む";
+    b.hidden = p.scrollHeight <= p.clientHeight + 2;
+  }
+  $("mMore").addEventListener("click", function(){
+    var shut = $("mLead").classList.toggle("clamp");
+    $("mMore").textContent = shut ? "続きを読む" : "とじる";
+  });
+  if (history.state && history.state.sheet) history.replaceState(null, "");
+  window.addEventListener("popstate", function(e){
+    if (e.state && e.state.sheet) open(e.state.sheet); else hideSheet();
+  });
   $("grid").addEventListener("click", function(e){ var c = e.target.closest(".card[data-id]"); if (c) open(c.getAttribute("data-id")); });
   $("mClose").addEventListener("click", close);
   $("modal").addEventListener("click", function(e){ if (e.target === $("modal")) close(); });
   document.addEventListener("keydown", function(e){ if (e.key === "Escape") close(); });
+
+  // 下に浮く人数は、上の人数が画面の外に出てから見せる
+  (function(){
+    var top = $("visitsTop");
+    function sync(){ document.body.classList.toggle("top-visits", !!top && top.getBoundingClientRect().bottom > 0); }
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync);
+    window.addEventListener("load", sync);
+    setTimeout(sync, 0);
+  })();
 
   // 来場者数・「○人目」・コピー数（記録用のGASが設定されているときだけ動く）
   var COUNTER_URL = "https://script.google.com/macros/s/AKfycbwFap_8cGZELJHl5xawCEUfMiezFXKCyfxMIunpI0pVABzk0Qz9eZn2tVTjonPmv1h9/exec";
