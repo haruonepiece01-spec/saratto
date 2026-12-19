@@ -100,7 +100,7 @@
 </style>
 
   <meta charset="UTF-8" />
-  <title>さらっと文章問題｜4年 算数</title>
+  <title>さらっと文章問題｜4〜6年 算数</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet" />
@@ -1428,7 +1428,7 @@
       .era-head-row { flex-wrap: wrap; }
     }
     /* ==========================================
-       さらっと文章問題 4年 で足した部分
+       さらっと文章問題 4〜6年 で足した部分
        ========================================== */
     .era-grid.kind-grid { grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr; }
     .course-btn .era-name { font-size: clamp(22px, 2.6vw, 30px); }
@@ -1649,7 +1649,7 @@
   <!-- ヘッダー（タイトル・番号・合計点・メダル） -->
   <header class="top">
     <button class="brand-btn" onclick="handleBrandClick()" aria-label="ホームへもどる">
-      <span>さらっと文章問題 4年<small>なかま → 図 → 式の じゅんに 考えよう</small></span>
+      <span>さらっと文章問題 4〜6年<small>なかま → 図 → 式の じゅんに 考えよう</small></span>
     </button>
     <div class="top-right">
       <span id="savePill" class="pill save-pill hidden" onclick="flushPending(true)">きろくを まだ送れていません</span>
@@ -1693,7 +1693,7 @@
       <div class="card number-card">
         <div class="number-head">
           <h1>しゅっせきばんごう を タップしよう</h1>
-          <span class="pill">4年生 算数・文章問題</span>
+          <span class="pill">4〜6年 算数・文章問題</span>
         </div>
         <div id="numberGrid" class="number-grid many"></div>
       </div>
@@ -1958,7 +1958,7 @@
   <!-- 問題のデータ -->
   <script>
 /*
- * さらっと文章問題 4年 の問題データ（68問：4つの計算 48問＋あまり 10問＋倍 10問）
+ * さらっと文章問題 4〜6年 の問題データ（68問：4つの計算 48問＋あまり 10問＋倍 10問）
  *  a, b … 問題に出てくる2つの数と単位
  *   たし算：a と b をあわせる（答えの単位 ans）
  *   ひき算：a（ぜんぶ・大きいほう）から b をひく
@@ -2254,7 +2254,7 @@ window.KINDS = [
   <script>
     const START_PAGE = 'app';
     // ==========================================
-    // さらっと文章問題 4年（どっぷり版・Apps Script）
+    // さらっと文章問題 4〜6年（どっぷり版・Apps Script）
     // ①なかま（たし・ひき／かけ・わり）→ ②合う図 → ③式をえらぶ（かく）→ ④あまり。計算はしません。
     // 記録はスプレッドシートにたまります。効果音・読み上げはありません。
     // ==========================================
