@@ -166,6 +166,8 @@
   .cside i b{color:var(--green-d);font-size:13px}
   .chead h3{font-size:17px;font-weight:900;line-height:1.4}
   .chead span{font-size:12px;color:var(--sub)}
+  .upd{display:block;font-size:12px;color:var(--sub)}
+  .newchip.upc{background:#2F7DE1}
   .newchip{display:inline-block;font-size:10.5px;font-weight:900;letter-spacing:.04em;color:#fff;background:#E5484D;border-radius:5px;padding:0 6px;margin-right:5px;line-height:1.6;vertical-align:1px}
   .card p{font-size:13px;color:var(--sub);line-height:1.7;flex:1}
   .tags{display:flex;flex-wrap:wrap;gap:6px}
@@ -681,20 +683,29 @@ var APPS = DATA.apps || [];
   }
 
   // 公開からの日数：3日未満はNEW、30日以上は「1ヶ月以上前」
+  function days(ds){
+    var p = ds.split("-"), n = new Date(), t0 = new Date(n.getFullYear(), n.getMonth(), n.getDate());
+    return Math.max(0, Math.round((t0 - new Date(+p[0], +p[1]-1, +p[2])) / 86400000));
+  }
+  function ago(dd, w){ return dd === 0 ? "今日" + w : dd >= 30 ? "1ヶ月以上前に" + w : dd + "日前に" + w; }
   function age(a){
     if (!a.added) return {t: a.ribbon || "", n: false};
-    var p = a.added.split("-"), n = new Date(), t0 = new Date(n.getFullYear(), n.getMonth(), n.getDate());
-    var dd = Math.round((t0 - new Date(+p[0], +p[1]-1, +p[2])) / 86400000); if (dd < 0) dd = 0;
-    var t = dd === 0 ? "今日できました" : dd >= 30 ? "1ヶ月以上前に作られました" : dd + "日前にできました";
-    return {t: t, n: dd < 3};
+    var dd = days(a.added);
+    return {t: dd === 0 ? "今日できました" : dd >= 30 ? "1ヶ月以上前に作られました" : dd + "日前にできました", n: dd < 3};
   }
   function ageHtml(a){ var g = age(a); return (g.n ? '<b class="newchip">NEW</b>' : '') + esc(g.t); }
+  // マイナーチェンジ：updated（最後に直した日）があれば「N日前にリニューアル」。3日未満は「更新」の札
+  function updHtml(a){
+    if (!a.updated || a.updated <= (a.added || "")) return "";
+    var dd = days(a.updated);
+    return '<span class="upd">' + (dd < 3 ? '<b class="newchip upc">更新</b>' : '') + esc(ago(dd, "リニューアルしました")) + '</span>';
+  }
   function card(a){
     var sh = SHOTS[a.id];
     return '<button class="card" data-id="' + esc(a.id) + '">' +
       (sh ? '<div class="cshot thumb live"><div class="lw">' + sh.map(function(x, i){ return '<div class="sl' + (i ? '' : ' on') + '"><div class="cap">' + x.c + '</div><img src="' + x.src + '" alt="" loading="lazy"></div>'; }).join('') + '</div><div class="ld">' + sh.map(function(_, i){ return '<b' + (i ? '' : ' class="on"') + '></b>'; }).join('') + '</div></div>' : '') +
       '<div class="chead"><div class="crow"><div class="cic' + (a.big.length > 2 ? ' l' : '') + '"><b>' + esc(a.big) + '</b></div><div class="cside"><em>' + esc(a.bigSmall) + '</em><i class="cpeople"></i></div></div>' +
-        '<div><h3>' + esc(a.name) + '</h3><span>' + esc(a.grade) + '・' + esc(a.subject) + '・' + ageHtml(a) + '</span></div></div>' +
+        '<div><h3>' + esc(a.name) + '</h3><span>' + esc(a.grade) + '・' + esc(a.subject) + '・' + ageHtml(a) + updHtml(a) + '</span></div></div>' +
       '<p>' + esc(a.desc) + '</p>' +
       '<div class="tags">' + a.tags.map(function(t){
         var cls = t === "子ども向け" ? " t-kids" : (t === "無料" ? " t-free" : "");
@@ -814,7 +825,7 @@ var APPS = DATA.apps || [];
   function open(id){
     var a = APPS.filter(function(x){ return x.id === id; })[0]; if (!a) return;
     curId = id;
-    $("mSub").innerHTML = esc(a.grade) + "・" + esc(a.subject) + "・" + ageHtml(a);
+    $("mSub").innerHTML = esc(a.grade) + "・" + esc(a.subject) + "・" + ageHtml(a) + updHtml(a) + (a.updateNote && updHtml(a) ? '<span class="upd">' + esc(a.updateNote) + "</span>" : "");
     $("mTitle").textContent = a.name;
     $("mLead").textContent = a.desc;
     $("mBody").innerHTML =
