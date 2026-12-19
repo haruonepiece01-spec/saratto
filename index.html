@@ -423,6 +423,39 @@
     .sns{justify-content:center}
     .trust{gap:14px 24px}
   }
+  /* スマホ：3つを横に並べて、縦のスクロールを減らす */
+  @media (max-width:640px){
+    .trust{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:22px 0 0}
+    .trust div{flex-direction:column;gap:6px;text-align:center;align-items:center;line-height:1.3}
+    .trust .ti{width:34px;height:34px;border-radius:10px}
+    .trust .ti svg{width:17px;height:17px}
+    .trust b{font-size:12.5px;line-height:1.35}
+    .trust b #statFree{font-size:12.5px!important}
+    .trust p{margin:0}
+    .trust p>span{font-size:10.5px;line-height:1.4;display:block}
+    /* 縦のスクロールを減らす：余白と、学年・教科タイルを小さく */
+    section{padding:30px 0}
+    #grades-sec{padding-top:18px!important}
+    .sec-head{margin-bottom:12px}
+    .sec-head h2{font-size:20px}
+    .sec-head p{font-size:12.5px;margin-top:2px}
+    #grades-sec .sec-head p{display:none}
+    .sec-head.sub{margin-top:20px}
+    .grades,.grades.subj{gap:8px}
+    .gtile{padding:9px 12px;border-radius:12px}
+    .gtile b{font-size:17px;line-height:1.25}
+    .gtile.staff b{font-size:14px;line-height:21px}
+    .gtile span{font-size:11px}
+    .pcol{padding:16px 18px}
+    .pcol li{padding:4px 0 4px 28px;font-size:13.5px}
+    .pcol li::before{top:6px}
+    .pcol li::after{top:9px}
+    #about .sec-head{margin-top:30px!important}
+    /* 指で押しやすく（高さ36px以上） */
+    .nav-links a:not(.btn-x){padding:8px 4px}
+    .quick button{padding:7px 13px}
+    .quick{gap:6px}
+  }
   /* スマホの詳細画面：始めるボタンが最初の画面に入るように */
   @media (max-width:640px){
     .modal{padding:14px 10px}
@@ -471,7 +504,7 @@
       <div class="quick" id="quick"></div>
       <div class="trust">
         <div><span class="ti"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6-9 6-9-6z"/><path d="M7 12.5V17c3 2 7 2 10 0v-4.5"/></svg></span><p><b>教室で生まれた</b><span>先生の声で育てていく</span></p></div>
-        <div><span class="ti"><svg viewBox="0 0 24 24"><path d="M20 12v8H4v-8"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7c-2-4-6-4-6-1.5S10 7 12 7zM12 7c2-4 6-4 6-1.5S14 7 12 7z"/></svg></span><p><b>無料のアプリ <span id="statFree" style="font-size:15px;color:var(--ink)">1</span>個</b><span>多くはひらくだけで試せる</span></p></div>
+        <div><span class="ti"><svg viewBox="0 0 24 24"><path d="M20 12v8H4v-8"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7c-2-4-6-4-6-1.5S10 7 12 7zM12 7c2-4 6-4 6-1.5S14 7 12 7z"/></svg></span><p><b>無料のアプリ <span id="statFree" style="font-size:15px;color:var(--ink)">1</span>個</b><span>多くはひらくだけ</span></p></div>
         <div><span class="ti"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><p><b>学級で使うなら</b><span>コピーと準備で約10分</span></p></div>
       </div>
     </div>
