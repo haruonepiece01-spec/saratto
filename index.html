@@ -168,6 +168,22 @@
   .chead span{font-size:12px;color:var(--sub)}
   .upd{display:block;font-size:12px;color:var(--sub)}
   .newchip.upc{background:#2F7DE1}
+  /* 新着情報：控えめにやさしく光らせる（動きを減らす設定の端末では止める） */
+  @keyframes pk{0%{box-shadow:0 0 0 0 rgba(229,72,77,.5)}70%,100%{box-shadow:0 0 0 6px rgba(229,72,77,0)}}
+  @keyframes pkb{0%{box-shadow:0 0 0 0 rgba(47,125,225,.5)}70%,100%{box-shadow:0 0 0 6px rgba(47,125,225,0)}}
+  .newchip{animation:pk 2.4s ease-out infinite}
+  .newchip.upc{animation-name:pkb}
+  @media (prefers-reduced-motion:reduce){.newchip{animation:none}}
+  .news{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:var(--shadow)}
+  .news h2{font-size:14px;font-weight:900;display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .news ul{list-style:none;margin:0;padding:0}
+  .news li{display:flex;align-items:baseline;gap:10px;padding:7px 0;border-top:1px dashed var(--line);font-size:13.5px;line-height:1.5}
+  .news li:first-child{border-top:0}
+  .news time{flex:none;font-size:12px;font-weight:800;color:var(--sub);min-width:38px}
+  .news li button{font:inherit;border:0;background:none;padding:0;text-align:left;color:var(--ink);cursor:pointer;text-decoration:underline;text-decoration-color:#CFCAC0;text-underline-offset:3px}
+  .news li span.nt{color:var(--ink)}
+  .news li .nl{cursor:pointer;text-decoration:underline;text-decoration-color:#CFCAC0;text-underline-offset:3px}
+  .news li .newchip{animation:none}
   .newchip{display:inline-block;font-size:10.5px;font-weight:900;letter-spacing:.04em;color:#fff;background:#E5484D;border-radius:5px;padding:0 6px;margin-right:5px;line-height:1.6;vertical-align:1px}
   .card p{font-size:13px;color:var(--sub);line-height:1.7;flex:1}
   .tags{display:flex;flex-wrap:wrap;gap:6px}
@@ -453,6 +469,12 @@
     </div>
   </div>
 
+  <section id="news-sec" style="padding:16px 0 0">
+    <div class="wrap">
+      <div class="news" id="news" hidden><h2><b class="newchip">NEW</b>新着情報</h2><ul id="newsList"></ul></div>
+    </div>
+  </section>
+
   <section id="grades-sec" style="padding-top:30px">
     <div class="wrap">
       <div class="sec-head reveal"><div><h2>学年からさがす</h2><p>学年を押すと、その学年のアプリだけを表示します。</p></div></div>
@@ -700,6 +722,25 @@ var APPS = DATA.apps || [];
     var dd = days(a.updated);
     return '<span class="upd">' + (dd < 3 ? '<b class="newchip upc">更新</b>' : '') + esc(ago(dd, "リニューアルしました")) + '</span>';
   }
+  // 新着情報（上から新しい順。id があれば、押すとそのアプリの詳細が開く）
+  var NEWS = [
+    {d:"2026-12-19", t:"さらっと文章問題（4〜6年・算数）を追加しました", id:"bunsho4"},
+    {d:"2026-12-19", t:"アプリに「できた日」と、新しいものの「NEW」「更新」の表示をつけました"},
+    {d:"2026-12-17", t:"さらっと歴史クイズに、どっぷり版ができました", id:"rekishi"},
+    {d:"2026-12-17", t:"さらっと2けた×1けたの筆算に、どっぷり版ができました", id:"kake21"}
+  ];
+  (function(){
+    var ul = $("newsList"); if (!ul) return;
+    ul.innerHTML = NEWS.slice(0, 5).map(function(n, i){
+      var p = n.d.split("-"), isNew = days(n.d) < 3;
+      return '<li><time>' + (+p[1]) + '/' + (+p[2]) + '</time><div>' + (isNew ? '<b class="newchip">NEW</b>' : '') +
+        (n.id ? '<span class="nl" role="link" tabindex="0" data-id="' + esc(n.id) + '">' + esc(n.t) + '</span>' : '<span class="nt">' + esc(n.t) + '</span>') + '</div></li>';
+    }).join("");
+    $("news").hidden = false;
+    ul.addEventListener("keydown", function(e){ if (e.key === "Enter") { var b = e.target.closest("[data-id]"); if (b) open(b.getAttribute("data-id")); } });
+    ul.addEventListener("click", function(e){ var b = e.target.closest("[data-id]"); if (b) open(b.getAttribute("data-id")); });
+  })();
+
   function card(a){
     var sh = SHOTS[a.id];
     return '<button class="card" data-id="' + esc(a.id) + '">' +
