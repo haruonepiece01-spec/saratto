@@ -163,7 +163,10 @@
   .cside i b{color:var(--green-d);font-size:13px}
   .chead h3{font-size:17px;font-weight:900;line-height:1.4}
   .chead span{font-size:12px;color:var(--sub)}
-  .upd{display:block;font-size:12px;color:var(--sub)}
+  .upd{display:flex;align-items:flex-start;gap:6px;margin-top:3px;font-size:12px;color:var(--sub);line-height:1.5}
+  .upd .newchip{flex:none;margin:1px 0 0}
+  .chead .upd{display:flex;margin-top:3px}
+  .chead .upd>span{display:block;margin:0;font-size:inherit}
   .newchip.upc{background:#2F7DE1}
   /* 新着情報：控えめにやさしく光らせる（動きを減らす設定の端末では止める） */
   @keyframes pk{0%{box-shadow:0 0 0 0 rgba(229,72,77,.5)}70%,100%{box-shadow:0 0 0 6px rgba(229,72,77,0)}}
@@ -182,7 +185,7 @@
   .news li span.nt{color:var(--ink)}
   .news li .nl{cursor:pointer;text-decoration:underline;text-decoration-color:#CFCAC0;text-underline-offset:3px}
   .news li .newchip{animation:none}
-  .newchip{display:inline-block;font-size:10px;font-weight:900;letter-spacing:.04em;color:#fff;background:#E5484D;border-radius:5px;padding:0 6px;margin-right:5px;line-height:1.6;vertical-align:1px}
+  .newchip{display:inline-block;font-size:10px;font-weight:900;letter-spacing:.04em;color:#fff;background:#E5484D;border-radius:5px;padding:0 6px;margin-right:5px;line-height:1.6;vertical-align:1px;flex:none}
   .card p{font-size:13px;color:var(--sub);line-height:1.7;flex:1}
   .tags{display:flex;flex-wrap:wrap;gap:6px}
   .tag{font-size:11px;font-weight:700;background:#F3F1EC;border-radius:6px;padding:1px 8px;color:var(--sub)}
@@ -703,14 +706,16 @@ var APPS = DATA.apps || [];
     return {t: dd === 0 ? "今日できました" : dd >= 30 ? "1ヶ月以上前に作られました" : dd + "日前にできました", n: dd < 3};
   }
   var CHIP = '<b class="newchip">NEW</b>';
-  function ageHtml(a){ var g = age(a); return g.t ? (g.n ? CHIP : '') + esc(g.t) : ''; }
+  // NEWの札は、いつも行の左はしに置く（文が2行になっても、札は左に残る）
+  function line(chip, t){ return '<span class="upd">' + (chip ? CHIP : '') + '<span>' + esc(t) + '</span></span>'; }
+  function ageHtml(a){ var g = age(a); return g.t ? line(g.n, g.t) : ''; }
   // マイナーチェンジ：updated（最後に直した日）があれば「N日前にリニューアル」。3日未満はNEW
   function updHtml(a){
     if (!a.updated) return "";
     var dd = days(a.updated), g = age(a);
-    return '<span class="upd">' + (dd < 3 && !g.n ? CHIP : '') + esc(ago(dd, "リニューアルしました")) + '</span>';
+    return line(dd < 3 && !g.n, ago(dd, "リニューアルしました"));
   }
-  function subHtml(a){ var x = ageHtml(a); return esc(a.grade) + '・' + esc(a.subject) + (x ? '・' + x : '') + updHtml(a); }
+  function subHtml(a){ return esc(a.grade) + '・' + esc(a.subject) + ageHtml(a) + updHtml(a); }
 
   // 新着情報（上から新しい順。id があれば、押すとそのアプリの詳細が開く）
   var NEWS = [
