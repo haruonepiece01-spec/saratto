@@ -490,6 +490,9 @@
   .stv-slide{max-width:620px;width:100%;text-align:left;animation:stvIn .45s ease both}
   @keyframes stvIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
   .stv-slide .lab{display:block;font-size:12px;font-weight:700;color:var(--green-d);margin-bottom:14px}
+  .stv-slide .pic{display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;border:1px solid var(--line);margin:0 0 16px;background:var(--pale)}
+  .stv-body{align-items:flex-start}
+  .stv-slide{margin:auto 0}
   .stv-slide p{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-weight:700;font-size:clamp(21px,5.4vw,29px);line-height:1.9;color:var(--deep)}
   .stv-slide p + p{margin-top:.6em}
   .stv-slide mark{background:linear-gradient(transparent 62%,var(--yellow) 62%);color:inherit}
@@ -1217,7 +1220,7 @@ var APPS = DATA.apps || [];
 <script>
 (function(){
   var STORIES = [
-    { sj:"算数", btn:"今の単元は一生懸命なのに、前の単元を忘れてしまう子", app:"suukan", appName:"さらっと数感覚",
+    { sj:"算数", btn:"今の単元は一生懸命なのに、前の単元を忘れてしまう子", app:"suukan", appName:"さらっと数感覚", img:["story/suukan-1.jpg","story/suukan-2.jpg","story/suukan-3.jpg","story/suukan-4.jpg"],
       s:[
         "今の単元は、必死でがんばります。<br>でも、2つ前、3つ前の単元のことは、すっかり忘れてしまいます。<br><mark>50÷2を100</mark>と書いてしまうこともありました。",
         "その子は、数を「大きさ」ではなく、ただの「記号」として見ているのかもしれない。<br>数が、概念としてつかめていないのかもしれない。",
@@ -1248,7 +1251,7 @@ var APPS = DATA.apps || [];
 
   function appExists(id){ return !!document.querySelector('#grid .card[data-id="' + id + '"]'); }
   function render(){
-    var st = STORIES[cur], n = st.s.length, last = idx === n - 1, h = '<div class="stv-slide" key="' + idx + '">' + (idx === 0 ? '<span class="lab">' + st.sj + 'のアプリより</span>' : '') + '<p>' + st.s[idx] + '</p>';
+    var st = STORIES[cur], n = st.s.length, last = idx === n - 1, h = '<div class="stv-slide" key="' + idx + '">' + (st.img && st.img[idx] ? '<img class="pic" src="' + st.img[idx] + '" alt="" decoding="async">' : '') + (idx === 0 ? '<span class="lab">' + st.sj + 'のアプリより</span>' : '') + '<p>' + st.s[idx] + '</p>';
     if (last) {
       h += '<div class="stv-act">';
       if (appExists(st.app)) h += '<button type="button" class="btn main" id="stvGo">' + st.appName + 'を見る</button>';
