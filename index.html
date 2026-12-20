@@ -468,18 +468,17 @@
     #mBody .shots + h4{margin-top:10px}
   }
   /* STORY-ENTRANCE:BEGIN css（入口の問いかけとめくる物語。戻すときはこの3か所のBEGIN〜ENDを消す） */
-  .st-sec{padding:44px 0 6px;text-align:center}
-  .st-eye{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.08em;color:var(--green-d);background:var(--pale);border-radius:999px;padding:3px 12px;margin-bottom:16px}
-  .st-q{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-weight:700;font-size:clamp(26px,6.4vw,40px);line-height:1.55;letter-spacing:.02em;color:var(--deep)}
-  .st-sub{margin:14px auto 0;max-width:30em;font-size:13.5px;color:var(--sub)}
-  .st-btns{display:grid;gap:12px;max-width:560px;margin:26px auto 0;text-align:left}
-  .st-b{font:inherit;display:flex;align-items:center;gap:12px;width:100%;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:14px 16px;cursor:pointer;color:var(--ink);box-shadow:var(--shadow);transition:transform .15s,border-color .15s,box-shadow .15s}
-  .st-b:hover{transform:translateY(-2px);border-color:var(--green);box-shadow:var(--shadow-up)}
-  .st-b .sj{flex:none;font-size:11px;font-weight:800;color:var(--green-d);background:var(--pale);border-radius:8px;padding:3px 9px;white-space:nowrap}
-  .st-b .tx{flex:1;min-width:0;font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-weight:700;font-size:15.5px;line-height:1.55}
-  .st-b i{flex:none;font-style:normal;font-size:20px;color:var(--green);font-weight:700}
-  .st-skip{display:inline-block;margin-top:18px;font-size:12.5px;color:var(--sub);background:none;border:0;border-bottom:1px solid var(--line);cursor:pointer;font-family:inherit;padding:2px 0}
-  .st-skip:hover{color:var(--green-d);border-color:var(--green)}
+  .st-sec{padding:14px 0 0}
+  .st-box{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:10px 12px 12px}
+  .st-q{font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif;font-weight:700;font-size:14.5px;line-height:1.5;color:var(--deep);margin:0 2px 8px}
+  .st-q small{display:block;font-family:inherit;font-weight:500;font-size:11px;color:var(--sub);margin-top:1px}
+  .st-btns{display:grid;gap:6px;text-align:left}
+  .st-b{font:inherit;display:flex;align-items:center;gap:8px;width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:7px 10px;cursor:pointer;color:var(--ink);transition:border-color .15s,background .15s}
+  .st-b:hover{border-color:var(--green);background:#fff}
+  .st-b .sj{flex:none;font-size:10.5px;font-weight:800;color:var(--green-d);background:var(--pale);border-radius:6px;padding:2px 7px;white-space:nowrap}
+  .st-b .tx{flex:1;min-width:0;font-weight:700;font-size:12.5px;line-height:1.45}
+  .st-b i{flex:none;font-style:normal;font-size:16px;color:var(--green);font-weight:700}
+  @media (min-width:760px){.st-btns{grid-template-columns:repeat(3,1fr)}.st-b{align-items:flex-start;flex-wrap:wrap}.st-b .tx{flex-basis:100%;order:2}.st-b i{display:none}}
   .stv{position:fixed;inset:0;z-index:70;display:none;flex-direction:column;background:var(--bg);color:var(--ink)}
   .stv.open{display:flex}
   .stv-top{display:flex;align-items:center;justify-content:space-between;padding:14px 16px}
@@ -521,17 +520,6 @@
 </header>
 
 <main id="top">
-  <!-- STORY-ENTRANCE:BEGIN html -->
-  <section class="st-sec" id="story" aria-labelledby="stQ">
-    <div class="wrap">
-      <span class="st-eye">ひろき より</span>
-      <h2 class="st-q" id="stQ">先生のクラスに、<br>こんな子はいませんか。</h2>
-      <p class="st-sub">思いうかぶ子がいたら、押してみてください。</p>
-      <div class="st-btns" id="stBtns"></div>
-      <button type="button" class="st-skip" id="stSkip">アプリをすぐに探す ↓</button>
-    </div>
-  </section>
-  <!-- STORY-ENTRANCE:END html -->
   <div class="hero">
     <div class="wrap reveal">
       <a class="me" id="meLink" href="#">
@@ -555,6 +543,17 @@
       </div>
     </div>
   </div>
+
+  <!-- STORY-ENTRANCE:BEGIN html -->
+  <section class="st-sec" id="story" aria-labelledby="stQ">
+    <div class="wrap">
+      <div class="st-box">
+        <h2 class="st-q" id="stQ">先生のクラスに、こんな子はいませんか。<small>押すと、アプリができたわけが読めます</small></h2>
+        <div class="st-btns" id="stBtns"></div>
+      </div>
+    </div>
+  </section>
+  <!-- STORY-ENTRANCE:END html -->
 
   <section id="news-sec" style="padding:10px 0 0">
     <div class="wrap">
@@ -1244,7 +1243,6 @@ var APPS = DATA.apps || [];
     return '<button type="button" class="st-b" data-i="' + i + '"><span class="sj">' + s.sj + '</span><span class="tx">' + s.btn + '</span><i>›</i></button>';
   }).join("");
   $("stBtns").addEventListener("click", function(e){ var b = e.target.closest(".st-b"); if (b) openStory(+b.getAttribute("data-i")); });
-  $("stSkip").addEventListener("click", function(){ var t = $("apps"); if (t) window.scrollTo({top: t.getBoundingClientRect().top + (window.pageYOffset || 0) - 70, behavior: "smooth"}); });
 
   function appExists(id){ return !!document.querySelector('#grid .card[data-id="' + id + '"]'); }
   function render(){
