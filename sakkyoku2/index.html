@@ -348,6 +348,12 @@
         <p id="noteModeHint" class="text-[11px] text-gray-500 mt-2"></p>
       </div>
 
+      <!-- ========== こんな曲にしたい（作る前でも あとでも） ========== -->
+      <div class="rounded-2xl bg-emerald-50/60 border border-emerald-200 p-3 sm:p-4">
+        <p class="text-xs sm:text-sm font-bold text-gray-700">こんな曲にしたい <span class="text-[11px] font-medium text-gray-500">（いくつでも。あとで えらんでも、かえても OK）</span></p>
+        <div id="imageChipsMain" class="flex flex-wrap gap-1.5 mt-2"></div>
+      </div>
+
       <!-- ========== モードA：えらんでつくる（例示・ステップ作曲モード） ========== -->
       <div id="guidedModePanel" class="hidden space-y-5">
         <div class="bg-cream/80 rounded-2xl p-3 sm:p-4 border border-cardBorder">
@@ -636,30 +642,28 @@
         <span>あたらしい曲として 曲だなに ならべる（いまの曲は そのまま のこるよ）</span>
       </label>
 
-      <!-- 1. 曲のタイトル入力 -->
-      <div class="space-y-2">
-        <label for="songTitleInput" class="block text-xs font-extrabold text-gray-700">① 曲のなまえ（タイトル）</label>
-        <input
-          id="songTitleInput"
-          type="text"
-          maxlength="24"
-          placeholder="例：たのしい あさ"
-          class="w-full px-3.5 py-2.5 rounded-xl border border-cardBorder bg-cream/40 focus:bg-white focus:outline-none focus:border-brandBlue text-sm font-bold"
-        />
-        <div class="flex flex-wrap gap-1.5 pt-0.5">
-          <span class="text-[11px] text-gray-400 self-center">ヒント：</span>
-          <button type="button" class="title-suggestion px-2.5 py-1 text-xs rounded-full bg-cream border border-cardBorder hover:border-brandBlue text-gray-700 cursor-pointer">たのしいあさ</button>
-          <button type="button" class="title-suggestion px-2.5 py-1 text-xs rounded-full bg-cream border border-cardBorder hover:border-brandBlue text-gray-700 cursor-pointer">おまつり</button>
-          <button type="button" class="title-suggestion px-2.5 py-1 text-xs rounded-full bg-cream border border-cardBorder hover:border-brandBlue text-gray-700 cursor-pointer">ほしぞらのうた</button>
-          <button type="button" class="title-suggestion px-2.5 py-1 text-xs rounded-full bg-cream border border-cardBorder hover:border-brandBlue text-gray-700 cursor-pointer">うみのかぜ</button>
-        </div>
+      <div class="space-y-1.5">
+        <p class="text-xs font-extrabold text-gray-700">① どんな曲に したかった？ <span class="text-gray-400">（いくつでも）</span></p>
+        <div id="imageChipsSave" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <div class="space-y-1.5 pt-2 border-t border-dashed border-cardBorder">
+        <p class="text-xs font-extrabold text-gray-700">② くふうしたところ <span class="text-gray-400">（いくつでも）</span></p>
+        <div id="kufuChipsSave" class="space-y-2"></div>
+      </div>
+
+      <div class="space-y-2 pt-2 border-t border-dashed border-cardBorder">
+        <label for="songTitleInput" class="block text-xs font-extrabold text-gray-700">③ 曲のなまえ <span class="text-gray-400">（こうほを えらんで、かきかえても OK）</span></label>
+        <div id="titleChipsSave" class="flex flex-wrap gap-1.5"></div>
+        <input id="songTitleInput" type="text" maxlength="24" placeholder="例：たのしい あさ"
+          class="w-full px-3.5 py-2.5 rounded-xl border border-cardBorder bg-cream/40 focus:bg-white focus:outline-none focus:border-brandBlue text-sm font-bold" />
       </div>
 
       <!-- 2. 曲のしょうかい・ふりかえり（工夫・イメージ・タイトルの理由） -->
       <div class="space-y-2.5 pt-1 border-t border-dashed border-cardBorder">
         <div class="flex flex-wrap items-center justify-between gap-1">
           <label for="songIntroInput" class="block text-xs font-extrabold text-gray-700">
-            ② ひとこと・ふりかえり <span class="text-gray-400">（かかなくても いいよ）</span>
+            ④ ひとこと <span class="text-gray-400">（かかなくても いいよ）</span>
           </label>
           <button id="btnClearIntro" type="button" class="text-[11px] font-bold text-gray-400 hover:text-rose-500 cursor-pointer">
             ぶんを消す
@@ -670,36 +674,19 @@
           id="songIntroInput"
           rows="4"
           maxlength="240"
-          placeholder="どんなイメージでつくったか、くふうしたところ、タイトルにした理由などを書いてみよう！（下のボタンをポチッとしても入れられるよ）"
+          placeholder="つけくわえたい ことが あれば 書いてね"
           class="w-full px-3.5 py-2.5 rounded-xl border border-cardBorder bg-cream/40 focus:bg-white focus:outline-none focus:border-brandBlue text-sm leading-relaxed resize-y"
         ></textarea>
 
         <!-- ポチッと文章反映おたすけパネル（途中挿入＆〇〇自動置換対応） -->
         <div class="rounded-2xl bg-cream/90 border border-cardBorder p-3 space-y-2.5">
-          <p class="text-[11px] font-bold text-gray-600">
-            <svg class="ic" aria-hidden="true"><use href="#i-bulb"></use></svg> ボタンをおすと、いまカーソルがある場所（文章のとちゅうでも！）に入るよ。「〇〇」があると そこに自動で入ります。
-          </p>
-
           <div class="space-y-1">
-            <p class="text-[11px] font-extrabold text-brandBlue">かきだし（文のはじめ）</p>
+            <p class="text-[11px] font-extrabold text-brandBlue">かきだし</p>
             <div id="introStarterChips" class="flex flex-wrap gap-1.5">
               <!-- JSで生成 -->
             </div>
           </div>
 
-          <div class="space-y-1">
-            <p class="text-[11px] font-extrabold text-emerald-700">イメージのことば</p>
-            <div id="introImageChips" class="flex flex-wrap gap-1.5">
-              <!-- JSで生成 -->
-            </div>
-          </div>
-
-          <div class="space-y-1">
-            <p class="text-[11px] font-extrabold text-amber-700">くふうしたこと</p>
-            <div id="introMusicChips" class="flex flex-wrap gap-1.5">
-              <!-- JSで生成 -->
-            </div>
-          </div>
         </div>
       </div>
 
@@ -722,6 +709,16 @@
         <label for="bookTitleInput" class="block text-[11px] font-bold text-gray-500">曲のなまえ（かきかえられるよ）</label>
         <input id="bookTitleInput" type="text" maxlength="24" class="w-full px-3.5 py-2.5 rounded-xl border border-cardBorder bg-cream/40 focus:bg-white focus:outline-none focus:border-brandBlue text-base font-extrabold font-maru" />
         <p id="bookMeta" class="text-[11px] text-gray-500"></p>
+      </div>
+
+      <div id="bookTitleChips" class="flex flex-wrap gap-1.5"></div>
+
+      <div class="rounded-xl border border-cardBorder bg-cream/50 p-3 space-y-2">
+        <p class="text-xs font-extrabold text-gray-700">こんな曲にしたい</p>
+        <div id="imageChipsBook" class="flex flex-wrap gap-1.5"></div>
+        <p id="bookImageBefore" class="hidden text-[11px] text-gray-500"></p>
+        <p class="text-xs font-extrabold text-gray-700 pt-1">くふうしたところ</p>
+        <div id="kufuChipsBook" class="space-y-2"></div>
       </div>
 
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -970,36 +967,152 @@
     // ふりかえり・曲のしょうかい おたすけボタン定義
     const INTRO_CHIPS = {
       starters: [
-        'この曲は、〇〇なイメージでつくりました。',
-        'きいてみて、〇〇みたいだと思ったので、このタイトルにしました。',
-        'くふうしたところは、〇〇ところです。',
-        '〇〇の音色にあうように考えました。',
-        'さいごは、〇〇にしてまとめました。',
-        'もとの曲の〇〇のところを かえて つくりました。'
-      ],
-      images: [
-        'あかるくてたのしい',
-        '元気いっぱい',
-        'やさしい',
-        'しずかでふしぎ',
-        'おまつりのような',
-        'うみやそら',
-        'ほしぞら',
-        'ワクワクする',
-        'にほんらしい'
-      ],
-      music: [
-        'おなじリズムをくりかえした',
-        '音がだんだん高くなるようにした',
-        'さいごをドでおわらせた',
-        'やすみ（うん）をいれた',
-        '高い音と低い音をつかった',
-        'はやさをくふうした',
-        'リズムばんそうをあわせた',
-        'もとの曲の つづきを かえた',
-        'もとの曲と にているところを のこした'
+        'この曲は、',
+        'きいてみて、',
+        'このなまえにしたのは、',
+        'いちばん きいてほしいところは、'
       ]
     };
+
+    // こんな曲にしたい（イメージ）と、題名のこうほ
+    const IMAGE_NONE = 'まだ ない';
+    const IMAGE_TITLES = {
+      'あかるい':   ['はれの日の さんぽ', 'おひさまの うた', 'にじの 坂道', 'まどを あけた朝'],
+      '元気':       ['朝の かけっこ', 'ジャンプする カエル', '運動会の朝', 'ボール おいかけて'],
+      'わくわく':   ['たんじょうびの 前の夜', 'ぼうけんの はじまり', '遠足の バス', 'たからの 地図'],
+      'たのしい':   ['スキップの 帰り道', 'ないしょの パーティー', '公園の おまつり', 'みんなで ダンス'],
+      'やさしい':   ['ねこの あくび', 'ふわふわ くも', 'おばあちゃんの 手', 'はるの 風'],
+      'のんびり':   ['日曜日の ひるね', 'かめの おさんぽ', '川を ながれる はっぱ', 'ゆっくり 夕方'],
+      'しずか':     ['雨上がりの 池', 'おやすみの 月', '雪の 朝', 'だれもいない 図書室'],
+      'さびしい':   ['ひとりの 帰り道', '夕やけの ブランコ', 'また あしたね', '夏の おわり'],
+      'ドキドキ':   ['夜の たんけん', 'かくれんぼ', '発表の じゅんばん', 'とびらの むこう'],
+      'ふしぎ':     ['うちゅうの 手紙', 'まほうの 森', '海のそこの まち', 'ゆめの つづき'],
+      'かっこいい': ['ヒーロー とうじょう', '風をきる 自転車', '流れ星の スピード', 'さいごの しょうぶ']
+    };
+    const PLAIN_TITLES = ['わたしの 一曲', 'たのしい あさ', 'ほしぞらの うた', 'うみの かぜ', '雨の 音', '帰り道の うた'];
+    const KUFU_GROUPS = [
+      { label: '高さ',       list: ['だんだん 上げた', 'だんだん 下げた', '遠くへ とばした', 'となりの音へ すすんだ'] },
+      { label: 'リズム',     list: ['タタを ふやした', 'タンで ゆったりにした', 'ウンで 間をあけた'] },
+      { label: 'くみたて',   list: ['くりかえした', 'とちゅうで かえた', 'ドで おわった', 'まだ つづく感じにした'] },
+      { label: 'そのわけは', list: ['明るくしたいから', '元気にしたいから', '落ちついた感じにしたいから', 'びっくりさせたいから'] }
+    ];
+
+    function makeChip(text, on, onClick, extra) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pill-btn px-3 py-1.5 text-xs cursor-pointer' + (on ? ' active' : '') + (extra ? ' ' + extra : '');
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      b.textContent = text;
+      b.addEventListener('click', onClick);
+      return b;
+    }
+
+    function toggledImages(list, name) {
+      if (list.includes(name)) return list.filter(v => v !== name);
+      if (name === IMAGE_NONE) return [IMAGE_NONE];
+      return [...list.filter(v => v !== IMAGE_NONE), name];
+    }
+
+    function renderImageChips(id, selected, onChange) {
+      const wrap = document.getElementById(id);
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      [...Object.keys(IMAGE_TITLES), IMAGE_NONE].forEach(name => {
+        wrap.appendChild(makeChip(name === IMAGE_NONE ? 'まだ イメージは ない' : name, selected.includes(name), () => onChange(toggledImages(selected, name))));
+      });
+    }
+
+    function renderKufuChips(id, selected, onChange) {
+      const wrap = document.getElementById(id);
+      if (!wrap) return;
+      wrap.innerHTML = '';
+      KUFU_GROUPS.forEach(g => {
+        const row = document.createElement('div');
+        row.className = 'flex flex-wrap items-center gap-1.5';
+        const label = document.createElement('span');
+        label.className = 'text-[11px] font-extrabold text-amber-800 w-full sm:w-20';
+        label.textContent = g.label;
+        row.appendChild(label);
+        g.list.forEach(name => {
+          row.appendChild(makeChip(name, selected.includes(name), () => onChange(selected.includes(name) ? selected.filter(v => v !== name) : [...selected, name])));
+        });
+        wrap.appendChild(row);
+      });
+    }
+
+    function titleCandidates(images, tuneRef) {
+      const picked = images.filter(v => IMAGE_TITLES[v]);
+      let list = [];
+      if (picked.length === 0) {
+        list = [...PLAIN_TITLES];
+      } else {
+        // えらんだ イメージから じゅんばんに ひろう
+        for (let i = 0; i < 4; i++) picked.forEach(v => list.push(IMAGE_TITLES[v][i]));
+        list = list.slice(0, 8);
+      }
+      const tune = getTune(tuneRef);
+      if (tune) list.unshift(`${tune.name}のつづき`);
+      return list;
+    }
+
+    function renderTitleChips(id, images, tuneRef, inputId, onPick) {
+      const wrap = document.getElementById(id);
+      const input = document.getElementById(inputId);
+      if (!wrap || !input) return;
+      wrap.innerHTML = '';
+      titleCandidates(images, tuneRef).forEach(t => {
+        wrap.appendChild(makeChip(t, input.value === t, () => {
+          input.value = t;
+          renderTitleChips(id, images, tuneRef, inputId, onPick);
+          if (onPick) onPick();
+        }));
+      });
+    }
+
+    /** 作っている曲の イメージ・くふうの ボタンを かきなおす */
+    function renderEditorChips() {
+      renderImageChips('imageChipsMain', state.images, setEditorImages);
+      renderImageChips('imageChipsSave', state.images, setEditorImages);
+      renderKufuChips('kufuChipsSave', state.kufu, list => { state.kufu = list; renderEditorChips(); renderCurrentIntroBanner(); });
+      renderTitleChips('titleChipsSave', state.images, state.usedTune ? state.tuneRef : null, 'songTitleInput');
+    }
+
+    function setEditorImages(list) {
+      state.images = list;
+      // まだ 自分の音を おいていないときに えらんだものは「作る前」として のこす
+      const started = state.tuneId ? tuneHasOwnWork() : hasAnySongNote();
+      if (!started && !state.currentSongId) state.imagesBefore = [...list];
+      renderEditorChips();
+      renderCurrentIntroBanner();
+    }
+
+    function resetImageState() {
+      state.images = [];
+      state.imagesBefore = [];
+      state.kufu = [];
+      renderEditorChips();
+    }
+
+    function renderBookChips() {
+      const song = currentBookSong();
+      if (!song) return;
+      const images = song.images || [];
+      const save = (key, list) => {
+        song[key] = list;
+        song.updatedAt = new Date().toISOString();
+        if (state.currentSongId === song.id) { state[key] = [...list]; renderEditorChips(); renderCurrentIntroBanner(); }
+        persistSavedSongs();
+        renderBookChips();
+      };
+      renderImageChips('imageChipsBook', images, list => save('images', list));
+      renderKufuChips('kufuChipsBook', song.kufu || [], list => save('kufu', list));
+      renderTitleChips('bookTitleChips', images, song.tuneId, 'bookTitleInput', saveBookFields);
+      const before = document.getElementById('bookImageBefore');
+      const b = song.imagesBefore || [];
+      const changed = b.length > 0 && b.join() !== images.join();
+      before.classList.toggle('hidden', !changed);
+      before.textContent = changed ? `作る前は：${b.join('・')}` : '';
+    }
 
     // =========================================================================
     // 2. アプリケーション状態管理
@@ -1048,6 +1161,9 @@
       usedTune: false,  // しっている曲のつづきとして作った曲
       currentSongId: null,
       currentSongTitle: '',
+      images: [],
+      imagesBefore: [],
+      kufu: [],
       currentSongIntro: '',
 
       // テキストエリアの直前カーソル位置（ボタン押下時の途中挿入用）
@@ -2230,9 +2346,11 @@
         typeBadge.className = 'text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
       }
 
-      textDisplay.textContent = state.currentSongIntro
-        ? state.currentSongIntro
-        : 'まだ ひとことは ありません。「なおす」から イメージやくふうを 書いてみよう！（かかなくても OK）';
+      const lines = [];
+      if (state.images.length) lines.push(`こんな曲に：${state.images.join('・')}`);
+      if (state.kufu.length) lines.push(`くふう：${state.kufu.join('・')}`);
+      if (state.currentSongIntro) lines.push(state.currentSongIntro);
+      textDisplay.textContent = lines.join('\n') || 'まだ なにも えらんでいないよ。「なおす」から えらべるよ（しなくても OK）';
     }
 
     /**
@@ -2240,9 +2358,7 @@
      */
     function renderIntroHelperChips() {
       const starterWrap = document.getElementById('introStarterChips');
-      const imageWrap = document.getElementById('introImageChips');
-      const musicWrap = document.getElementById('introMusicChips');
-      if (!starterWrap || !imageWrap || !musicWrap) return;
+      if (!starterWrap) return;
 
       const buildChips = (container, list, colorClass, isStarter) => {
         container.innerHTML = '';
@@ -2263,18 +2379,6 @@
         INTRO_CHIPS.starters,
         'bg-white border-blue-200 text-brandBlue hover:bg-brandBlueSoft',
         true
-      );
-      buildChips(
-        imageWrap,
-        INTRO_CHIPS.images,
-        'bg-white border-emerald-200 text-emerald-800 hover:bg-emerald-50',
-        false
-      );
-      buildChips(
-        musicWrap,
-        INTRO_CHIPS.music,
-        'bg-white border-amber-200 text-amber-800 hover:bg-amber-50',
-        false
       );
     }
 
@@ -2474,6 +2578,7 @@
         `${formatSongDate(song)} につくった ／ ${tune ? 'もとの曲：' + tune.name + ' ／ ' : ''}${inst.name} ／ はやさ ${song.tempo || 108}`;
       document.getElementById('toggleScoreNames').checked = state.showNoteNames;
       openModal('bookModal');
+      renderBookChips();
       renderBookScore(); // ひらいてから かく（はばを はかるため）
     }
 
@@ -2509,6 +2614,7 @@
       }
       persistSavedSongs();
       renderShelf();
+      renderBookChips();
     }
 
     async function playBookSong() {
@@ -2604,7 +2710,21 @@
       const contentX = 76;
       const mw = (W - 14 - contentX) / perSystem;
       const sysH = 124;
-      const headerH = opts.header ? 62 : 0;
+      // 長い ならびは 折りかえす
+      const wrapLine = (label, list, max) => {
+        const rows = [];
+        let row = '';
+        (list || []).forEach(v => {
+          if (row && (row + '・' + v).length > max) { rows.push(row); row = v; }
+          else row = row ? row + '・' + v : v;
+        });
+        if (row) rows.push(row);
+        return rows.map((r, i) => (i ? '　　' : label) + r);
+      };
+      const extra = opts.header
+        ? [...wrapLine('こんな曲に：', song.images, perSystem === 1 ? 24 : 46), ...wrapLine('くふう：', song.kufu, perSystem === 1 ? 24 : 46)]
+        : [];
+      const headerH = opts.header ? 62 + extra.length * 16 : 0;
       const legendH = opts.header ? 26 : 0;
       const systems = 4 / perSystem;
       const H = headerH + systems * sysH + legendH + 6;
@@ -2638,6 +2758,7 @@
         out.push(`<text x="16" y="30" font-size="22" font-weight="800" fill="${INK}">${esc(song.title || 'わたしの曲')}</text>`);
         const sub = `${formatSongDate(song)} につくった` + (tune ? ` ／ もとの曲：${tune.name}` : '') + ` ／ ${inst.name} ／ はやさ ${song.tempo || 108}`;
         out.push(`<text x="16" y="50" font-size="11.5" fill="#6B7280">${esc(sub)}</text>`);
+        extra.forEach((t, i) => out.push(`<text x="16" y="${68 + i * 16}" font-size="11.5" font-weight="700" fill="#374151">${esc(t)}</text>`));
         out.push(`<text x="${W - 16}" y="30" font-size="11" font-weight="700" fill="#9CA3AF" text-anchor="end">さらっと作曲 2</text>`);
       }
 
@@ -3188,6 +3309,7 @@
         state.off[i] = [];
       }
       state.selectedExampleIds = [null, null, null, null];
+      if (state.currentSongId) resetImageState();
       state.tuneId = id;
       state.tuneRef = id;
       state.tuneUnlocked = false;
@@ -3380,6 +3502,9 @@
         id: songId,
         title: cleanTitle,
         intro: cleanIntro,
+        images: [...state.images],
+        imagesBefore: [...state.imagesBefore],
+        kufu: [...state.kufu],
         date: dateStr,
         createdAt: (prev && prev.createdAt) ? prev.createdAt : nowIso,
         updatedAt: nowIso,
@@ -3439,6 +3564,10 @@
       state.currentSongId = song.id;
       state.currentSongTitle = song.title || '';
       state.currentSongIntro = song.intro || '';
+      state.images = [...(song.images || [])];
+      state.imagesBefore = [...(song.imagesBefore || [])];
+      state.kufu = [...(song.kufu || [])];
+      renderEditorChips();
 
       if (audioInitialized) buildInstrumentSynth(state.instrument);
       document.getElementById('tempoSlider').value = state.tempo;
@@ -3597,6 +3726,7 @@
       document.getElementById('btnResetSong').addEventListener('click', () => {
         openConfirmModal('さいしょから やりなおしますか？', 'いま作っている曲を消して、あたらしく始めます。', () => {
           clearSongData();
+          resetImageState();
           switchMode('tune');
           showToast('あたらしく始めよう！');
         });
@@ -3644,17 +3774,15 @@
         const asNewBox = document.getElementById('saveAsNew');
         if (asNewBox) asNewBox.checked = false;
         updateSavePreview();
+        renderEditorChips();
         openModal('saveModal');
       };
 
       document.getElementById('btnSaveSong').addEventListener('click', openSaveFlow);
       document.getElementById('btnEditCurrentIntro').addEventListener('click', openSaveFlow);
 
-      // タイトル候補ボタン
-      document.querySelectorAll('.title-suggestion').forEach(btn => {
-        btn.addEventListener('click', () => {
-          document.getElementById('songTitleInput').value = btn.textContent.trim();
-        });
+      document.getElementById('songTitleInput').addEventListener('input', () => {
+        renderTitleChips('titleChipsSave', state.images, state.usedTune ? state.tuneRef : null, 'songTitleInput');
       });
 
       // しょうかい文テキストエリアのカーソル位置記憶
@@ -3756,6 +3884,7 @@
       renderScaleControls();
       renderInstrumentControls();
       renderIntroHelperChips();
+      renderEditorChips();
       renderGuidedMode();
       renderSequencerGrid();
       refreshModePanels();
