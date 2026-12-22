@@ -1613,6 +1613,13 @@
     .amari-choices { display: grid; grid-template-columns: 1fr; gap: 10px; }
     .amari-choices .choice-btn { min-height: 60px; font-size: clamp(17px, 2.1vw, 21px); justify-content: flex-start; text-align: left; }
     .shiki-choices.one { grid-template-columns: 1fr; } .shiki-choices.one .choice-btn { min-height: 52px; white-space: nowrap; }
+    /* 答えの見通し（倍の問題だけ）：点には入らない、考えるための1問 */
+    .mi-box { display: flex; flex-direction: column; gap: 8px; }
+    .mi-tag { align-self: flex-start; background: var(--soft, #e6f3f5); color: var(--pri, #1c7c8c); border-radius: 999px; padding: 3px 14px; font-size: 14px; font-weight: 900; }
+    .mi-q { margin: 0; font-size: clamp(18px, 2.3vw, 24px); font-weight: 900; line-height: 1.55; }
+    .mi-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .mi-choices .choice-btn { min-height: 64px; font-size: clamp(20px, 2.6vw, 26px); justify-content: center; }
+    .mi-done { color: #1d6b42; font-weight: 900; font-size: clamp(16px, 2vw, 20px); line-height: 1.5; }
     .shiki-choices .choice-btn { min-height: 64px; font-size: clamp(20px, 2.6vw, 26px); justify-content: center; }
     .kaku-box { display: flex; flex-direction: column; gap: 8px; }
     .kaku-display { min-height: 60px; border-radius: 14px; border: 3px solid var(--main); background: #fff; font-size: 30px; font-weight: 900; display: flex; align-items: center; justify-content: center; letter-spacing: 1px; padding: 4px 10px; }
@@ -1757,6 +1764,7 @@
           <div id="zuShow"></div>
         </div>
         <div>
+          <div id="miBox" class="mi-box hidden"></div>
           <div id="shikiChoices" class="shiki-choices"></div>
           <div id="kakuBox" class="kaku-box hidden">
             <div id="kakuDisplay" class="kaku-display empty">ここに式が出るよ</div>
@@ -2864,7 +2872,7 @@ window.KINDS = [
       clearLockTimer();
       const q = currentQuiz.questions[currentQuiz.currentIndex];
       const op0 = QMAP[q.id].kind.id, diag = diagramsFor(q), order = shuffle(q.tag === 'bai' ? Object.keys(diag) : GROUP_OPS[GROUP_OF[op0]]);
-      cur = { q, op: op0, group: GROUP_OF[op0], pts: 0, nakaResult: 0, nakaShown: false, zuShown: false, diag, order, step: 0, zuTry: 1, zuWrong: [], zuResult: 0, shikiTry: 1, shikiWrong: [], shikiResult: 0, failed: false, light: lightOf(q), zuNames: q.tag === 'bai' ? baiZu(q).names : null, shiki: shikiFor(q), kaku: '', amariTry: 1, amariWrong: [], amariResult: 0 };
+      cur = { q, op: op0, group: GROUP_OF[op0], pts: 0, nakaResult: 0, nakaShown: false, zuShown: false, diag, order, step: 0, zuTry: 1, zuWrong: [], zuResult: 0, shikiTry: 1, shikiWrong: [], shikiResult: 0, failed: false, light: lightOf(q), zuNames: q.tag === 'bai' ? baiZu(q).names : null, shiki: shikiFor(q), mi: miOf(q), miOk: false, miWrong: [], lastShiki: '', kaku: '', amariTry: 1, amariWrong: [], amariResult: 0 };
       const qNum = currentQuiz.currentIndex + 1, total = currentQuiz.questions.length;
       $('questionNoBadge').textContent = qNum;
       $('quizProgressBar').style.width = `${(qNum / total) * 100}%`;
@@ -3017,6 +3025,11 @@ window.KINDS = [
       $('stage1').classList.add('hidden');
       $('stage2').classList.remove('hidden');
       $('zuShow').innerHTML = cur.diag[cur.op];
+      $('miBox').classList.add('hidden');
+      if (cur.mi && !cur.miOk) { miStart(); return; }
+      showShikiInput();
+    }
+    function showShikiInput() {
       if (currentQuiz.how === 'kaku') {
         $('shikiChoices').classList.add('hidden');
         $('kakuBox').classList.remove('hidden');
@@ -3029,6 +3042,67 @@ window.KINDS = [
         renderShiki(false);
         setIdle('4つの式から 1つ えらんで タップしよう（計算はしなくてOK）');
       }
+    }
+
+    // ---------- 答えの見通し（倍の問題だけ）：式の前に「答えは ○より 大きい？ 小さい？」を図から考える ----------
+    // 点には入りません。まちがえても 点は へりません。
+    function miOf(q) {
+      if (q.tag !== 'bai') return null;
+      const op = QMAP[q.id].kind.id, A = Number(q.a[0]), B = Number(q.b[0]), au = q.a[1];
+      if (op === 'kake') {            // 答え＝くらべる大きさ。もとの A より、倍が 1より大きければ 大きく、小さければ 小さい
+        const big = B > 1;
+        return { dir: big ? 'more' : 'less', ref: A, unit: au, q: `答え（くらべる大きさ）は、もとにする ${A}${au} より…`,
+          why: `${B}倍は 1より ${big ? '大きい' : '小さい'}から、くらべる大きさは もとの ${A}${au} より ${big ? '大きく' : '小さく'} なるよ。` };
+      }
+      if (q.form === 'tobun') {       // 答え＝もとにする大きさ。くらべる大きさ A が B倍なので、もとは A の ぎゃくに なる
+        const big = B > 1;
+        return { dir: big ? 'less' : 'more', ref: A, unit: au, q: `答え（もとにする大きさ）は、くらべる ${A}${au} より…`,
+          why: `くらべる大きさは、もとの ${B}倍。${B}倍は 1より ${big ? '大きい' : '小さい'}から、もとは くらべる ${A}${au} より ${big ? '小さい' : '大きい'}よ。` };
+      }
+      const big = A > B;              // 答え＝何倍。くらべる A が もとの B より 大きければ 1より 大きい
+      return { dir: big ? 'more' : 'less', ref: 1, unit: '', q: '答え（何倍）は、1 より…',
+        why: `くらべる大きさ ${A}${au} は、もとの ${B}${q.b[1]} より ${big ? '大きい' : '小さい'}から、何倍かは 1より ${big ? '大きい' : '小さい'}よ。` };
+    }
+    const MI_WORD = { more: '大きい', less: '小さい' };
+    function miStart() {
+      $('shikiChoices').classList.add('hidden'); $('kakuBox').classList.add('hidden'); $('amariBox').classList.add('hidden');
+      $('stepAsk').textContent = '図を見て、答えの 大きさの 見通しを たてよう';
+      renderMi();
+      setIdle('式の前に、答えが「大きいか 小さいか」を 図から 考えよう（点は かわらないよ）');
+    }
+    function renderMi() {
+      const m = cur.mi, box = $('miBox');
+      box.classList.remove('hidden');
+      if (cur.miOk) { box.innerHTML = `<div class="mi-done">✓ 見通し：答えは ${m.ref === 1 ? '1' : esc(String(m.ref) + m.unit)} より ${MI_WORD[m.dir]}</div>`; return; }
+      box.innerHTML = `<span class="mi-tag">答えの 見通し（点は かわらないよ）</span><p class="mi-q">${esc(m.q)}</p>` +
+        `<div class="mi-choices">` + ['more', 'less'].map(k => {
+          const wrong = cur.miWrong.includes(k);
+          return `<button class="choice-btn ${wrong ? 'ng' : ''}" onclick="pickMi('${k}')" ${wrong ? 'disabled' : ''}><span class="choice-text" style="text-align:center;">${MI_WORD[k]}</span></button>`;
+        }).join('') + `</div>`;
+    }
+    function pickMi(k) {
+      if (!cur.mi || cur.miOk || currentQuiz.isLocked || cur.step !== 2 || cur.miWrong.includes(k)) return;
+      if (k === cur.mi.dir) {
+        cur.miOk = true; renderMi();
+        setFeedback('ok', '<span style="color:#1d6b42;">○ 見通しOK！（点は かわらないよ）</span>', esc(cur.mi.why) + '<br>この見通しを 頭に おいて、式を えらぼう。');
+        showShikiInput();
+        return;
+      }
+      cur.miWrong.push(k); renderMi();
+      setFeedback('hint shake', '<span style="color:var(--hi);">もう一度 図を 見てみよう</span>', '「くらべる大きさ」と「もとにする大きさ」は どちらが 大きいかな？ 図の ?の 場所を たしかめよう。');
+    }
+    // 式を えらんだあと、見通しと ぶつかっていたら そのことを 伝える
+    function miMsg(text) {
+      const m = cur.mi; if (!m || !cur.miOk) return '';
+      const t = String(text || '').replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 65248)).replace(/．/g, '.');
+      const x = t.match(/^\s*([0-9.]+)\s*([+−×÷*\/-])\s*([0-9.]+)\s*$/); if (!x) return '';
+      const a = parseFloat(x[1]), b = parseFloat(x[3]); if (!(isFinite(a) && isFinite(b))) return '';
+      const r = x[2] === '+' ? a + b : (x[2] === '−' || x[2] === '-') ? a - b : (x[2] === '×' || x[2] === '*') ? a * b : (b === 0 ? NaN : a / b);
+      if (!isFinite(r)) return '';
+      const bad = m.dir === 'more' ? r <= m.ref : r >= m.ref;
+      if (!bad) return '';
+      const rs = String(Number(r.toFixed(4)));
+      return `さっきは「${MI_WORD[m.dir]}」と えらんだね。この式の答えは ${esc(rs)} で、${m.ref === 1 ? '1' : esc(String(m.ref) + m.unit)} より ${r < m.ref ? '小さい' : '大きい'}よ。<br>`;
     }
 
     function renderShiki(finished) {
@@ -3046,7 +3120,7 @@ window.KINDS = [
     function pickShiki(idx) {
       if (currentQuiz.isLocked || cur.step !== 2 || cur.shikiWrong.includes(idx)) return;
       if (idx === cur.shiki.answer) { renderShiki(true); shikiCorrect(); return; }
-      cur.shikiWrong.push(idx);
+      cur.shikiWrong.push(idx); cur.lastShiki = cur.shiki.choices[idx];
       shikiMiss(() => renderShiki(false), () => renderShiki(true));
     }
 
@@ -3072,7 +3146,7 @@ window.KINDS = [
         const r = checkKaku(cur.q, cur.kaku);
         if (r === null) { toast('「数 きごう 数」の形でかいてね（れい：24 × 5）'); return; }
         if (r) { drawKaku('ok'); shikiCorrect(); return; }
-        drawKaku('ng');
+        drawKaku('ng'); cur.lastShiki = cur.kaku;
         shikiMiss(() => { cur.kaku = ''; drawKaku(); }, () => {});
         return;
       }
@@ -3155,7 +3229,7 @@ window.KINDS = [
       if (cur.shikiTry === 1) {
         cur.shikiTry = 2;
         updateAttemptPill();
-        setFeedback('hint shake', '<span style="color:var(--hi);">おしい！もう1回</span>', '【ヒント】図の「?」を もとめる式だよ。' + startRule(cur.q));
+        setFeedback('hint shake', '<span style="color:var(--hi);">おしい！もう1回</span>', '【ヒント】' + miMsg(cur.lastShiki) + '図の「?」を もとめる式だよ。' + startRule(cur.q));
         startTwoSecondLock(onRetry, 'もう1回 できるよ！');
         onRetry();
       } else {
