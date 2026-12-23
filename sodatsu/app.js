@@ -134,7 +134,8 @@ function home(){
   var books=mine(data.no),reading=books.filter(function(b){return b.status==='reading'}),shelf=books.filter(function(b){return b.status!=='reading'});
   var total=shelf.reduce(function(t,b){return t+got(b)},0);
   var done=shelf.filter(function(b){return b.status==='done'}).length;
-  var nodes=[el('div',{id:'home'}),btn(T('＋ 読む本をとうろくする','＋ よむ ほんを とうろくする'),addBook)];
+  var nodes=[el('div',{id:'home'}),btn(T('＋ 読む本をとうろくする','＋ よむ ほんを とうろくする'),addBook),
+    el('div',{'class':'row'},[btn(T('読書ビンゴ','どくしょ ビンゴ'),bingoScreen,'sub'),btn(T('みんなの本','みんなの ほん'),everyone,'sub')])];
   if(reading.length){
     nodes.push(el('h2',{text:T('いま読んでいる本（タップして記録）','いま よんでいる ほん（おして きろく）')}));
     reading.forEach(function(b){
@@ -178,6 +179,99 @@ function shelves(list){
   var out=rows.map(function(r){return el('div',{'class':'shelf'},r.length?r:[el('div',{'class':'empty',text:T('本棚をうめていこう','ほんだなを うめていこう')})])});
   out.unshift(el('div',{'class':'stat',text:T('本棚 ','ほんだな ')+rows.length+T('だん目','だんめ')}));
   return out;
+}
+
+/* ---------- 本の見分け方 ---------- */
+function norm(t){return String(t||'').normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-96)}).replace(/[\s・]/g,'')}
+function keyOf(b){return b.isbn||'T:'+String(b.title).trim()}
+function newId(){return data.no+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function newBook(o){
+  put({cls:CLS,id:newId(),no:data.no,isbn:o.isbn||'',title:o.title,author:o.author||'',pages:o.pages,
+    status:'reading',start:today(),end:'',readPages:0,fun:0,rec:0,starter:'',comment:'',deleted:false,flag:o.flag||''});
+}
+
+/* ---------- 読書ビンゴ ---------- */
+/* カードごとのページ数。1まいの中に2しゅるい。4まい目より先は4まい目と同じ */
+var BINGO={low:[[0,0],[20,30],[30,50],[50,80]],mid:[[0,0],[30,50],[50,80],[80,120]],high:[[0,0],[50,80],[80,120],[120,180]]};
+var LINES=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+function newCard(k){
+  var g=CLS==='1'||CLS==='2'?'low':CLS==='5'||CLS==='6'?'high':'mid',t=BINGO[g][Math.min(k,3)];
+  return [0,1,2,3,4,5,6,7,8].map(function(i){return {need:t[i%2],book:null}});
+}
+function lineCount(card){return LINES.filter(function(l){return l.every(function(i){return card[i].book})}).length}
+/* 読み切った順に、入るマスのうち一番むずかしい所へ。仮の32ページの本は「なんでも」だけ */
+function bingo(books){
+  var cards=[newCard(0)],seen={};
+  books.filter(function(b){return b.status==='done'}).sort(function(a,b){return a.end<b.end?-1:a.end>b.end?1:a.id<b.id?-1:1}).forEach(function(b){
+    var k=keyOf(b);if(seen[k])return;
+    var card=cards[cards.length-1],p=b.flag==='g'?0:Number(b.pages)||0,pick=null;
+    card.forEach(function(c){if(!c.book&&c.need<=p&&(!pick||c.need>pick.need))pick=c});
+    if(!pick)return;
+    pick.book=b;seen[k]=1;
+    if(card.every(function(c){return c.book}))cards.push(newCard(cards.length));
+  });
+  return {cards:cards,full:cards.length-1,lines:cards.reduce(function(t,c){return t+lineCount(c)},0)};
+}
+function bingoScreen(){
+  var r=bingo(mine(data.no)),n=r.cards.length,card=r.cards[n-1];
+  show([el('h2',{text:T('読書ビンゴ ','どくしょ ビンゴ ')+n+T('まい目','まいめ')}),
+    el('p',{text:T('本を読み切ると、条件に合うマスがうまるよ。同じ本は1回だけ。','ほんを よみきると、あう マスが うまるよ。おなじ ほんは 1かいだけ。')}),
+    el('div',{'class':'bingo'},card.map(function(c){
+      return c.book?el('div',{'class':'cell full'},[el('i',{text:'★'}),el('span',{text:c.book.title})])
+        :el('div',{'class':'cell',text:c.need?c.need+T('ページ以上','ページ いじょう'):T('なんでも','なんでも いいよ')});
+    })),
+    el('div',{'class':'card stat',text:'ビンゴ '+lineCount(card)+T('列','れつ')+(r.full?T('／うめたカード ','／うめた カード ')+r.full+'まい':'')}),
+    card.some(function(c){return c.need})?el('p',{text:T('仮の「32ページ」のままの本は、数字のあるマスには入らないよ。','「32ページ」を ためしに いれた ほんは、すうじの ある マスには はいらないよ。')}):null,
+    btn(T('本棚にもどる','ほんだなに もどる'),home,'sub')]);
+}
+function cheer(full){
+  var stars=el('div',{'class':'stars'},[0,1,2,3,4].map(function(i){return el('span',{style:'animation-delay:'+(i*.3)+'s',text:'✦'})}));
+  show([el('div',{'class':'card cheer'},[stars,el('b',{text:full?T('ぜんぶうまった！','ぜんぶ うまった！'):'ビンゴ！'}),
+      el('div',{text:full?T('次のカードに進むよ。','つぎの カードに すすむよ。'):T('1列そろったよ。','1れつ そろったよ。')}),stars.cloneNode(true)]),
+    btn(T('ビンゴカードを見る','ビンゴ カードを みる'),bingoScreen),btn(T('本棚にもどる','ほんだなに もどる'),home,'sub')]);
+}
+
+/* ---------- みんなの本 ---------- */
+function localEveryone(){
+  var map={};
+  Object.keys(data.books).forEach(function(i){
+    var b=data.books[i];if(b.deleted||b.status!=='done')return;
+    var x=map[keyOf(b)]||(map[keyOf(b)]={isbn:b.isbn,title:b.title,author:b.author,pages:b.pages,g:b.flag==='g',r:{},s:{},o:{},feel:[0,0,0,0]});
+    x.r[b.no]=1;if(b.rec)x.s[b.no]=1;if(b.rec||b.fun>=3)x.o[b.no]=1;if(b.fun)x.feel[b.fun-1]++;
+  });
+  return Object.keys(map).map(function(k){var x=map[k];x.readers=Object.keys(x.r).length;x.stars=Object.keys(x.s).length;x.good=Object.keys(x.o).length;return x});
+}
+function everyone(){
+  var tab=0,list=null,failed=false;
+  var search=el('input',{maxlength:'50',placeholder:T('題名でさがす','だいめいで さがす')}),box=el('div',{});
+  var t0=btn(T('みんなが読んだ本','みんなが よんだ ほん'),function(){tab=0;draw()},'tab'),t1=btn(T('おすすめの本','おすすめの ほん'),function(){tab=1;draw()},'sub tab');
+  function draw(){
+    t0.className=tab?'sub tab':'tab';t1.className=tab?'tab':'sub tab';
+    box.textContent='';
+    if(!list){box.appendChild(el('p',{text:failed?T('読みこめませんでした。もう一度開いてね。','よみこめませんでした。もういちど ひらいてね。'):T('読みこみ中…','よみこみ ちゅう…')}));return}
+    var q=norm(search.value),hit=list.filter(function(x){return (!tab||x.good)&&norm(x.title).indexOf(q)>=0})
+      .sort(function(a,b){return tab?(b.stars-a.stars||b.good-a.good||b.readers-a.readers):b.readers-a.readers});
+    if(!hit.length)box.appendChild(el('p',{text:T('まだないよ。','まだ ないよ。')}));
+    hit.slice(0,60).forEach(function(x){
+      var colors=x.feel.map(function(n,i){return n?el('span',{},[el('i',{'class':'dot',style:'background:'+FEEL[i][0]}),funName(i)+' ']):null});
+      box.appendChild(el('div',{'class':'card'},[el('b',{text:x.title}),el('div',{text:x.author||''}),
+        el('div',{text:x.readers+T('人が読んだ','にんが よんだ')+(x.stars?'　★'+x.stars:'')+'　'+x.pages+'ページ'}),
+        tab?el('div',{},colors):null,
+        btn(T('この本を読む','この ほんを よむ'),function(){pick(x)},'sub')]));
+    });
+  }
+  function pick(x){
+    var now=mine(data.no).filter(function(b){return b.status==='reading'&&keyOf(b)===keyOf(x)})[0];
+    if(now){bookMenu(now);return}
+    show([el('div',{'class':'card'},[el('b',{text:x.title}),el('div',{text:x.author||''}),el('div',{text:x.pages+'ページ'})]),
+      btn(T('この本を読みはじめる','この ほんを よみはじめる'),function(){newBook({isbn:x.isbn,title:x.title,author:x.author,pages:x.pages,flag:x.g?'g':''});home()}),
+      btn('やめる',everyone,'sub')]);
+  }
+  search.oninput=draw;
+  show([el('h2',{text:T('みんなの本','みんなの ほん')}),el('div',{'class':'row'},[t0,t1]),search,box,btn(T('本棚にもどる','ほんだなに もどる'),home,'sub')]);
+  if(API)api({action:'everyone'}).then(function(j){list=j.books||[]}).catch(function(){failed=true}).then(function(){if(box.isConnected)draw()});
+  else list=localEveryone();
+  draw();
 }
 
 /* ---------- 本の操作 ---------- */
@@ -228,9 +322,12 @@ function review(b,next){
   function mark(){star.textContent=(rec?'★':'☆')+T(' 友だちにしょうかいしたい',' ともだちに しょうかい したい');star.className=rec?'':'sub'}
   mark();
   function finish(){
+    var before=bingo(mine(b.no));
     b.status=next;if(!b.end)b.end=today();
     b.fun=fun;b.rec=rec;b.comment=ta.value.trim();b.starter=b.comment&&st?STARTERS[st-1]:'';
-    put(b);home();
+    put(b);
+    var after=bingo(mine(b.no));
+    if(after.full>before.full)cheer(true);else if(after.lines>before.lines)cheer(false);else home();
   }
   show([el('h2',{text:next==='done'?T('読み終わったね！','よみおわったね！'):T('ここまで読んだね','ここまで よんだね')}),
     el('label',{'class':'h',text:T('どんな気持ち？（色が本につくよ）','どんな きもち？（いろが ほんに つくよ）')}),faces,star,
@@ -318,46 +415,51 @@ function lookup(code){
   }
   getText('https://api.openbd.jp/v1/get?isbn='+code).then(function(t){
     var d=JSON.parse(t)[0];if(d){fill(f.title,d.summary.title);fill(f.author,clean(d.summary.author))}
-  }).catch(function(){}).then(function(){return ndl(false)}).then(function(){return shared}).then(function(p){
-    fill(f.pages,p?String(p):'');
-    var guess=!f.pages.value;fill(f.pages,'32');
+  }).catch(function(){}).then(function(){return ndl(false)}).then(function(){return shared}).then(function(h){
+    if(h.fixed&&!f.state.typed)f.pages.value=String(h.pages);
+    fill(f.pages,h.pages?String(h.pages):'');
+    var guess=!f.pages.value;fill(f.pages,'32');if(guess)f.state.guess=true;
     f.msg.textContent=guess?(f.title.value?'':T('題名は本を見て入れてね。','だいめいは ほんを みて いれてね。'))+T('ページ数は、ためしに「32」を入れてあるよ。本とちがったら直してね。','ページすうは、ためしに「32」を いれてあるよ。ほんと ちがったら なおしてね。')
       :f.title.value?T('この本でいいかな？','この ほんで いいかな？'):T('出てこないところは、本を見て入れてね。','でてこない ところは、ほんを みて いれてね。');
   });
 }
-/* 同じ本に前に入れられたページ数。この端末になければ、スプレッドシートに聞く（なければ0） */
+/* 同じ本に前に入れられたページ数。この端末になければ、スプレッドシートに聞く。fixed は先生が直した数 */
 function sharedPages(code){
   var own=Object.keys(data.books).map(function(i){return data.books[i]})
-    .filter(function(b){return b.isbn===code&&!b.deleted&&Number(b.pages)!==32&&Number(b.pages)>0})
+    .filter(function(b){return b.isbn===code&&!b.deleted&&b.flag!=='g'&&Number(b.pages)!==32&&Number(b.pages)>0})
     .sort(function(a,b){return b.updated-a.updated})[0];
-  if(!API)return Promise.resolve(own?Number(own.pages):0);
-  var wait=new Promise(function(ok){setTimeout(function(){ok(0)},8000)});
-  return Promise.race([api({action:'pages',isbn:code}).then(function(j){return Number(j.pages)||0}),wait])
-    .catch(function(){return 0}).then(function(p){return p||(own?Number(own.pages):0)});
+  var mineOnly={pages:own?Number(own.pages):0,fixed:false};
+  if(!API)return Promise.resolve(mineOnly);
+  var wait=new Promise(function(ok){setTimeout(function(){ok(null)},8000)});
+  return Promise.race([api({action:'pages',isbn:code}),wait])
+    .catch(function(){return null}).then(function(j){return j&&j.pages?{pages:Number(j.pages),fixed:!!j.fixed}:mineOnly});
 }
 /* 著者名についた生まれ年（,1977-）を取る */
 function clean(a){return String(a||'').replace(/[,，]\s*\d{4}-(\d{4})?/g,'').trim()}
 function form(code){
   var title=el('input',{id:'title',maxlength:'100'}),author=el('input',{id:'author',maxlength:'100'}),pages=el('input',{id:'pages',inputmode:'numeric',maxlength:'4'});
   var msg=el('p',{text:code?T('本をしらべています…','ほんを しらべています…'):T('本を見て入れてね。','ほんを みて いれてね。')});
-  var past=code?null:el('div',{});
+  var past=code?null:el('div',{}),state={guess:false,typed:false,ok:0},ask=el('p',{});
+  pages.oninput=function(){state.typed=true;state.guess=false;ask.textContent=''};
   show([msg,past,el('label',{'class':'h',text:T('題名','だいめい')}),title,el('label',{'class':'h',text:T('書いた人','かいた ひと')}),author,
     el('label',{'class':'h',text:T('ページ数（本のさいごの方を見てね）','ページすう（ほんの さいごの ほうを みてね）')}),pages,
-    btn(T('ページ数が分からない（32ページにする）','ページすうが わからない（32ページに する）'),function(){pages.value='32';msg.textContent=T('32ページにしたよ。','32ページに したよ。')},'sub'),
-    btn(T('この本を読みはじめる','この ほんを よみはじめる'),function(){
+    btn(T('ページ数が分からない（32ページにする）','ページすうが わからない（32ページに する）'),function(){pages.value='32';state.guess=true;state.typed=false;msg.textContent=T('32ページにしたよ。','32ページに したよ。')},'sub'),
+    ask,btn(T('この本を読みはじめる','この ほんを よみはじめる'),function(){
       var p=Math.floor(Number(pages.value));
       if(!title.value.trim()){msg.textContent=T('題名を入れてね。','だいめいを いれてね。');return}
       if(!(p>=1&&p<=2000)){msg.textContent=T('ページ数を数字で入れてね。','ページすうを すうじで いれてね。');return}
-      put({cls:CLS,id:data.no+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),no:data.no,isbn:code,title:title.value.trim(),author:author.value.trim(),pages:p,
-        status:'reading',start:today(),end:'',readPages:0,fun:0,rec:0,starter:'',comment:'',deleted:false});
+      if(state.typed&&p>=100&&state.ok!==p){
+        state.ok=p;
+        ask.textContent=T('本の最後のページも '+p+' くらい？ よければ、もう一度おしてね。','ほんの さいごの ページも '+p+' くらい？ よければ、もういちど おしてね。');return;
+      }
+      newBook({isbn:code,title:title.value.trim(),author:author.value.trim(),pages:p,flag:state.guess&&p===32?'g':''});
       home();
     }),btn('やめる',home,'sub')]);
-  if(past)suggest(past,title,author,pages,msg);
-  return {title:title,author:author,pages:pages,msg:msg};
+  if(past)suggest(past,title,author,pages,msg,state);
+  return {title:title,author:author,pages:pages,msg:msg,state:state};
 }
 /* バーコードがない本：前に登録した本をタップで選べる。題名を打つとしぼれる */
-function suggest(box,title,author,pages,msg){
-  function norm(s){return String(s||'').normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-96)}).replace(/[\s・]/g,'')}
+function suggest(box,title,author,pages,msg,state){
   var own=Object.keys(data.books).map(function(i){return data.books[i]}).filter(function(b){return !b.isbn&&!b.deleted&&b.title})
     .sort(function(a,b){return b.updated-a.updated});
   var list=[];
@@ -368,7 +470,7 @@ function suggest(box,title,author,pages,msg){
     if(!hit.length)return;
     box.appendChild(el('label',{'class':'h',text:T('前に登録した本（あったら、おしてね）','まえに とうろくした ほん（あったら、おしてね）')}));
     box.appendChild(el('div',{'class':'chips'},hit.slice(0,12).map(function(b){return btn(b.title,function(){
-      title.value=b.title;author.value=b.author||'';pages.value=b.pages;box.textContent='';msg.textContent=T('この本でいいかな？','この ほんで いいかな？');
+      title.value=b.title;author.value=b.author||'';pages.value=b.pages;box.textContent='';state.typed=false;state.guess=b.g||b.flag==='g';msg.textContent=T('この本でいいかな？','この ほんで いいかな？');
     })})));
   }
   add(own);title.oninput=draw;draw();
@@ -376,6 +478,7 @@ function suggest(box,title,author,pages,msg){
 }
 
 /* ---------- 先生 ---------- */
+var teacherPw='';
 function teacherLogin(){
   var pw=el('input',{type:'password',autocomplete:'off'}),msg=el('p',{text:API?'':'まだスプレッドシートにつながっていません。配布リンクから開いてください。'});
   $('who').hidden=true;
@@ -383,7 +486,7 @@ function teacherLogin(){
     btn('見る',function(){
       if(!API)return;
       msg.textContent='読みこみ中…';
-      api({action:'teacher',pw:pw.value}).then(function(j){teacher(j.records,CLS||'1')}).catch(function(e){msg.textContent='見られませんでした（'+e.message+'）'});
+      api({action:'teacher',pw:pw.value}).then(function(j){teacherPw=pw.value;teacher(j.records,CLS||'1')}).catch(function(e){msg.textContent='見られませんでした（'+e.message+'）'});
     }),btn('もどる',home,'sub')]);
 }
 function teacher(all,cls){
@@ -410,10 +513,25 @@ function detail(n,list,all,cls){
     nodes.push(el('div',{'class':'card'},[el('b',{text:b.title}),
       el('div',{text:st+'／'+md(b.start)+'〜'+(b.end?md(b.end)+'（'+days(b.start,b.end)+'日間）':'')+'／'+b.pages+'ページ'}),
       b.fun||b.rec?el('div',{text:[b.fun?'気持ち：'+FUN[b.fun-1]:'',b.rec?'★ しょうかいしたい':''].filter(Boolean).join('　')}):null,
-      b.comment?el('div',{text:'「'+(b.starter?b.starter+'、':'')+b.comment+'」'}):null]));
+      b.comment?el('div',{text:'「'+(b.starter?b.starter+'、':'')+b.comment+'」'}):null,
+      b.flag?el('div',{text:b.flag==='g'?'ページ数は仮の32です':'ページ数は先生が直しました'}):null,
+      btn('ページ数を直す',function(){fixPages(b,n,all,cls)},'sub mini')]));
   });
   if(!list.length)nodes.push(el('p',{text:'まだ記録がありません。'}));
   show(nodes);
+}
+
+function fixPages(b,n,all,cls){
+  var back=function(records){detail(n,records.filter(function(x){return !x.deleted&&x.cls===cls&&x.no===n}),records,cls)};
+  var inp=el('input',{inputmode:'numeric',maxlength:'4',value:b.pages}),msg=el('p',{}),busy=false;
+  show([el('h2',{text:'「'+b.title+'」のページ数を直す'}),el('p',{text:'この本の記録がみんな、この数になります。'}),inp,msg,
+    btn('この数にする',function(){
+      var p=Number(inp.value);
+      if(!(p>=1&&p<=2000&&p===Math.floor(p))){msg.textContent='1〜2000の数字を入れてください。';return}
+      if(busy)return;busy=true;msg.textContent='直しています…';
+      api({action:'fix',pw:teacherPw,isbn:b.isbn,title:b.title,pages:p}).then(function(j){back(j.records)})
+        .catch(function(e){busy=false;msg.textContent='直せませんでした（'+e.message+'）'});
+    }),btn('もどる',function(){back(all)},'sub')]);
 }
 
 $('who').onclick=pickNo;

@@ -53,9 +53,15 @@ footer{font-size:11px;color:#5b6d62;margin-top:28px;text-align:center}
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin-top:8px}.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px}
 .tab{padding:6px 0;font-size:15px;white-space:nowrap}.row{flex-wrap:nowrap}
 .medal:not(.yet) svg{overflow:visible;filter:drop-shadow(0 0 5px #ffd23f)}
+.bingo{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.cell{aspect-ratio:1;border:2px dashed #b9d3c3;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:6px;font-size:14px;overflow:hidden;color:#5b6d62;line-height:1.35;overflow-wrap:anywhere}
+.cell.full{border:3px solid #1d6b45;background:#fff6c9;color:#1f2d25;font-weight:700}.cell.full i{font-style:normal;font-size:22px;color:#e2a100}
+.cheer{text-align:center;padding:24px 8px}.cheer b{display:block;font-size:40px;color:#e23b32}.cheer .stars{font-size:34px;color:#f0a800;letter-spacing:12px}
+.cheer .stars span{display:inline-block;animation:tw 1.6s ease-in-out infinite;transform-origin:50% 50%}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:3px}
 .tw{animation:tw 1.6s ease-in-out infinite;transform-origin:0 0}
 @keyframes tw{0%,100%{transform:scale(.2);opacity:0}50%{transform:scale(1);opacity:1}}
-@media (prefers-reduced-motion:reduce){.tw{animation:none}}
+@media (prefers-reduced-motion:reduce){.tw,.cheer .stars span{animation:none}}
 </style>
 </head>
 <body>
