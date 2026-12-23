@@ -322,7 +322,8 @@ function clean(a){return String(a||'').replace(/[,，]\s*\d{4}-(\d{4})?/g,'').tr
 function form(code){
   var title=el('input',{id:'title',maxlength:'100'}),author=el('input',{id:'author',maxlength:'100'}),pages=el('input',{id:'pages',inputmode:'numeric',maxlength:'4'});
   var msg=el('p',{text:code?'本をしらべています…':'本を見て入れてね。'});
-  show([msg,el('label',{'class':'h',text:'題名'}),title,el('label',{'class':'h',text:'書いた人'}),author,
+  var past=code?null:el('div',{});
+  show([msg,past,el('label',{'class':'h',text:'題名'}),title,el('label',{'class':'h',text:'書いた人'}),author,
     el('label',{'class':'h',text:'ページ数（本のさいごの方を見てね）'}),pages,
     btn('ページ数が分からない（32ページにする）',function(){pages.value='32';msg.textContent='32ページにしたよ。'},'sub'),
     btn('この本を読みはじめる',function(){
@@ -333,7 +334,27 @@ function form(code){
         status:'reading',start:today(),end:'',readPages:0,fun:0,rec:0,starter:'',comment:'',deleted:false});
       home();
     }),btn('やめる',home,'sub')]);
+  if(past)suggest(past,title,author,pages,msg);
   return {title:title,author:author,pages:pages,msg:msg};
+}
+/* バーコードがない本：前に登録した本をタップで選べる。題名を打つとしぼれる */
+function suggest(box,title,author,pages,msg){
+  function norm(s){return String(s||'').normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-96)}).replace(/[\s・]/g,'')}
+  var own=Object.keys(data.books).map(function(i){return data.books[i]}).filter(function(b){return !b.isbn&&!b.deleted&&b.title})
+    .sort(function(a,b){return b.updated-a.updated});
+  var list=[];
+  function add(books){var seen={};list=books.concat(list).filter(function(b){if(seen[b.title])return false;seen[b.title]=1;return true})}
+  function draw(){
+    var q=norm(title.value),hit=list.filter(function(b){return norm(b.title).indexOf(q)>=0});
+    box.textContent='';
+    if(!hit.length)return;
+    box.appendChild(el('label',{'class':'h',text:'前に登録した本（あったら、おしてね）'}));
+    box.appendChild(el('div',{'class':'chips'},hit.slice(0,12).map(function(b){return btn(b.title,function(){
+      title.value=b.title;author.value=b.author||'';pages.value=b.pages;box.textContent='';msg.textContent='この本でいいかな？';
+    })})));
+  }
+  add(own);title.oninput=draw;draw();
+  if(API)api({action:'books'}).then(function(j){add(j.books||[]);if(box.isConnected)draw()}).catch(function(){});
 }
 
 /* ---------- 先生 ---------- */
