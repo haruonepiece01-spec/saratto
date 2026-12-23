@@ -149,7 +149,9 @@ function home(){
     el('div',{text:T('読み切った本 ','よみきった ほん ')+done+'さつ ／ '+total+'ページ'})]));
   var up=btn(T('たてにつむ','たてに つむ'),function(){side=false;home()},side?'sub':''),yoko=btn(T('よこにならべる','よこに ならべる'),function(){side=true;home()},side?'':'sub');
   nodes.push(el('div',{'class':'row'},[up,yoko]));
-  nodes.push(wall(total,side?shelves(shelf):[stack(shelf)]));
+  var hung=wall(total,side?shelves(shelf):[stack(shelf)]),cards=trophies(books);
+  if(cards)hung.insertBefore(cards,hung.firstChild);
+  nodes.push(hung);
   nodes.push(el('div',{'class':'legend'},FUN.map(function(t,i){return el('span',{},[el('i',{style:'background:'+FEEL[i][0]}),funName(i)])}).concat([el('span',{text:T('★ しょうかいしたい','★ しょうかい したい')})])));
   nodes.push(kanaBtn(home));
   show(nodes);
@@ -224,10 +226,24 @@ function bingoScreen(){
     card.some(function(c){return c.need})?el('p',{text:T('仮の「32ページ」のままの本は、数字のあるマスには入らないよ。','「32ページ」を ためしに いれた ほんは、すうじの ある マスには はいらないよ。')}):null,
     btn(T('本棚にもどる','ほんだなに もどる'),home,'sub')]);
 }
+/* 全部うめたカードは、本棚の壁にかざる。おすと中の本が見られる */
+function trophies(books){
+  var r=bingo(books);
+  if(!r.full)return null;
+  return el('div',{'class':'trophies'},r.cards.slice(0,r.full).map(function(card,k){
+    return el('button',{type:'button','class':'trophy','aria-label':T('ビンゴカード ','ビンゴ カード ')+(k+1)+T('まい目','まいめ'),on:function(){trophy(card,k)}},[
+      el('span',{'class':'mini9'},card.map(function(){return el('i',{text:'★'})})),el('small',{text:(k+1)+T('まい目','まいめ')})]);
+  }));
+}
+function trophy(card,k){
+  show([el('h2',{text:T('かざったビンゴカード ','かざった ビンゴ カード ')+(k+1)+T('まい目','まいめ')}),
+    el('div',{'class':'bingo'},card.map(function(c){return el('div',{'class':'cell full'},[el('i',{text:'★'}),el('span',{text:c.book.title})])})),
+    btn(T('本棚にもどる','ほんだなに もどる'),home,'sub')]);
+}
 function cheer(full){
   var stars=el('div',{'class':'stars'},[0,1,2,3,4].map(function(i){return el('span',{style:'animation-delay:'+(i*.3)+'s',text:'✦'})}));
   show([el('div',{'class':'card cheer'},[stars,el('b',{text:full?T('ぜんぶうまった！','ぜんぶ うまった！'):'ビンゴ！'}),
-      el('div',{text:full?T('次のカードに進むよ。','つぎの カードに すすむよ。'):T('1列そろったよ。','1れつ そろったよ。')}),stars.cloneNode(true)]),
+      el('div',{text:full?T('カードを本棚にかざったよ。次のカードに進もう。','カードを ほんだなに かざったよ。つぎの カードに すすもう。'):T('1列そろったよ。','1れつ そろったよ。')}),stars.cloneNode(true)]),
     btn(T('ビンゴカードを見る','ビンゴ カードを みる'),bingoScreen),btn(T('本棚にもどる','ほんだなに もどる'),home,'sub')]);
 }
 
