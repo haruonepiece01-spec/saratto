@@ -6,6 +6,9 @@ var FEEL=[['#9fd8f2','#173042'],['#ffd94f','#3d3000'],['#e23b32','#fff'],['#f7a1
 /* [高さcm, 名前] */
 var RANKS=[[0,'はじめ'],[1,'木のメダル'],[3,'どうメダル'],[5,'ぎんメダル'],[10,'きんメダル'],[20,'にじメダル']];
 var $=function(i){return document.getElementById(i)};
+/* ひらがなモード：1・2年は最初からオン。ボタンで切りかえると、この端末に覚える */
+var kana=false;
+function T(a,b){return kana?b:a}
 
 /* 配布リンクの # のあと：s=ウェブアプリのID、k=学級のかぎ */
 var q=new URLSearchParams(location.hash.slice(1));
@@ -13,6 +16,18 @@ var API=q.get('s')?'https://script.google.com/macros/s/'+encodeURIComponent(q.ge
 var KEY=q.get('k')||'';
 var CLS=/^[1-6]$/.test(q.get('c'))?q.get('c'):'';
 var STORE='sodatsu.v1.'+KEY+'.'+CLS;
+var KANA='sodatsu.kana.'+CLS;
+kana=CLS==='1'||CLS==='2';
+try{var k0=localStorage.getItem(KANA);if(k0!==null)kana=k0==='1'}catch(e){}
+/* 記録に残す言葉（漢字）は変えず、画面に出すときだけ読みかえる */
+var STARTERS_K=['いちばん こころに のこったのは','おもしろかったのは','びっくりしたのは','もし じぶんだったら','はじめて しったのは'];
+var FUN_K=['まあまあ','まあまあ おもしろい','ちょう おもしろい','かんどうした'];
+var RANKS_K=['はじめ','きの メダル','どう メダル','ぎん メダル','きん メダル','にじ メダル'];
+function funName(i){return (kana?FUN_K:FUN)[i]}
+function rankName(i){return kana?RANKS_K[i]:RANKS[i][1]}
+function starterName(v){var i=STARTERS.indexOf(v);return kana&&i>=0?STARTERS_K[i]:v}
+function setTitle(){var h=document.querySelector('h1');if(h)h.textContent=T('そだつ本だな','そだつ ほんだな')}
+function kanaBtn(redraw){return btn(kana?'かんじにする':'ひらがなにする',function(){kana=!kana;try{localStorage.setItem(KANA,kana?'1':'0')}catch(e){}setTitle();status('');redraw()},'link')}
 var data={no:0,books:{},dirty:{}};
 try{var saved=JSON.parse(localStorage.getItem(STORE));if(saved&&saved.books)data=saved}catch(e){}
 function save(){try{localStorage.setItem(STORE,JSON.stringify(data))}catch(e){}}
@@ -51,7 +66,7 @@ function medal(n,got){
       body+='<g transform="translate('+p[0]+' '+p[1]+')"><path class="tw" style="animation-delay:'+(i*.37)+'s" d="M0-11Q1.500-1.500 11 0Q1.500 1.500 0 11Q-1.500 1.500-11 0Q-1.500-1.500 0-11z" fill="#fff" stroke="#f0a800" stroke-width="1.500"/></g>';
     });
   }
-  d.innerHTML='<svg viewBox="0 0 100 122" role="img" aria-label="'+RANKS[n][1]+(got?'':'（まだ）')+'">'+body+'</svg><small>'+RANKS[n][1]+'</small>';
+  d.innerHTML='<svg viewBox="0 0 100 122" role="img" aria-label="'+rankName(n)+(got?'':'（まだ）')+'">'+body+'</svg><small>'+rankName(n)+'</small>';
   return d;
 }
 /* 壁：たてづみは上に3つと左右に1つずつ、よこならびは上に5つ */
@@ -63,8 +78,8 @@ function wall(total,inner){
 }
 function growth(total){
   var n=level(total),next=RANKS[n+1];
-  return el('div',{'class':'card grow'},[n?medal(n,true):null,el('div',{},[el('div',{'class':'rank',text:RANKS[n][1]}),
-    el('div',{text:next?'「'+next[1]+'」まで あと'+(next[0]*100-total)+'ページ':'いちばん上のメダルまで育ったよ！'}),
+  return el('div',{'class':'card grow'},[n?medal(n,true):null,el('div',{},[el('div',{'class':'rank',text:rankName(n)}),
+    el('div',{text:next?'「'+rankName(n+1)+'」まで あと'+(next[0]*100-total)+'ページ':T('いちばん上のメダルまで育ったよ！','いちばん うえの メダルまで そだったよ！')}),
     ])]);
 }
 /* 積み上がるページ：読み切った本は全部、途中の本は読んだ分 */
@@ -82,8 +97,8 @@ function api(body){
 var syncing=false,again=false;
 function status(t){$('sync').textContent=t}
 function sync(){
-  if(!API){status('おためし中（この端末だけに保存）');return}
-  if(!CLS){status('配布リンクから開き直してください');return}
+  if(!API){status(T('おためし中（この端末だけに保存）','おためし ちゅう（この きかいだけに ほぞん）'));return}
+  if(!CLS){status(T('配布リンクから開き直してください','もらった リンクから ひらきなおしてね'));return}
   if(syncing){again=true;return}
   var nos={};if(data.no)nos[data.no]=1;
   Object.keys(data.dirty).forEach(function(i){if(data.books[i])nos[data.books[i].no]=1});
@@ -97,8 +112,8 @@ function sync(){
       j.records.forEach(function(r){var old=data.books[r.id];if(!old||r.updated>old.updated){data.books[r.id]=r;changed=true}});
       save();
     });
-  })},Promise.resolve()).then(function(){status('保存できました');if(changed&&$('home'))home()})
-  .catch(function(){status('まだ送れていません（あとで自動で送ります）')})
+  })},Promise.resolve()).then(function(){status(T('保存できました','ほぞん できました'));if(changed&&$('home'))home()})
+  .catch(function(){status(T('まだ送れていません（あとで自動で送ります）','まだ おくれていません（あとで じどうで おくります）'))})
   .then(function(){syncing=false;if(again){again=false;sync()}});
 }
 window.addEventListener('online',sync);
@@ -108,43 +123,46 @@ function pickNo(){
   $('who').hidden=true;
   var grid=el('div',{'class':'nums'});
   for(var i=1;i<=40;i++)(function(n){grid.appendChild(btn(String(n),function(){data.no=n;save();home();sync()},'sub'))})(i);
-  show([el('h2',{text:'出席番号をえらぼう'}),grid,btn('先生',teacherLogin,'link')]);
+  show([el('h2',{text:T('出席番号をえらぼう','しゅっせき ばんごうを えらぼう')}),grid,kanaBtn(pickNo),btn(T('先生','せんせい'),teacherLogin,'link')]);
 }
 
 /* ---------- 本棚 ---------- */
 var side=false;
 function home(){
   if(!data.no){pickNo();return}
-  $('who').hidden=false;$('who').textContent=(CLS?CLS+'年 ':'')+data.no+'番';
+  $('who').hidden=false;$('who').textContent=(CLS?CLS+T('年 ','ねん '):'')+data.no+T('番','ばん');
   var books=mine(data.no),reading=books.filter(function(b){return b.status==='reading'}),shelf=books.filter(function(b){return b.status!=='reading'});
   var total=shelf.reduce(function(t,b){return t+got(b)},0);
   var done=shelf.filter(function(b){return b.status==='done'}).length;
-  var nodes=[el('div',{id:'home'}),btn('＋ 読む本をとうろくする',addBook)];
+  var nodes=[el('div',{id:'home'}),btn(T('＋ 読む本をとうろくする','＋ よむ ほんを とうろくする'),addBook)];
   if(reading.length){
-    nodes.push(el('h2',{text:'いま読んでいる本（タップして記録）'}));
+    nodes.push(el('h2',{text:T('いま読んでいる本（タップして記録）','いま よんでいる ほん（おして きろく）')}));
     reading.forEach(function(b){
       var x=el('button',{type:'button','class':'reading sub',on:function(){bookMenu(b)}},[
-        el('i',{style:'background:'+feel(b)[0]}),el('span',{},[b.title,el('small',{text:md(b.start)+'から・'+days(b.start,today())+'日目'})])]);
+        el('i',{style:'background:'+feel(b)[0]}),el('span',{},[b.title,el('small',{text:md(b.start)+'から・'+days(b.start,today())+T('日目','にちめ')})])]);
       nodes.push(x);
     });
   }
   nodes.push(growth(total));
-  nodes.push(el('div',{'class':'card stat'},[el('div',{},[side?'ならべた長さ':'つみあげた高さ',el('b',{text:cm(total)}),'cm']),
-    el('div',{text:'読み切った本 '+done+'さつ ／ '+total+'ページ'})]));
-  var up=btn('たてにつむ',function(){side=false;home()},side?'sub':''),yoko=btn('よこにならべる',function(){side=true;home()},side?'':'sub');
+  nodes.push(el('div',{'class':'card stat'},[el('div',{},[side?T('ならべた長さ','ならべた ながさ'):T('つみあげた高さ','つみあげた たかさ'),el('b',{text:cm(total)}),'cm']),
+    el('div',{text:T('読み切った本 ','よみきった ほん ')+done+'さつ ／ '+total+'ページ'})]));
+  var up=btn(T('たてにつむ','たてに つむ'),function(){side=false;home()},side?'sub':''),yoko=btn(T('よこにならべる','よこに ならべる'),function(){side=true;home()},side?'':'sub');
   nodes.push(el('div',{'class':'row'},[up,yoko]));
   nodes.push(wall(total,side?shelves(shelf):[stack(shelf)]));
-  nodes.push(el('div',{'class':'legend'},FUN.map(function(t,i){return el('span',{},[el('i',{style:'background:'+FEEL[i][0]}),t])}).concat([el('span',{text:'★ しょうかいしたい'})])));
+  nodes.push(el('div',{'class':'legend'},FUN.map(function(t,i){return el('span',{},[el('i',{style:'background:'+FEEL[i][0]}),funName(i)])}).concat([el('span',{text:T('★ しょうかいしたい','★ しょうかい したい')})])));
+  nodes.push(kanaBtn(home));
   show(nodes);
 }
 function spine(b,style){
   return el('button',{type:'button','class':'book',style:paint(b)+style+(b.status==='stopped'?';opacity:.65':''),text:(b.rec?'★ ':'')+b.title,'aria-label':b.title,on:function(){bookMenu(b)}});
 }
+/* 本の厚み：ページ数に合わせる（うすすぎ・あつすぎだけ止める） */
+function thick(p,k,max){return Math.round(Math.max(20,Math.min(max,p*k)))}
 function stack(list){
   var s=el('div',{id:'stack'});
-  if(!list.length)s.appendChild(el('div',{'class':'empty',text:'読み終わった本が、ここにつみあがるよ'}));
+  if(!list.length)s.appendChild(el('div',{'class':'empty',text:T('読み終わった本が、ここにつみあがるよ','よみおわった ほんが、ここに つみあがるよ')}));
   list.forEach(function(b,i){
-    var h=Math.round(Math.max(30,Math.min(110,24+got(b)*0.18)));
+    var h=thick(got(b),0.4,200);
     s.appendChild(spine(b,'height:'+h+'px;width:'+(70+(i*37%5)*5)+'%'));
   });
   return s;
@@ -153,71 +171,71 @@ function stack(list){
 function shelves(list){
   var rows=[[]],used=0,w=($('screen').clientWidth||340)-30,x=0;
   list.forEach(function(b){
-    var t=Math.round(Math.max(30,Math.min(70,22+got(b)*0.1)));
+    var t=thick(got(b),0.35,120);
     if(x+t+2>w){rows.push([]);x=0}
     x+=t+2;rows[rows.length-1].push(spine(b,'width:'+t+'px;height:'+(130+(String(b.id).charCodeAt(String(b.id).length-1)%4)*12)+'px'));
   });
-  var out=rows.map(function(r){return el('div',{'class':'shelf'},r.length?r:[el('div',{'class':'empty',text:'本棚をうめていこう'})])});
-  out.unshift(el('div',{'class':'stat',text:'本棚 '+rows.length+'だん目'}));
+  var out=rows.map(function(r){return el('div',{'class':'shelf'},r.length?r:[el('div',{'class':'empty',text:T('本棚をうめていこう','ほんだなを うめていこう')})])});
+  out.unshift(el('div',{'class':'stat',text:T('本棚 ','ほんだな ')+rows.length+T('だん目','だんめ')}));
   return out;
 }
 
 /* ---------- 本の操作 ---------- */
 function bookMenu(b){
-  var info=md(b.start)+'から'+(b.end?md(b.end)+'まで・'+days(b.start,b.end)+'日間':'・'+days(b.start,today())+'日目');
+  var info=md(b.start)+'から'+(b.end?md(b.end)+'まで・'+days(b.start,b.end)+T('日間','にちかん'):'・'+days(b.start,today())+T('日目','にちめ'));
   var head=el('div',{'class':'card'},[el('b',{text:b.title}),el('div',{text:b.author||''}),el('div',{text:info+'・'+b.pages+'ページ'}),
-    b.status==='stopped'?el('div',{text:b.readPages+'ページまで読んだ'}):null,
-    b.fun?el('div',{text:'気持ち：'+FUN[b.fun-1]}):null,b.rec?el('div',{text:'★ 友だちにしょうかいしたい'}):null,
-    b.comment?el('div',{text:b.starter+(b.starter?'、':'')+b.comment}):null]);
+    b.status==='stopped'?el('div',{text:b.readPages+T('ページまで読んだ','ページまで よんだ')}):null,
+    b.fun?el('div',{text:T('気持ち：','きもち：')+funName(b.fun-1)}):null,b.rec?el('div',{text:T('★ 友だちにしょうかいしたい','★ ともだちに しょうかい したい')}):null,
+    b.comment?el('div',{text:starterName(b.starter)+(b.starter?'、':'')+b.comment}):null]);
   var nodes=[head];
   if(b.status==='reading'){
-    nodes.push(btn('読み終わった！',function(){review(b,'done')}),btn('読み切れなかった',function(){stopped(b)},'sub'));
+    nodes.push(btn(T('読み終わった！','よみおわった！'),function(){review(b,'done')}),btn(T('読み切れなかった','よみきれなかった'),function(){stopped(b)},'sub'));
   }else{
-    nodes.push(btn('感想をかく・なおす',function(){review(b,b.status)},'sub'),
-      btn('もう一度つづきを読む',function(){b.status='reading';b.end='';put(b);home()},'sub'));
+    nodes.push(btn(T('感想をかく・なおす','かんそうを かく・なおす'),function(){review(b,b.status)},'sub'),
+      btn(T('もう一度つづきを読む','もういちど つづきを よむ'),function(){b.status='reading';b.end='';put(b);home()},'sub'));
   }
-  nodes.push(btn('本棚にもどる',home,'sub'),btn('まちがえたので消す',function(){
-    show([el('div',{'class':'card',text:'「'+b.title+'」を消しますか？'}),btn('消す',function(){b.deleted=true;put(b);home()},'sub'),btn('消さない',function(){bookMenu(b)})]);
+  nodes.push(btn(T('本棚にもどる','ほんだなに もどる'),home,'sub'),btn(T('まちがえたので消す','まちがえたので けす'),function(){
+    show([el('div',{'class':'card',text:'「'+b.title+T('」を消しますか？','」を けしますか？')}),btn(T('消す','けす'),function(){b.deleted=true;put(b);home()},'sub'),btn(T('消さない','けさない'),function(){bookMenu(b)})]);
   },'link'));
   show(nodes);
 }
 function stopped(b){
   var inp=el('input',{inputmode:'numeric',id:'rp',value:b.readPages||''}),msg=el('p',{});
-  show([el('h2',{text:'何ページまで読んだ？'}),el('p',{text:'読んだ分も、本棚につみあがるよ。'}),inp,msg,
-    btn('これで記録する',function(){
+  show([el('h2',{text:T('何ページまで読んだ？','なんページまで よんだ？')}),el('p',{text:T('読んだ分も、本棚につみあがるよ。','よんだ ぶんも、ほんだなに つみあがるよ。')}),inp,msg,
+    btn(T('これで記録する','これで きろくする'),function(){
       var n=Math.floor(Number(inp.value));
-      if(!(n>=0&&n<=Number(b.pages))){msg.textContent='0〜'+b.pages+'の数字を入れてね。';return}
+      if(!(n>=0&&n<=Number(b.pages))){msg.textContent='0〜'+b.pages+T('の数字を入れてね。','の すうじを いれてね。');return}
       b.readPages=n;review(b,'stopped');
     }),btn('もどる',function(){bookMenu(b)},'sub')]);
 }
 function chips(list,value,onPick){
   var box=el('div',{'class':'chips'});
-  list.forEach(function(t,i){var x=btn(t,function(){
+  list.forEach(function(t,i){var x=btn(starterName(t),function(){
     var on=x.className!=='on';Array.prototype.forEach.call(box.children,function(c){c.className=''});x.className=on?'on':'';onPick(on?i+1:0)},value===i+1?'on':'');
     box.appendChild(x)});
   return box;
 }
 function review(b,next){
   var fun=b.fun||0,rec=b.rec?1:0,st=STARTERS.indexOf(b.starter)+1;
-  var ta=el('textarea',{rows:'2',maxlength:'100',placeholder:'ひとこと（書かなくてもOK）'});ta.value=b.comment||'';
+  var ta=el('textarea',{rows:'2',maxlength:'100',placeholder:T('ひとこと（書かなくてもOK）','ひとこと（かかなくても OK）')});ta.value=b.comment||'';
   var faces=el('div',{'class':'faces'});
   [2,1,0,3].forEach(function(i){
-    var x=el('button',{type:'button',text:FUN[i],style:'background:'+FEEL[i][0]+';color:'+FEEL[i][1],'class':fun===i+1?'on':'',on:function(){
+    var x=el('button',{type:'button',text:funName(i),style:'background:'+FEEL[i][0]+';color:'+FEEL[i][1],'class':fun===i+1?'on':'',on:function(){
       fun=fun===i+1?0:i+1;Array.prototype.forEach.call(faces.children,function(c){c.className=''});if(fun)x.className='on'}});
     faces.appendChild(x);
   });
   var star=btn('',function(){rec=rec?0:1;mark()},'sub');
-  function mark(){star.textContent=(rec?'★':'☆')+' 友だちにしょうかいしたい';star.className=rec?'':'sub'}
+  function mark(){star.textContent=(rec?'★':'☆')+T(' 友だちにしょうかいしたい',' ともだちに しょうかい したい');star.className=rec?'':'sub'}
   mark();
   function finish(){
     b.status=next;if(!b.end)b.end=today();
     b.fun=fun;b.rec=rec;b.comment=ta.value.trim();b.starter=b.comment&&st?STARTERS[st-1]:'';
     put(b);home();
   }
-  show([el('h2',{text:next==='done'?'読み終わったね！':'ここまで読んだね'}),
-    el('label',{'class':'h',text:'どんな気持ち？（色が本につくよ）'}),faces,star,
-    el('label',{'class':'h',text:'書き出し（えらんでもえらばなくてもOK）'}),chips(STARTERS,st,function(v){st=v}),
-    ta,btn('本棚に入れる',finish),btn('もどる',function(){bookMenu(b)},'sub')]);
+  show([el('h2',{text:next==='done'?T('読み終わったね！','よみおわったね！'):T('ここまで読んだね','ここまで よんだね')}),
+    el('label',{'class':'h',text:T('どんな気持ち？（色が本につくよ）','どんな きもち？（いろが ほんに つくよ）')}),faces,star,
+    el('label',{'class':'h',text:T('書き出し（えらんでもえらばなくてもOK）','かきだし（えらんでも えらばなくても OK）')}),chips(STARTERS,st,function(v){st=v}),
+    ta,btn(T('本棚に入れる','ほんだなに いれる'),finish),btn('もどる',function(){bookMenu(b)},'sub')]);
 }
 
 /* ---------- 本のとうろく（バーコード） ---------- */
@@ -247,7 +265,7 @@ function scan(v,id){
 }
 function addBook(){
   var msg=el('p',{}),video=el('video',{playsinline:'',autoplay:''});video.muted=true;
-  var cam=el('div',{hidden:''},[el('div',{'class':'view'},[video,el('div',{'class':'frame'})]),el('p',{text:'赤いわくに、978からはじまる方を入れてね。'})]);
+  var cam=el('div',{hidden:''},[el('div',{'class':'view'},[video,el('div',{'class':'frame'})]),el('p',{text:T('赤いわくに、978からはじまる方を入れてね。','あかい わくに、978から はじまる ほうを いれてね。')})]);
   var file=el('input',{type:'file',accept:'image/*',capture:'environment',hidden:''});
   file.onchange=function(){
     var f=file.files[0];file.value='';if(!f)return;stopCam();
@@ -256,26 +274,26 @@ function addBook(){
       var found=null,areas=[[0,0,1,1],[.1,.2,.8,.6],[.2,.3,.6,.4],[0,0,1,.55],[0,.45,1,.55]];
       [1600,1000].forEach(function(w){areas.forEach(function(a){if(!found)found=decode(img,img.width*a[0],img.height*a[1],img.width*a[2],img.height*a[3],w)})});
       URL.revokeObjectURL(url);
-      if(found)lookup(found);else msg.textContent='読めませんでした。978の方を大きくうつしてね。';
+      if(found)lookup(found);else msg.textContent=T('読めませんでした。978の方を大きくうつしてね。','よめませんでした。978の ほうを おおきく うつしてね。');
     };
-    img.onerror=function(){msg.textContent='写真がひらけませんでした。'};
+    img.onerror=function(){msg.textContent=T('写真がひらけませんでした。','しゃしんが ひらけませんでした。')};
     img.src=url;
   };
   var num=el('input',{inputmode:'numeric',maxlength:'17',placeholder:'978…'});
-  var camBtn=btn('カメラでバーコードを読む',function(){
-    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg.textContent='ここではカメラが使えません。下の方法でためしてね。';return}
+  var camBtn=btn(T('カメラでバーコードを読む','カメラで バーコードを よむ'),function(){
+    if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg.textContent=T('ここではカメラが使えません。下の方法でためしてね。','ここでは カメラが つかえません。したの やりかたで ためしてね。');return}
     stopCam();var id=run;cam.hidden=false;camBtn.hidden=true;
     navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:1920},height:{ideal:1080}}}).then(function(s){
       if(id!==run){s.getTracks().forEach(function(t){t.stop()});return}
       stream=s;video.srcObject=s;return video.play().then(function(){scan(video,id)});
-    }).catch(function(){if(id!==run)return;stopCam();cam.hidden=true;camBtn.hidden=false;msg.textContent='カメラがひらけませんでした。下の方法でためしてね。'});
+    }).catch(function(){if(id!==run)return;stopCam();cam.hidden=true;camBtn.hidden=false;msg.textContent=T('カメラがひらけませんでした。下の方法でためしてね。','カメラが ひらけませんでした。したの やりかたで ためしてね。')});
   });
-  show([el('h2',{text:'読む本をとうろくする'}),camBtn,cam,msg,
-    el('label',{'class':'btn sub'},['写真をとって読む',file]),
-    el('label',{'class':'h',text:'番号を打つ（13けた）'}),num,
-    btn('この番号でしらべる',function(){var c=num.value.replace(/\D/g,'');if(isIsbn(c))lookup(c);else msg.textContent='13けたの数字をたしかめてね。'},'sub'),
-    btn('バーコードがない本',function(){form('')},'sub'),
-    btn('本棚にもどる',home,'link')]);
+  show([el('h2',{text:T('読む本をとうろくする','よむ ほんを とうろくする')}),camBtn,cam,msg,
+    el('label',{'class':'btn sub'},[T('写真をとって読む','しゃしんを とって よむ'),file]),
+    el('label',{'class':'h',text:T('番号を打つ（13けた）','ばんごうを うつ（13けた）')}),num,
+    btn(T('この番号でしらべる','この ばんごうで しらべる'),function(){var c=num.value.replace(/\D/g,'');if(isIsbn(c))lookup(c);else msg.textContent=T('13けたの数字をたしかめてね。','13けたの すうじを たしかめてね。')},'sub'),
+    btn(T('バーコードがない本','バーコードが ない ほん'),function(){form('')},'sub'),
+    btn(T('本棚にもどる','ほんだなに もどる'),home,'link')]);
 }
 function getText(url){
   var ctl=new AbortController(),tm=setTimeout(function(){ctl.abort()},8000);
@@ -303,8 +321,8 @@ function lookup(code){
   }).catch(function(){}).then(function(){return ndl(false)}).then(function(){return shared}).then(function(p){
     fill(f.pages,p?String(p):'');
     var guess=!f.pages.value;fill(f.pages,'32');
-    f.msg.textContent=guess?(f.title.value?'':'題名は本を見て入れてね。')+'ページ数は、ためしに「32」を入れてあるよ。本とちがったら直してね。'
-      :f.title.value?'この本でいいかな？':'出てこないところは、本を見て入れてね。';
+    f.msg.textContent=guess?(f.title.value?'':T('題名は本を見て入れてね。','だいめいは ほんを みて いれてね。'))+T('ページ数は、ためしに「32」を入れてあるよ。本とちがったら直してね。','ページすうは、ためしに「32」を いれてあるよ。ほんと ちがったら なおしてね。')
+      :f.title.value?T('この本でいいかな？','この ほんで いいかな？'):T('出てこないところは、本を見て入れてね。','でてこない ところは、ほんを みて いれてね。');
   });
 }
 /* 同じ本に前に入れられたページ数。この端末になければ、スプレッドシートに聞く（なければ0） */
@@ -321,15 +339,15 @@ function sharedPages(code){
 function clean(a){return String(a||'').replace(/[,，]\s*\d{4}-(\d{4})?/g,'').trim()}
 function form(code){
   var title=el('input',{id:'title',maxlength:'100'}),author=el('input',{id:'author',maxlength:'100'}),pages=el('input',{id:'pages',inputmode:'numeric',maxlength:'4'});
-  var msg=el('p',{text:code?'本をしらべています…':'本を見て入れてね。'});
+  var msg=el('p',{text:code?T('本をしらべています…','ほんを しらべています…'):T('本を見て入れてね。','ほんを みて いれてね。')});
   var past=code?null:el('div',{});
-  show([msg,past,el('label',{'class':'h',text:'題名'}),title,el('label',{'class':'h',text:'書いた人'}),author,
-    el('label',{'class':'h',text:'ページ数（本のさいごの方を見てね）'}),pages,
-    btn('ページ数が分からない（32ページにする）',function(){pages.value='32';msg.textContent='32ページにしたよ。'},'sub'),
-    btn('この本を読みはじめる',function(){
+  show([msg,past,el('label',{'class':'h',text:T('題名','だいめい')}),title,el('label',{'class':'h',text:T('書いた人','かいた ひと')}),author,
+    el('label',{'class':'h',text:T('ページ数（本のさいごの方を見てね）','ページすう（ほんの さいごの ほうを みてね）')}),pages,
+    btn(T('ページ数が分からない（32ページにする）','ページすうが わからない（32ページに する）'),function(){pages.value='32';msg.textContent=T('32ページにしたよ。','32ページに したよ。')},'sub'),
+    btn(T('この本を読みはじめる','この ほんを よみはじめる'),function(){
       var p=Math.floor(Number(pages.value));
-      if(!title.value.trim()){msg.textContent='題名を入れてね。';return}
-      if(!(p>=1&&p<=2000)){msg.textContent='ページ数を数字で入れてね。';return}
+      if(!title.value.trim()){msg.textContent=T('題名を入れてね。','だいめいを いれてね。');return}
+      if(!(p>=1&&p<=2000)){msg.textContent=T('ページ数を数字で入れてね。','ページすうを すうじで いれてね。');return}
       put({cls:CLS,id:data.no+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),no:data.no,isbn:code,title:title.value.trim(),author:author.value.trim(),pages:p,
         status:'reading',start:today(),end:'',readPages:0,fun:0,rec:0,starter:'',comment:'',deleted:false});
       home();
@@ -348,9 +366,9 @@ function suggest(box,title,author,pages,msg){
     var q=norm(title.value),hit=list.filter(function(b){return norm(b.title).indexOf(q)>=0});
     box.textContent='';
     if(!hit.length)return;
-    box.appendChild(el('label',{'class':'h',text:'前に登録した本（あったら、おしてね）'}));
+    box.appendChild(el('label',{'class':'h',text:T('前に登録した本（あったら、おしてね）','まえに とうろくした ほん（あったら、おしてね）')}));
     box.appendChild(el('div',{'class':'chips'},hit.slice(0,12).map(function(b){return btn(b.title,function(){
-      title.value=b.title;author.value=b.author||'';pages.value=b.pages;box.textContent='';msg.textContent='この本でいいかな？';
+      title.value=b.title;author.value=b.author||'';pages.value=b.pages;box.textContent='';msg.textContent=T('この本でいいかな？','この ほんで いいかな？');
     })})));
   }
   add(own);title.oninput=draw;draw();
@@ -399,5 +417,5 @@ function detail(n,list,all,cls){
 }
 
 $('who').onclick=pickNo;
-home();sync();
+setTitle();home();sync();
 })();
