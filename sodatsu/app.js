@@ -285,6 +285,7 @@ function lookup(code){
   stopCam();
   var f=form(code),id=run;
   function fill(inp,v){if(v&&!inp.value)inp.value=v}
+  var shared=sharedPages(code);
   function ndl(again){
     return getText('https://ndlsearch.ndl.go.jp/api/opensearch?isbn='+code).then(function(x){
       var items=Array.prototype.slice.call(new DOMParser().parseFromString(x,'application/xml').getElementsByTagName('item'));
@@ -299,9 +300,22 @@ function lookup(code){
   }
   getText('https://api.openbd.jp/v1/get?isbn='+code).then(function(t){
     var d=JSON.parse(t)[0];if(d){fill(f.title,d.summary.title);fill(f.author,clean(d.summary.author))}
-  }).catch(function(){}).then(function(){return ndl(false)}).then(function(){
-    f.msg.textContent=f.title.value&&f.pages.value?'この本でいいかな？':'出てこないところは、本を見て入れてね。';
+  }).catch(function(){}).then(function(){return ndl(false)}).then(function(){return shared}).then(function(p){
+    fill(f.pages,p?String(p):'');
+    var guess=!f.pages.value;fill(f.pages,'32');
+    f.msg.textContent=guess?(f.title.value?'':'題名は本を見て入れてね。')+'ページ数は、ためしに「32」を入れてあるよ。本とちがったら直してね。'
+      :f.title.value?'この本でいいかな？':'出てこないところは、本を見て入れてね。';
   });
+}
+/* 同じ本に前に入れられたページ数。この端末になければ、スプレッドシートに聞く（なければ0） */
+function sharedPages(code){
+  var own=Object.keys(data.books).map(function(i){return data.books[i]})
+    .filter(function(b){return b.isbn===code&&!b.deleted&&Number(b.pages)!==32&&Number(b.pages)>0})
+    .sort(function(a,b){return b.updated-a.updated})[0];
+  if(!API)return Promise.resolve(own?Number(own.pages):0);
+  var wait=new Promise(function(ok){setTimeout(function(){ok(0)},8000)});
+  return Promise.race([api({action:'pages',isbn:code}).then(function(j){return Number(j.pages)||0}),wait])
+    .catch(function(){return 0}).then(function(p){return p||(own?Number(own.pages):0)});
 }
 /* 著者名についた生まれ年（,1977-）を取る */
 function clean(a){return String(a||'').replace(/[,，]\s*\d{4}-(\d{4})?/g,'').trim()}
