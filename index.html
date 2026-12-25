@@ -361,6 +361,17 @@
   .qrv .qrimg{width:min(62vh,88vw);height:min(62vh,88vw);flex:none}.qrv .qrimg svg{width:100%;height:100%;display:block}
   .qrv p{font-size:clamp(16px,3vh,30px);font-weight:700;margin:0}.qrv .qrrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
   .qrv button{border:1.5px solid var(--green);border-radius:999px;background:#fff;color:var(--green-d);font:inherit;font-weight:800;font-size:15px;padding:10px 22px;cursor:pointer}.qrv button.on{background:var(--green);color:#fff}
+  .tk{background:#fff;border:1.5px solid var(--line);border-radius:18px;padding:14px 16px 12px;margin-top:14px}
+  .tk h2{font-size:18px;font-weight:900;margin:0 0 8px;line-height:1.4}.tk h2 small{font-size:12px;font-weight:500;color:var(--sub);margin-left:8px}
+  .tkg{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+  .tkg button{border:1.5px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);font:inherit;font-weight:800;font-size:14px;padding:7px 0;cursor:pointer}
+  .tkg button[aria-pressed="true"]{background:var(--green);border-color:var(--green);color:#fff}
+  .tkl{list-style:none;margin:8px 0 0;padding:0}.tkl li+li{border-top:1px solid var(--line)}
+  .tkl button{display:grid;grid-template-columns:74px 1fr 14px;align-items:center;gap:10px;width:100%;padding:9px 2px;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+  .tkl i{font-style:normal;font-size:12px;font-weight:800;text-align:center;border-radius:999px;padding:3px 0;background:var(--pale);color:var(--green-d)}.tkl i.re{background:#fff3c4;color:#6b5200}
+  .tkl b{display:block;font-size:15px;line-height:1.4}.tkl span{display:block;font-size:12.5px;color:var(--sub);line-height:1.5}.tkl em{font-style:normal;color:var(--sub)}
+  .tkn{font-size:11.5px;color:var(--sub);margin:6px 0 0}
+  @media(min-width:760px){.tkl{display:grid;grid-template-columns:repeat(3,1fr);gap:0 18px}.tkl li+li{border-top:0}}
   .waynote{font-size:13px;color:var(--sub);margin:10px 0 14px;text-align:center}
   .oldlink{margin:8px 2px 0;font-size:12px;text-align:right}
   .oldlink a{color:var(--sub);text-decoration:underline}
@@ -570,6 +581,12 @@
   <section id="news-sec" style="padding:10px 0 0">
     <div class="wrap">
       <div class="news" id="news" hidden><h2><b class="newchip">NEW</b>新着情報</h2><ul id="newsList"></ul></div>
+      <div class="tk" id="tk" hidden>
+        <h2>3学期に使うなら<small>学年を押してください</small></h2>
+        <div class="tkg" id="tkG"></div>
+        <ul class="tkl" id="tkL"></ul>
+        <p class="tkn">時期は、教科書や学校の計画によって前後します。</p>
+      </div>
     </div>
   </section>
 
@@ -854,6 +871,31 @@ var APPS = DATA.apps || [];
     }
     ul.addEventListener("keydown", function(e){ if (e.key === "Enter") { var b = e.target.closest("[data-id]"); if (b) open(b.getAttribute("data-id")); } });
     ul.addEventListener("click", function(e){ var b = e.target.closest("[data-id]"); if (b) open(b.getAttribute("data-id")); });
+  })();
+
+  // 学期の特集（from〜to のあいだだけ出る）。[アプリid, 札, ひとこと]。札が「復習に」なら黄色
+  var TOKUSHU = { from:"2026-12-20", to:"2027-03-31", list:{
+    "1年":[["ookinakazu","1月ごろ","「大きいかず」の単元に"],["tokei","1〜2月","「なんじなんぷん」の単元に"]],
+    "2年":[["kazu1000","1〜2月","4けたの数、1000より大きい数に"],["hako","3学期","「はこの形」の単元に"]],
+    "3年":[["shosu3","1月ごろ","2学期に終わったら、復習に"],["shikaku","3学期","2学期に終わったら、復習に"],["kake21","復習に","2けた×2けたの筆算に入る前に"]],
+    "4年":[["todofuken","復習に","47都道府県を、漢字で書けるまで"],["bunsho4","復習に","どの式になるかを、図で考える"],["suukan","復習に","毎日3分、数の大きさの感覚を"]],
+    "5年":[["bunsho4","復習に","割合の土台になる「倍」の問題も"],["suukan","復習に","見積もりや、10倍・100倍を"],["kotaeru","復習に","聞かれたことに、正しく答える"]],
+    "6年":[["denki","2月ごろ","もう終わっていたら、復習に"],["rekishi","復習に","縄文から現代までの総まとめ"],["tsuki","復習に","月の形が変わるわけを3Dで"]]
+  }};
+  (function(){
+    var now = new Date(), iso = now.getFullYear() + "-" + ("0" + (now.getMonth() + 1)).slice(-2) + "-" + ("0" + now.getDate()).slice(-2);
+    if (iso < TOKUSHU.from || iso > TOKUSHU.to) return;
+    var gs = Object.keys(TOKUSHU.list);
+    function pick(g){
+      $("tkG").innerHTML = gs.map(function(x){ return '<button type="button" aria-pressed="' + (x === g) + '" data-g="' + x + '">' + x + '</button>'; }).join("");
+      $("tkL").innerHTML = TOKUSHU.list[g].map(function(t){
+        var a = APPS.filter(function(x){ return x.id === t[0]; })[0]; if (!a) return "";
+        return '<li><button type="button" data-id="' + esc(t[0]) + '"><i' + (t[1] === "復習に" ? ' class="re"' : '') + '>' + esc(t[1]) + '</i><div><b>' + esc(a.name) + '</b><span>' + esc(t[2]) + '</span></div><em>›</em></button></li>';
+      }).join("");
+    }
+    pick(gs[0]); $("tk").hidden = false;
+    $("tkG").addEventListener("click", function(e){ var b = e.target.closest("[data-g]"); if (b) { var g = b.getAttribute("data-g"); pick(g); $("tkG").querySelector('[data-g="' + g + '"]').focus({ preventScroll: true }); } });
+    $("tkL").addEventListener("click", function(e){ var b = e.target.closest("[data-id]"); if (b) open(b.getAttribute("data-id")); });
   })();
 
   function card(a){
