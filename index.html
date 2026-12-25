@@ -354,6 +354,13 @@
   .pcnote{margin:12px 2px 0;padding:10px 12px;border-radius:12px;background:#fff8dc;border:1px solid #f0dc8c;font-size:12.5px;line-height:1.6;color:var(--ink);text-align:left}
   .pcnote b{display:block;font-size:13.5px;color:var(--deep)}
   .pclink{display:block;width:100%;margin-top:8px;padding:9px 10px;border-radius:999px;border:1.5px solid var(--deep);background:#fff;color:var(--deep);font:inherit;font-weight:800;font-size:13px;cursor:pointer}
+  .qrbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:12px;padding:10px 12px;border:1.5px solid var(--green);border-radius:14px;background:#fff;color:var(--green-d);font:inherit;line-height:1.4;text-align:left;cursor:pointer}
+  .qrbtn svg{width:26px;height:26px;flex:none}.qrbtn b{display:block;font-size:14px}.qrbtn span span{font-size:11.5px;color:var(--sub)}
+  .qrv{position:fixed;inset:0;z-index:80;display:none;flex-direction:column;align-items:center;justify-content:center;gap:clamp(8px,2vh,20px);padding:16px;background:#fff;color:var(--ink);text-align:center;overflow-y:auto;font-family:"Hiragino Maru Gothic ProN","Zen Maru Gothic","Noto Sans JP",sans-serif}
+  .qrv.open{display:flex}.qrv h3{font-size:clamp(22px,4.6vh,46px);font-weight:900;line-height:1.3;margin:0;padding:0 48px}
+  .qrv .qrimg{width:min(62vh,88vw);height:min(62vh,88vw);flex:none}.qrv .qrimg svg{width:100%;height:100%;display:block}
+  .qrv p{font-size:clamp(16px,3vh,30px);font-weight:700;margin:0}.qrv .qrrow{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+  .qrv button{border:1.5px solid var(--green);border-radius:999px;background:#fff;color:var(--green-d);font:inherit;font-weight:800;font-size:15px;padding:10px 22px;cursor:pointer}.qrv button.on{background:var(--green);color:#fff}
   .waynote{font-size:13px;color:var(--sub);margin:10px 0 14px;text-align:center}
   .oldlink{margin:8px 2px 0;font-size:12px;text-align:right}
   .oldlink a{color:var(--sub);text-decoration:underline}
@@ -663,6 +670,13 @@
   <button type="button" class="flt-btn" id="fltOpen">学校のフィルターで開けないとき</button>
 </footer>
 
+<div class="qrv" id="qrv" role="dialog" aria-modal="true" aria-labelledby="qrT" aria-hidden="true">
+  <h3 id="qrT"></h3>
+  <div class="qrimg" id="qrImg"></div>
+  <p id="qrP">タブレットのカメラで うつしてね</p>
+  <div class="qrrow"><button type="button" id="qrCopy">リンクをコピー</button><button type="button" class="on" id="qrClose">とじる</button></div>
+</div>
+
 <div class="modal" id="modal" aria-hidden="true">
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="mTitle">
     <div class="sheet-head">
@@ -809,6 +823,7 @@ var APPS = DATA.apps || [];
 
   // 新着情報（上から新しい順。id があれば、押すとそのアプリの詳細が開く）
   var NEWS = [
+    {d:"2026-12-26", t:"「かんたん」のアプリに、電子黒板へ大きく映せるQRコードをつけました"},
     {d:"2026-12-25", t:"さらっと小数（3年）が143問に。どっぷり版（先生用の一覧つき）もできました", id:"shosu3"},
     {d:"2026-12-25", t:"さらっと こたえるに、どっぷり版（先生用の一覧つき）ができました", id:"kotaeru"},
     {d:"2026-12-24", t:"さらっと数感覚に、どっぷり版（先生用の一覧つき）ができました", id:"suukan"},
@@ -904,6 +919,9 @@ var APPS = DATA.apps || [];
   function act(url, cls, title, sub){
     return '<a class="act ' + cls + (url ? '' : ' off') + '" href="' + (url ? esc(url) : '#') + '"><b>' + title + '</b><span>' + (url ? sub : '準備中') + '</span></a>';
   }
+  function qrBtn(a){
+    return '<button type="button" class="qrbtn" data-id="' + esc(a.id) + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3M21 14v1M14 21h1"/></svg><span><b>QRコードを大きく映す</b><span>子どもがカメラで読むと、すぐ始められます</span></span></button>';
+  }
   function tryn(id){
     var n = COUNTS.copy["try_" + id];
     return n ? '<p class="copyn">これまでに <b>' + n + '</b>人の先生がためしました</p>' : '';
@@ -913,10 +931,10 @@ var APPS = DATA.apps || [];
     var none = function(name, only, why){ return '<div class="way none"><div class="act off"><b>' + name + '</b><span>このアプリにはありません</span></div><p><strong>このアプリは「' + only + '」だけです。</strong><br>' + why + '</p></div>'; };
     var easy, full, note;
     if (a.tryUrl) {
-      easy = '<div class="way">' + act(a.tryUrl, "main web", "かんたん（お試し版）", "ひらくだけ。ログインはいりません") + tryn(a.id) +
+      easy = '<div class="way">' + act(a.tryUrl, "main web", "かんたん（お試し版）", "ひらくだけ。ログインはいりません") + qrBtn(a) + tryn(a.id) +
         li(["コピーもデプロイもいりません", "ひらがな→漢字→特産品を体験できます", "同じタブレットなら、続きから遊べます"], ["子どもの記録を、先生がまとめて見ることはできません", "別のタブレットには、記録を引きつげません"]) + '</div>';
     } else if (a.openUrl) {
-      easy = '<div class="way">' + act(a.openUrl, "main web", "かんたん（ひらいて使う）", "ひらくだけ。ログインはいりません") + tryn(a.id) +
+      easy = '<div class="way">' + act(a.openUrl, "main web", "かんたん（ひらいて使う）", "ひらくだけ。ログインはいりません") + qrBtn(a) + tryn(a.id) +
         li([a.easyFirst || (a.fullSoon ? (a.fullSoonEasy || "ひらくだけで、作曲ができます") : "ひらくだけで、すべての機能が使えます"), "コピーもデプロイもいりません", a.easyNote || ""].filter(Boolean), a.easyNg || []) +
         (a.oldUrl ? '<p class="oldlink"><a href="' + esc(a.oldUrl) + '">' + esc(a.oldLabel || "旧版はこちら") + '</a></p>' : '') + '</div>';
     } else {
@@ -1004,13 +1022,40 @@ var APPS = DATA.apps || [];
     $("mMore").textContent = shut ? "続きを読む" : "とじる";
   });
   if (history.state && history.state.sheet) history.replaceState(null, "");
+  // 子どもに配るQRコード（電子黒板などに大きく映す）
+  var QR_BASE = "https://haruonepiece01-spec.github.io/saratto/", qrUrl = "", qrFrom = null;
+  function qrOpenNow(){ return $("qrv").classList.contains("open"); }
+  function qrShow(id){
+    var a = APPS.filter(function(x){ return x.id === id; })[0]; if (!a) return;
+    qrUrl = QR_BASE + (a.tryUrl || a.openUrl).split("?")[0].replace(/index\.html$/, "");
+    $("qrT").textContent = a.name; $("qrImg").innerHTML = ""; $("qrP").textContent = "タブレットのカメラで うつしてね"; $("qrCopy").textContent = "リンクをコピー";
+    qrFrom = document.activeElement;
+    $("qrv").classList.add("open"); $("qrv").setAttribute("aria-hidden", "false"); $("qrClose").focus();
+    history.pushState({ sheet: id, qr: 1 }, "");
+    var draw = function(){
+      var q = window.qrcode(0, "M"); q.addData(qrUrl); q.make();
+      $("qrImg").innerHTML = q.createSvgTag({ cellSize: 4, margin: 16, scalable: true });
+    };
+    if (window.qrcode) return draw();
+    var sc = document.createElement("script"); sc.src = "qr.js"; sc.onload = draw;
+    sc.onerror = function(){ sc.remove(); $("qrP").textContent = "QRコードを出せませんでした。「リンクをコピー」をお使いください。"; };
+    document.head.appendChild(sc);
+  }
+  function qrHide(){ $("qrv").classList.remove("open"); $("qrv").setAttribute("aria-hidden", "true"); if (qrFrom && qrFrom.focus) qrFrom.focus({ preventScroll: true }); }
+  $("mBody").addEventListener("click", function(e){ var b = e.target.closest(".qrbtn"); if (b) qrShow(b.getAttribute("data-id")); });
+  $("qrClose").addEventListener("click", function(){ history.back(); });
+  $("qrCopy").addEventListener("click", function(){
+    var ng = function(){ window.prompt("このリンクをコピーしてください", qrUrl); };
+    try { navigator.clipboard.writeText(qrUrl).then(function(){ $("qrCopy").textContent = "コピーしました"; }, ng); } catch (x) { ng(); }
+  });
   window.addEventListener("popstate", function(e){
+    if (qrOpenNow()) { qrHide(); if (e.state && e.state.sheet) return; }
     if (e.state && e.state.sheet) open(e.state.sheet); else hideSheet();
   });
   $("grid").addEventListener("click", function(e){ var c = e.target.closest(".card[data-id]"); if (c) open(c.getAttribute("data-id")); });
   $("mClose").addEventListener("click", close);
   $("modal").addEventListener("click", function(e){ if (e.target === $("modal")) close(); });
-  document.addEventListener("keydown", function(e){ if (e.key === "Escape") close(); });
+  document.addEventListener("keydown", function(e){ if (e.key === "Escape") { if (qrOpenNow()) history.back(); else close(); } });
 
   // 下に浮く人数は、上の人数が画面の外に出てから見せる
   (function(){
