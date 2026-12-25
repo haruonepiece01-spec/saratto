@@ -1618,7 +1618,7 @@ function svgRulerTape(mmLen) {
   const maxCm = 7;
   const pxPerMm = 6.2;
   const left = 18;
-  const w = left * 2 + maxCm * 10 * pxPerMm;
+  const w = left * 2 + maxCm * 10 * pxPerMm + 28;   // 右に「cm」の場所をあける
   const h = 108;
   const tapeW = mmLen * pxPerMm;
 
@@ -1638,7 +1638,7 @@ function svgRulerTape(mmLen) {
     <rect x="${left}" y="18" width="${tapeW}" height="24" rx="4" fill="#46b376" stroke="#1d6b42" stroke-width="2.5"/>
     <rect x="8" y="48" width="${w - 16}" height="50" rx="6" fill="#f7e3a1" stroke="#b89844" stroke-width="2.5"/>
     ${ticks}
-    <text x="${w - 18}" y="90" text-anchor="end" font-size="13" font-weight="900" fill="#77736b">cm</text>
+    <text x="${w - 15}" y="90" text-anchor="end" font-size="14" font-weight="900" fill="#77736b">cm</text>
   </svg>`;
 }
 
@@ -2049,6 +2049,155 @@ const STAGES = [
   }
 ];
 
+/* ---- 追加の問題（id は「s ステージ_通し番号」。あとから順番を入れかえないこと） ---- */
+(function addMore() {
+  const F = n => fracHtml(n, 10);
+  const T = n => Math.round(Number(n) * 10);               // 0.1 の 何こ分
+  const LT = s => `<span style="font-size:28px;color:var(--main);">${s}</span>`;
+  const add = (stage, list) => {
+    const qs = STAGES[stage - 1].questions;
+    list.forEach(q => qs.push(Object.assign({ id: `s${stage}_${qs.length + 1}`, stage }, q)));
+  };
+  const inp = (text, answer, unit, explain, more) => Object.assign({ type: 'input', text, unit: unit || '', answer, explain }, more);
+  const cho = (text, answer, others, explain, more) => Object.assign({ type: 'choice', text, choices: [answer, ...others], answer, explain }, more);
+  const ox = (text, answer, explain, more) => Object.assign({ type: 'ox', text, answer, explain }, more);
+  const sort = (items, explain) => ({ type: 'sort', text: '次の 4つの 数を、<b>小さい じゅん</b>に 並べかえましょう。', items, answer: items, explain });
+
+  /* ステージ1：表し方 */
+  const cup = (full, t, others) => cho('水の かさは 何Lですか。', `${full}.${t}L`, others,
+    full ? `1Lが ${full}つ分と、0.1Lが ${t}こ分（0.${t}L）なので ${full}.${t}L です。` : `1Lを 10等分した めもりの ${t}こ分なので 0.${t}L です。`,
+    { visual: () => svgBeakers(full, t) });
+  const tape = mm => inp('テープの 長さは 何cm といえますか。', String(mm / 10), 'cm',
+    mm < 10 ? `1mm＝0.1cm の ${mm}こ分で 0.${mm}cm です。` : `${Math.floor(mm / 10)}cm と ${mm % 10}mm です。1mm＝0.1cm なので ${mm / 10}cm に なります。`,
+    { visual: () => svgRulerTape(mm) });
+  add(1, [
+    cup(1, 6, ['0.6L', '16L', '1.4L']),
+    cup(3, 4, ['0.4L', '34L', '4.4L']),
+    cup(0, 7, ['7L', '1.7L', '0.3L']),
+    cup(2, 9, ['0.9L', '29L', '3.9L']),
+    tape(28), tape(63), tape(9), tape(47),
+    inp('7dL は 何L ですか。（小数で こたえよう）', '0.7', 'L', '1dL＝0.1L なので、7dL は 0.1L の 7こ分で 0.7L です。'),
+    inp('1L 5dL は 何L ですか。', '1.5', 'L', '1L と 0.5L を あわせて 1.5L です。'),
+    inp('0.6L は 何dL ですか。', '6', 'dL', '0.1L＝1dL なので、0.6L は 6dL です。'),
+    inp('2.4L は 何dL ですか。', '24', 'dL', '2L は 20dL、0.4L は 4dL なので、あわせて 24dL です。'),
+    inp('3cm 8mm は 何cm ですか。', '3.8', 'cm', '8mm は 0.8cm なので、あわせて 3.8cm です。'),
+    inp('6.2cm は 何mm ですか。', '62', 'mm', '6cm は 60mm、0.2cm は 2mm なので、あわせて 62mm です。'),
+    cho('0.5cm は 何mm ですか。', '5mm', ['50mm', '0.5mm', '15mm'], '0.1cm＝1mm なので、0.5cm は 5mm です。'),
+    cho(`4.7 の 小数第一位（${F(1)} の位）の 数字は どれですか。`, '7', ['4', '47', '0'], '小数点の すぐ 右の 位が 小数第一位です。4.7 では 7 です。'),
+    cho('8.1 の 一の位の 数字は どれですか。', '8', ['1', '81', '0'], '小数点の すぐ 左の 位が 一の位です。8.1 では 8 です。'),
+    ox('0.1L は、1L を 10等分した 1つ分の かさです。', '○', 'そのとおり！ 1L を 10等分した 1つ分が 0.1L です。'),
+    ox('5 は 小数です。', '×', '5 のように 小数点の ない 0、1、2、3… は 整数です。'),
+    ox('12mm ＝ 0.12cm です。', '×', '10mm＝1cm、2mm＝0.2cm なので、12mm は 1.2cm です。')
+  ]);
+
+  /* ステージ2：しくみと大きさ */
+  const gather = (n, ans) => inp(`0.1 を ${n}こ 集めた 数は いくつですか。`, ans, '',
+    n < 10 ? `0.1 の ${n}こ分なので ${ans} です。` : n % 10 === 0 ? `0.1 が 10こで 1 なので、${n}こで ${ans} です。` : n < 20 ? `0.1 が 10こで 1、のこり ${n % 10}こで 0.${n % 10} なので ${ans} です。` : `0.1 が 10こで 1 です。${Math.floor(n / 10) * 10}こで ${Math.floor(n / 10)}${n % 10 ? `、のこり ${n % 10}こで 0.${n % 10}` : ''} なので ${ans} です。`);
+  const howMany = (x, n) => inp(`${x} は、0.1 を 何こ 集めた 数ですか。`, String(n), 'こ',
+    n < 10 ? `${x} は 0.1 の ${n}こ分です。` : n < 20 ? `1 は 0.1 が 10こ、0.${n % 10} は ${n % 10}こ なので、あわせて ${n}こ です。` : `1 は 0.1 が 10こ。${Math.floor(n / 10)} は ${Math.floor(n / 10) * 10}こ${n % 10 ? `、0.${n % 10} は ${n % 10}こ なので、あわせて ${n}こ` : ''} です。`);
+  const line = (max, v, label, others) => cho(`<ruby>数直線<rt>すうちょくせん</rt></ruby>の 「${label}」に あたる 小数は どれですか。`, v, others,
+    `いちばん 小さい 1めもりは 0.1 です。${Math.floor(Number(v))} から 右へ ${T(v) % 10}めもり なので ${v} です。`,
+    { visual: () => svgNumberLine(max, Number(v), label) });
+  const sign = (s, answer, explain) => ox(`次の <ruby>不等号<rt>ふとうごう</rt></ruby>の 式は ただしいですか。<br>${LT(s)}`, answer, explain);
+  add(2, [
+    gather(13, '1.3'), gather(40, '4'), gather(7, '0.7'), gather(56, '5.6'),
+    howMany('1.9', 19), howMany('0.8', 8), howMany('5', 50), howMany('4.2', 42),
+    line(2, '0.6', 'う', ['6', '1.6', '0.5']),
+    line(2, '1.8', 'え', ['0.8', '1.2', '2.8']),
+    line(3, '2.3', 'お', ['2.7', '1.3', '3.2']),
+    line(3, '1.1', 'か', ['0.1', '1.9', '2.1']),
+    sort(['0.4', '1.2', '2', '2.1'], '一の位から くらべると、0.4 ＜ 1.2 ＜ 2 ＜ 2.1 になります。'),
+    sort(['0.7', '1.7', '3', '3.7'], '一の位から くらべると、0.7 ＜ 1.7 ＜ 3 ＜ 3.7 になります。'),
+    sort(['0', '0.1', '1', '1.1'], '0 は 0.1 より 小さい 数です。0 ＜ 0.1 ＜ 1 ＜ 1.1 になります。'),
+    sign('0.9 ＜ 1.1', '○', '0.9 は 0.1 が 9こ、1.1 は 0.1 が 11こ なので、1.1 のほうが 大きいです。'),
+    sign('4 ＞ 4.2', '×', '4 は 0.1 が 40こ、4.2 は 42こ なので、4 ＜ 4.2 が ただしいです。'),
+    sign('2.8 ＞ 2.6', '○', '一の位は おなじ 2。小数第一位を くらべると 8 のほうが 大きいです。'),
+    inp('2 と 0.7 を あわせた 数は いくつですか。', '2.7', '', '2 と 0.7 で 2.7 です。'),
+    inp('1 を 3こと、0.1 を 5こ あわせた 数は いくつですか。', '3.5', '', '1 が 3こで 3、0.1 が 5こで 0.5 なので、あわせて 3.5 です。'),
+    inp('3.8 より 0.2 大きい 数は いくつですか。', '4', '', '3.8 は 0.1 が 38こ。38＋2＝40 なので 4 です。'),
+    inp('5 より 0.1 小さい 数は いくつですか。', '4.9', '', '5 は 0.1 が 50こ。50－1＝49 なので 4.9 です。'),
+    cho('いちばん 大きい 数は どれですか。', '3.1', ['2.9', '3', '1.9'], '3 と 3.1 は 一の位が おなじ。3.1 のほうが 0.1 大きいです。')
+  ]);
+
+  /* ステージ3：小数と分数 */
+  const toDec = n => inp(`${F(n)} を 小数で 表すと いくつですか。`, `0.${n}`, '', `${F(1)}＝0.1 です。${F(n)} は その ${n}こ分なので 0.${n} です。`);
+  const toFrac = (n, others) => cho(`0.${n} を 分数で 表すと どれですか。`, F(n), others, `0.1＝${F(1)} です。0.${n} は その ${n}こ分なので ${F(n)} です。`);
+  const cmp = (a, b, ans, explain) => cho(`${a} と ${b} では、どちらが 大きいですか。`, ans, [a, b, 'おなじ', 'くらべられない'].filter(x => x !== ans), explain);
+  add(3, [
+    toDec(3), toDec(6), toDec(1), toDec(8),
+    toFrac(8, [F(18), fracHtml(1, 8), F(80)]),
+    toFrac(5, [fracHtml(1, 5), F(15), F(50)]),
+    toFrac(2, [fracHtml(1, 2), F(12), F(20)]),
+    cmp('0.9', F(7), '0.9', `${F(7)}＝0.7 なので、0.9 のほうが 大きいです。`),
+    cmp('0.3', F(3), 'おなじ', `${F(3)}＝0.3 なので、おなじ 大きさです。`),
+    cmp('0.6', F(8), F(8), `${F(8)}＝0.8 なので、${F(8)} のほうが 大きいです。`),
+    cmp('1', F(10), 'おなじ', `${F(1)} が 10こで 1 に なるので、おなじ 大きさです。`),
+    cmp('1.1', F(9), '1.1', `${F(9)}＝0.9 なので、1.1 のほうが 大きいです。`),
+    ox(`0.4 ＝ ${F(4)} である。`, '○', `0.1＝${F(1)} なので、4こ分の 0.4 と ${F(4)} は おなじ 大きさです。`),
+    ox(`0.5 ＝ ${fracHtml(1, 5)} である。`, '×', `0.5 は 0.1 が 5こ分なので ${F(5)} です。`),
+    ox(`${F(10)} ＝ 1 である。`, '○', `1 を 10等分した 10こ分なので、ちょうど 1 です。`),
+    ox(`次の 式は ただしいですか。<br>${LT('0.3 ＞ ' + F(5))}`, '×', `${F(5)}＝0.5 なので、0.3 ＜ ${F(5)} が ただしいです。`),
+    sort([F(2), '0.4', F(7), '0.9'], `${F(2)}＝0.2、${F(7)}＝0.7 なので、0.2 ＜ 0.4 ＜ 0.7 ＜ 0.9 です。`),
+    sort(['0.1', F(3), '0.6', '1'], `${F(3)}＝0.3 なので、0.1 ＜ 0.3 ＜ 0.6 ＜ 1 です。`),
+    sort([F(1), '0.5', F(6), '1.1'], `${F(1)}＝0.1、${F(6)}＝0.6 なので、0.1 ＜ 0.5 ＜ 0.6 ＜ 1.1 です。`),
+    inp(`${F(8)} は、${F(1)} を 何こ 集めた 数ですか。`, '8', 'こ', `${F(8)} は ${F(1)} の 8こ分です。`),
+    inp(`0.6 は、${F(1)} を 何こ 集めた 数ですか。`, '6', 'こ', `0.6＝${F(6)} なので、${F(1)} の 6こ分です。`),
+    inp(`${F(1)} を 7こ 集めた 数を、小数で 表すと いくつですか。`, '0.7', '', `${F(1)}＝0.1 の 7こ分なので 0.7 です。`),
+    cho('水の かさは 何Lですか。分数で えらびましょう。', F(4) + 'L', [fracHtml(1, 4) + 'L', F(6) + 'L', '4L'], `1Lを 10等分した 4こ分なので ${F(4)}L です。`, { visual: () => svgBeakers(0, 4) }),
+    cho('水の かさは 何Lですか。分数で えらびましょう。', F(9) + 'L', [F(1) + 'L', fracHtml(1, 9) + 'L', '9L'], `1Lを 10等分した 9こ分なので ${F(9)}L です。`, { visual: () => svgBeakers(0, 9) })
+  ]);
+
+  /* ステージ4：たし算・ひき算（0.1 の 何こ分で考える） */
+  const calcEx = (a, op, b, ans, unit) => `0.1 が (${T(a)}${op}${T(b)})＝${T(ans)}こ なので ${ans}${unit || ''} です。`;
+  const calc = (a, op, b, ans) => inp(`${a} ${op} ${b} の 計算を しましょう。`, ans, '', calcEx(a, op, b, ans));
+  const calcCho = (a, op, b, ans, others) => cho(`${a} ${op} ${b} の 答えは どれですか。`, ans, others, calcEx(a, op, b, ans));
+  const word = (text, a, op, b, ans, unit) => inp(text, ans, unit, `式は ${a}${op}${b}。${calcEx(a, op, b, ans, unit)}`);
+  add(4, [
+    calc('0.5', '＋', '0.3', '0.8'), calc('0.7', '＋', '0.6', '1.3'), calc('0.4', '＋', '0.6', '1'),
+    calc('1.2', '＋', '0.5', '1.7'), calc('2.6', '＋', '0.7', '3.3'), calc('3', '＋', '0.8', '3.8'),
+    calc('0.9', '－', '0.4', '0.5'), calc('1.5', '－', '0.3', '1.2'), calc('1.4', '－', '0.6', '0.8'),
+    calc('1', '－', '0.7', '0.3'), calc('2.3', '－', '0.5', '1.8'), calc('4', '－', '0.9', '3.1'),
+    calcCho('0.9', '＋', '0.8', '1.7', ['17', '0.17', '1.1']),
+    calcCho('1.1', '－', '0.4', '0.7', ['1.5', '0.3', '7']),
+    calcCho('2', '－', '0.2', '1.8', ['0', '2.2', '1.2']),
+    ox(`次の 計算は ただしいですか。<br>${LT('0.6 ＋ 0.7 ＝ 0.13')}`, '×', '0.1 が (6＋7)＝13こ なので、ただしい 答えは 1.3 です。'),
+    ox(`次の 計算は ただしいですか。<br>${LT('1.6 － 0.9 ＝ 0.7')}`, '○', '0.1 が (16－9)＝7こ なので 0.7 です。'),
+    ox(`次の 計算は ただしいですか。<br>${LT('5 ＋ 0.3 ＝ 0.8')}`, '×', '5 は 0.1 が 50こ。50＋3＝53 なので、ただしい 答えは 5.3 です。'),
+    word('テープが 1.4m あります。0.6m つかうと、のこりは 何mに なりますか。', '1.4', '－', '0.6', '0.8', 'm'),
+    word('牛にゅうが 0.7L と 0.5L あります。あわせて 何Lに なりますか。', '0.7', '＋', '0.5', '1.2', 'L'),
+    word('水が 1L あります。0.3L 飲むと、のこりは 何Lに なりますか。', '1', '－', '0.3', '0.7', 'L'),
+    word('0.4kg の かごに、みかんを 1.8kg 入れました。ぜんぶで 何kgに なりますか。', '0.4', '＋', '1.8', '2.2', 'kg'),
+    word('青い ひもは 1.7m、赤い ひもは 0.9m です。ちがいは 何mですか。', '1.7', '－', '0.9', '0.8', 'm')
+  ]);
+
+  /* ステージ5：筆算 */
+  const H = '<ruby>筆算<rt>ひっさん</rt></ruby>';
+  function hisEx(a, op, b, ans, unit) {
+    const [a1, a0] = [Math.floor(T(a) / 10), T(a) % 10], [b1, b0] = [Math.floor(T(b) / 10), T(b) % 10];
+    const zero = [a, b].filter(x => !x.includes('.')).map(x => `${x} を ${x}.0 と 考えます。`).join('');
+    let s;
+    if (op === '＋') s = a0 + b0 >= 10 ? `${a0}＋${b0}＝${a0 + b0} で、一の位に 1 くり上がります。` : `位を そろえて、右の 位から ${a0}＋${b0}＝${a0 + b0}、${a1}＋${b1}＝${a1 + b1} と 計算します。`;
+    else s = a0 < b0 ? `一の位から 1 くり下げて ${a0 + 10}－${b0}＝${a0 + 10 - b0}。` : `位を そろえて、右の 位から ${a0}－${b0}＝${a0 - b0}、${a1}－${b1}＝${a1 - b1} と 計算します。`;
+    const tail = !ans.includes('.') ? `${ans}.0 の 0 を けして、` : ans.startsWith('0.') ? '一の位の 0 を わすれずに かいて、' : '';
+    return `${zero}${s}${tail}答えは ${ans}${unit || ''} です。`;
+  }
+  const his = (a, op, b, ans) => inp(`${H}で 計算しましょう。`, ans, '', hisEx(a, op, b, ans), { padHissan: { a, op, b } });
+  const hisBlank = (a, op, b, ans) => inp(`${a} ${op} ${b} を ${H}で 計算しましょう。`, ans, '', hisEx(a, op, b, ans), { padHissan: { a: '', op, b: '' } });
+  const hisWord = (text, a, op, b, ans, unit) => inp(text, ans, unit, `式は ${a}${op}${b}。${hisEx(a, op, b, ans, unit)}`, { padHissan: { a: '', op: '', b: '' } });
+  add(5, [
+    his('2.4', '＋', '3.5', '5.9'), his('4.7', '＋', '2.6', '7.3'), his('6.8', '＋', '3.7', '10.5'), his('5.9', '＋', '1.6', '7.5'),
+    his('8.4', '－', '2.3', '6.1'), his('7.2', '－', '3.9', '3.3'), his('9.1', '－', '6.4', '2.7'), his('4.5', '－', '3.8', '0.7'),
+    hisBlank('6', '＋', '2.7', '8.7'), hisBlank('3.4', '＋', '8', '11.4'), hisBlank('2.7', '＋', '1.3', '4'),
+    hisBlank('8', '－', '3.6', '4.4'), hisBlank('9.3', '－', '5', '4.3'), hisBlank('6.5', '－', '2.5', '4'),
+    ox('ゆいさんの 筆算は ただしいですか。', '○', '6＋7＝13 で 一の位に 1 くり上がって、答えは 7.3 です。', { visual: () => hissanHtml('4.6', '＋', '2.7', '7.3') }),
+    ox('はるさんの 筆算は ただしいですか。', '×', '一の位から 1 くり下げたので、一の位は 5－1－1＝3。ただしい 答えは 3.5 です。', { visual: () => hissanHtml('5.2', '－', '1.7', '4.5') }),
+    ox('そうさんの 筆算は ただしいですか。', '×', '5 は 一の位なので 8 の 下に かきます。ただしい 答えは 3.4 です。', { visual: () => hissanHtml('8.4', '－', '5', '7.9') }),
+    hisWord('家から 駅まで 3.8km、駅から 公園まで 2.5km です。家から 駅を 通って 公園まで 何kmですか。', '3.8', '＋', '2.5', '6.3', 'km'),
+    hisWord('リボンが 5m あります。1.8m つかうと、のこりは 何mに なりますか。', '5', '－', '1.8', '3.2', 'm'),
+    hisWord('犬の 重さは 4.3kg、ねこの 重さは 2.7kg です。ちがいは 何kgですか。', '4.3', '－', '2.7', '1.6', 'kg')
+  ]);
+})();
+
 /* 全問題をIDで引ける辞書 */
 const QUESTION_MAP = {};
 STAGES.forEach(st => st.questions.forEach(q => { QUESTION_MAP[q.id] = q; }));
@@ -2230,11 +2379,24 @@ function shuffle(arr) {
   return a;
 }
 
+/** 5問えらぶ。画面をひらいている間は、まだ出ていない問題を先に出す */
+const _shown = {};
+function pickFive(stage) {
+  let seen = _shown[stage.id] || [];
+  const fresh = shuffle(stage.questions.filter(q => !seen.includes(q.id))).slice(0, 5);
+  if (fresh.length < 5) {
+    seen = [];
+    fresh.push(...shuffle(stage.questions.filter(q => !fresh.includes(q))).slice(0, 5 - fresh.length));
+  }
+  _shown[stage.id] = seen.concat(fresh.map(q => q.id));
+  return shuffle(fresh);
+}
+
 /** ステージ開始 */
 function startStage(stageId) {
   const st = STAGES.find(s => s.id === stageId);
   if (!st) return;
-  const picked = shuffle(st.questions).slice(0, 5);
+  const picked = pickFive(st);
   quiz = {
     mode: 'stage',
     stageId: st.id,
