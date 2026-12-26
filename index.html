@@ -531,11 +531,10 @@
   @font-face{font-family:"SarattoRounded";src:url("brand/rounded.woff2") format("woff2");font-weight:900;font-display:swap}
   .brand,.catch,.logo,.sec-head h2{font-family:"SarattoRounded","Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif;font-weight:900}
   .hero{padding:46px 0 26px}
-  .brand{font-size:clamp(44px,12.4vw,104px);line-height:1.15;letter-spacing:-.01em;color:var(--deep)}
+  .brand{font-size:clamp(44px,12.4vw,104px);line-height:1.15;letter-spacing:-.01em;color:var(--ink)}
   .bw{display:inline-flex;white-space:nowrap}
-  .sw{position:relative;color:var(--green)}
-  .sw::after{content:"";position:absolute;left:1%;right:-2%;bottom:-.17em;height:.2em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 34' preserveAspectRatio='none'%3E%3Cpath d='M8 22C70 4 128 6 186 17c62 12 134 12 206-7' fill='none' stroke='%23FFD84D' stroke-width='15' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat;animation:swoosh .9s .15s cubic-bezier(.3,.7,.2,1) both}
-  @keyframes swoosh{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+  .sw{background:linear-gradient(var(--yellow),var(--yellow)) 0 88%/100% 36% no-repeat;animation:marker .8s .15s cubic-bezier(.3,.7,.2,1) both}
+  @keyframes marker{from{background-size:0 36%}to{background-size:100% 36%}}
   .catch{font-size:clamp(16.5px,2.6vw,27px);line-height:1.5;margin:26px 0 0;color:var(--ink)}
   .me{flex-direction:row;gap:10px;margin:16px auto 0;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 18px 5px 5px;box-shadow:var(--shadow);text-align:left}
   .me:hover{border-color:var(--ink)}
