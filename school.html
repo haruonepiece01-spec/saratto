@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学校で使う先生へ｜記録の行き先・外部とのつながり・許可の依頼文｜さらっとアプリ</title>
+<meta name="description" content="さらっとアプリを学校で使う前に確かめたいことをまとめました。子どもの記録がどこに残るか、どこと通信するか、学校のフィルターで開けないときの依頼文、使い方の決まり。">
+<link rel="canonical" href="https://haruonepiece01-spec.github.io/saratto/school.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="学校で使う先生へ｜さらっとアプリ">
+<meta property="og:description" content="子どもの記録の行き先、外部とのつながり、フィルターの依頼文をまとめました。">
+<meta property="og:site_name" content="さらっとアプリ">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='17' fill='%231E8A5E'/%3E%3Cpath d='M15 23h34' stroke='%23fff' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M14 43c8-8 14 6 22 0 5-4 9-5 14-1' stroke='%23FFD84D' stroke-width='7' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<link rel="preload" href="brand/rounded.woff2" as="font" type="font/woff2" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#FAF8F4;--ink:#1D211F;--sub:#5F6662;--line:#E6E2DA;--green:#1E8A5E;--green-d:#156B48;--pale:#E9F4EE;--yellow:#FFD84D;--shadow:0 1px 2px rgba(29,33,31,.05),0 8px 24px rgba(29,33,31,.07)}
+  @font-face{font-family:"SarattoRounded";src:url("brand/rounded.woff2") format("woff2");font-weight:900;font-display:swap}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth;scroll-padding-top:16px}
+  body{font-family:"Noto Sans JP",system-ui,sans-serif;background:var(--bg);color:var(--ink);line-height:1.8;font-size:15.5px;-webkit-font-smoothing:antialiased}
+  a{color:var(--green-d)}
+  .wrap{max-width:760px;margin:0 auto;padding:0 20px}
+  header{padding:16px 0}
+  header .wrap{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .logo{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-size:17px}
+  .logo svg{width:28px;height:28px}
+  .back{font-size:13.5px;font-weight:700;text-decoration:none;border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px}
+  .logo,h1,h2{font-family:"SarattoRounded","Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif;font-weight:900}
+  h1{font-size:clamp(28px,8vw,44px);line-height:1.35;margin:22px 0 10px}
+  h1 span{background:linear-gradient(transparent 62%,var(--yellow) 62%)}
+  .lead{color:var(--sub);margin-bottom:22px}
+  .key{display:grid;gap:10px;grid-template-columns:repeat(3,1fr);margin-bottom:12px}
+  .key div,.box{background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+  .key div{padding:16px}
+  .key b{display:block;font-size:16px;line-height:1.5;margin-bottom:4px}
+  .key span{display:block;font-size:13.5px;color:var(--sub);line-height:1.7}
+  section{padding-top:38px}
+  h2{font-size:23px;line-height:1.45;margin-bottom:12px}
+  h3{font-size:16.5px;line-height:1.5}
+  .box{padding:18px;margin-bottom:12px}
+  .box p+p,.box p+ul,.box h3+p,.box h3+ul,.box ul+p{margin-top:8px}
+  .two{display:grid;gap:12px;grid-template-columns:1fr 1fr}
+  .two .box{margin:0}
+  .badge{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:3px 12px;margin-bottom:8px;background:var(--pale);color:var(--green-d)}
+  .badge.y{background:#FFF1BF;color:#5C4700}
+  ul{padding-left:1.2em}
+  li+li{margin-top:6px}
+  dl.rows{display:grid;gap:0}
+  dl.rows>div{padding:14px 0;border-top:1px solid var(--line)}
+  dl.rows>div:first-child{border-top:0;padding-top:0}
+  dl.rows>div:last-child{padding-bottom:0}
+  dt{font-weight:700}
+  dd{color:var(--sub);font-size:14.5px}
+  .chk{list-style:none;padding:0}
+  .chk label{display:flex;gap:12px;align-items:flex-start;padding:10px 0;cursor:pointer}
+  .chk li+li{margin:0;border-top:1px solid var(--line)}
+  .chk input{width:22px;height:22px;flex:none;margin-top:3px;accent-color:var(--green)}
+  .chk small{display:block;color:var(--sub);font-size:13.5px;line-height:1.7}
+  code{font:inherit;font-weight:700;overflow-wrap:anywhere}
+  pre{white-space:pre-wrap;overflow-wrap:anywhere;background:#F5F3EE;border:1px solid var(--line);border-radius:14px;padding:14px;font:inherit;font-size:14px;line-height:1.8;margin:10px 0}
+  .btn{font:inherit;font-weight:700;font-size:15px;border:0;border-radius:12px;padding:11px 20px;min-height:46px;background:var(--green);color:#fff;box-shadow:0 4px 0 var(--green-d);cursor:pointer;text-decoration:none;display:inline-block}
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--green-d)}
+  .row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .cp{font:inherit;font-size:13.5px;font-weight:700;border:1.5px solid var(--green);color:var(--green-d);background:#fff;border-radius:999px;padding:7px 14px;cursor:pointer}
+  .small{font-size:13.5px;color:var(--sub)}
+  footer{margin-top:48px;border-top:1px solid var(--line);padding:26px 0 40px;font-size:13.5px;color:var(--sub);text-align:center}
+  :focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+  @media(max-width:620px){.key,.two{grid-template-columns:1fr}}
+  @media print{header .back,.btn,.cp{display:none}.box,.key div{box-shadow:none;break-inside:avoid}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="logo" href="./"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='17' fill='%231E8A5E'/%3E%3Cpath d='M15 23h34' stroke='%23fff' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M14 43c8-8 14 6 22 0 5-4 9-5 14-1' stroke='%23FFD84D' stroke-width='7' stroke-linecap='round' fill='none'/%3E%3C/svg%3E" width="28" height="28" alt=""><span>さらっとアプリ</span></a><a class="back" href="./#apps">アプリ一覧へ</a></div></header>
+<main class="wrap">
+  <h1><span>学校で使う先生へ</span></h1>
+  <p class="lead">子どもに配る前に気になることを、つくった本人がまとめました。管理職やICT担当の先生に見せるときにも使ってください。</p>
+
+  <div class="key">
+    <div><b>名前を入れずに使えます</b><span>子どもが使うのは、出席番号だけです。</span></div>
+    <div><b>子どもの記録は、つくった人に届きません</b><span>その端末か、先生のGoogleドライブに残ります。</span></div>
+    <div><b>子どもの登録はいりません</b><span>メールアドレスもパスワードも聞きません。</span></div>
+  </div>
+
+  <section id="kiroku">
+    <h2>子どもの記録は、どこに残る？</h2>
+    <p style="margin-bottom:12px">始め方によって、残る場所がちがいます。</p>
+    <div class="two">
+      <div class="box"><span class="badge">かんたん</span><h3>その端末の中だけ</h3>
+        <p>点数やメダルは、使ったタブレットのブラウザに残ります。先生がまとめて見ることはできません。</p>
+        <p>1台を何人かで使うと、前の人の記録が見えることがあります。</p></div>
+      <div class="box"><span class="badge y">どっぷり</span><h3>先生のGoogleドライブ</h3>
+        <p>先生がひな形をコピーして使います。記録は、先生のスプレッドシートにたまります。</p>
+        <p>そのシートを開けるのは、先生と、先生が共有した人だけです。</p></div>
+    </div>
+    <div class="box" style="margin-top:12px"><h3>「かんたん」の記録が消えるとき</h3>
+      <ul>
+        <li>ブラウザの履歴やサイトのデータを消したとき</li>
+        <li>ちがう端末や、ちがうブラウザで開いたとき（記録がないように見えます）</li>
+        <li>プライベートモードで使ったとき</li>
+        <li>iPadのSafariで、長い間ひらかなかったとき</li>
+      </ul>
+      <p>長く続けて使う学習や、評価の参考にしたい記録には「どっぷり」が向いています。</p></div>
+  </section>
+
+  <section id="tsunagari">
+    <h2>どこと通信する？</h2>
+    <div class="box"><dl class="rows">
+      <div><dt>文字の形（Google Fonts）</dt><dd>多くのアプリが、読みやすい文字を表示するために読みこみます。</dd></div>
+      <div><dt>画面づくりの部品（Tailwind CSS・cdnjs）</dt><dd>「月と太陽」「地層のでき方」「さらっと作曲」だけが読みこみます。</dd></div>
+      <div><dt>利用人数の集計（Googleの仕組み）</dt><dd>トップページだけです。端末ごとのでたらめな番号と、どのアプリを押したかを数えます。名前は集めません。</dd></div>
+      <div><dt>「先生の声」</dt><dd>先生が自分で書いて送ったときだけ、つくった人に届きます。子どもの名前や学校名は書かないでください。</dd></div>
+      <div><dt>プロフィールの写真（X）</dt><dd>トップページだけです。</dd></div>
+    </dl>
+    <p class="small" style="margin-top:12px">「かんたん」では、答えや点数、手書きを外に送りません。広告はなく、アプリの中でAIも使っていません。「どっぷり」は、先生のGoogleアカウントの中で動きます。</p></div>
+  </section>
+
+  <section id="check">
+    <h2>子どもに配る前のチェック</h2>
+    <div class="box"><ul class="chk">
+      <li><label><input type="checkbox"><span>子どもの端末で開いてみた<small>先生のパソコンで開けても、子どもの端末では止められていることがあります。</small></span></label></li>
+      <li><label><input type="checkbox"><span>先生が最後までやってみた<small>個人がつくったアプリです。問題や答えにまちがいがないか、先生の目でも見てください。</small></span></label></li>
+      <li><label><input type="checkbox"><span>「かんたん」と「どっぷり」のどちらで使うか決めた<small>途中で変えると、記録は引きつがれません。</small></span></label></li>
+      <li><label><input type="checkbox"><span>学校や教育委員会の決まりを確かめた<small>外のサイトやGoogleドライブの使い方は、自治体によってちがいます。</small></span></label></li>
+    </ul></div>
+  </section>
+
+  <section id="filter">
+    <h2>学校のフィルターで開けないとき</h2>
+    <div class="box">
+      <p>ICT担当の先生に、次の住所の許可をお願いしてください。</p>
+      <div class="row" style="margin-top:10px"><code>haruonepiece01-spec.github.io</code><button type="button" class="cp" data-copy="haruonepiece01-spec.github.io">コピー</button></div>
+      <p class="small" style="margin-top:8px">文字がくずれるときや、「月と太陽」「地層のでき方」「さらっと作曲」が動かないときは、依頼文の「あわせて」の住所も必要です。</p>
+      <pre id="msg">お疲れさまです。
+小学生向けの学習サイト「さらっとアプリ」を授業で使うため、学校のフィルターで次の住所を許可していただけないでしょうか。
+
+・haruonepiece01-spec.github.io（教材の本体）
+
+あわせて、次の住所も許可していただけると、すべてのアプリが正しく表示されます。
+・fonts.googleapis.com と fonts.gstatic.com（文字の表示）
+・cdn.tailwindcss.com と cdnjs.cloudflare.com（一部のアプリの画面表示）
+
+子どもの登録はなく、名前も入力しません。記録の行き先などは、次のページにまとまっています。
+https://haruonepiece01-spec.github.io/saratto/school.html
+
+よろしくお願いします。</pre>
+      <button type="button" class="btn" data-from="msg">依頼文をコピー</button>
+    </div>
+    <p class="small">「どっぷり」は、このほかに script.google.com と script.googleusercontent.com を使います。学校のGoogleアカウントの設定で止められることもあります。</p>
+  </section>
+
+  <section id="kimari">
+    <h2>使い方の決まり</h2>
+    <div class="two">
+      <div class="box"><h3>ご自由にどうぞ（連絡はいりません）</h3><ul>
+        <li>授業、宿題、家庭学習で使う</li>
+        <li>学年や校内の先生に紹介する</li>
+        <li>学級通信や学校のサイトにリンクをのせる</li>
+        <li>研修や発表で画面を見せる</li>
+        <li>「どっぷり」を、自分の学級に合わせて直して使う</li></ul></div>
+      <div class="box"><h3>ごえんりょください</h3><ul>
+        <li>アプリや、直したものを売る</li>
+        <li>自分がつくったものとして配る</li>
+        <li>ファイルを別のサイトにのせて配る（リンクでの紹介をお願いします）</li></ul></div>
+    </div>
+  </section>
+
+  <section id="komatta">
+    <h2>こまったとき</h2>
+    <div class="box"><p>まちがいを見つけたときや、動かないときは教えてください。トップページで各アプリのカードを開くと「先生の声をおしえてください」があります。<a href="https://x.com/nagi_teacher01" target="_blank" rel="noopener">XのDM</a>でも受けつけています。</p>
+    <p>授業の合間につくっているので、返事に時間がかかることがあります。内容の変更や、公開をやめるアプリが出ることもあります。</p></div>
+    <p style="text-align:center;margin-top:20px"><a class="btn" href="./#apps">アプリをえらぶ</a></p>
+  </section>
+</main>
+<footer><div class="wrap">つくった人：ひろき（小学校教員）<br>このページの内容は、2026年12月26日のものです。</div></footer>
+<script>
+document.addEventListener("click",function(e){
+  var b=e.target.closest("[data-copy],[data-from]");if(!b)return;
+  var t=b.dataset.copy||document.getElementById(b.dataset.from).textContent,o=b.dataset.o||(b.dataset.o=b.textContent);
+  function done(ok){b.textContent=ok?"コピーしました":"長押しでコピーしてください";setTimeout(function(){b.textContent=o},2500)}
+  if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(t).then(function(){done(true)},function(){done(false)});else done(false);
+});
+</script>
+</body>
+</html>
