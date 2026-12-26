@@ -558,7 +558,8 @@
   .kyu a{display:inline-block;background:#1E8A5E;color:#fff;text-decoration:none;font-weight:900;font-size:clamp(18px,5.4vw,24px);border-radius:16px;padding:14px 24px;box-shadow:0 5px 0 #156B48}
   .kyu small{display:block;margin-top:16px;font-size:13.5px;line-height:1.7}
 </style>
-<div class="kyu"><b>ここは旧サイトです</b><p>新しいアプリや直したところは、<br>新サイトにのせていきます。</p><a href="https://saratto-app.com/" target="_self">新サイトをひらく</a><small>いま使っているアプリと記録は、<br>このまま旧サイトでも使えます。</small></div>
+<div class="kyu"><b>ここは旧サイトです</b><p>新しいアプリや直したところは、<br>新サイトにのせていきます。</p><a id="kyuGo" href="https://saratto-app.com/" target="_self">新サイトをひらく</a><small>いま使っているアプリと記録は、<br>このまま旧サイトでも使えます。</small></div>
+<script>document.getElementById("kyuGo").addEventListener("click",function(){try{var v=localStorage.getItem("hako_vid")||"";if(/^[a-z0-9]{8,40}$/.test(v))this.href="https://saratto-app.com/#v="+v+(localStorage.getItem("hako_me")==="1"?".me":"")}catch(e){}});</script>
 
 
 <button type="button" class="topbar" id="newBand" hidden><b>NEW</b><strong id="topNew"></strong><i>見る ›</i></button>
