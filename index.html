@@ -4,14 +4,17 @@
 <meta charset="utf-8">
 <base target="_blank">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>さらっとアプリ箱｜教室で使える小学校の学習アプリ</title>
-<meta name="description" content="教室で生まれた、小学校1〜6年の学習アプリを集めた入口ページです。算数・社会・理科などの練習アプリを、ひらくだけで試せます。学級で使うときは、ひな形をコピーして使えます。">
+<title>さらっとアプリ｜小学校の先生がつくる学習アプリ（1〜6年）</title>
+<meta name="description" content="「さらっとアプリ」は、現役の小学校教員がつくる、小学校1〜6年の学習アプリのサイトです。算数・社会・理科などの練習アプリを、ひらくだけで試せます。学級で使うときは、ひな形をコピーして使えます。">
 <meta name="google-site-verification" content="jZlIhvYguogwCuGcGFx7q9Xjunzm75P2aqqEwq79PjQ" />
 <link rel="canonical" href="https://haruonepiece01-spec.github.io/saratto/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="さらっとアプリ箱｜教室で使える小学校の学習アプリ">
+<meta property="og:title" content="さらっとアプリ｜小学校の先生がつくる学習アプリ（1〜6年）">
 <meta property="og:description" content="教室で生まれた小学校1〜6年の学習アプリ。ひらくだけで試せます。">
+<meta property="og:site_name" content="さらっとアプリ">
 <meta property="og:url" content="https://haruonepiece01-spec.github.io/saratto/">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='17' fill='%231E8A5E'/%3E%3Cpath d='M15 23h34' stroke='%23fff' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M14 43c8-8 14 6 22 0 5-4 9-5 14-1' stroke='%23FFD84D' stroke-width='7' stroke-linecap='round' fill='none'/%3E%3C/svg%3E">
+<link rel="preload" href="brand/rounded.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
@@ -524,6 +527,28 @@
   .stv-nav .nx{background:var(--green);border-color:var(--green);color:#fff;box-shadow:0 3px 0 var(--green-d)}
   @media (prefers-reduced-motion:reduce){.stv-slide{animation:none}}
   /* STORY-ENTRANCE:END css */
+  /* 看板（2026-12-26 名前を「さらっとアプリ」に） */
+  @font-face{font-family:"SarattoRounded";src:url("brand/rounded.woff2") format("woff2");font-weight:900;font-display:swap}
+  .brand,.catch,.logo,.sec-head h2{font-family:"SarattoRounded","Hiragino Maru Gothic ProN","Noto Sans JP",sans-serif;font-weight:900}
+  .hero{padding:46px 0 26px}
+  .brand{font-size:clamp(44px,12.4vw,104px);line-height:1.15;letter-spacing:-.01em;color:var(--deep)}
+  .bw{display:inline-flex;white-space:nowrap}
+  .sw{position:relative;color:var(--green)}
+  .sw::after{content:"";position:absolute;left:1%;right:-2%;bottom:-.17em;height:.2em;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 34' preserveAspectRatio='none'%3E%3Cpath d='M8 22C70 4 128 6 186 17c62 12 134 12 206-7' fill='none' stroke='%23FFD84D' stroke-width='15' stroke-linecap='round'/%3E%3C/svg%3E") center/100% 100% no-repeat;animation:swoosh .9s .15s cubic-bezier(.3,.7,.2,1) both}
+  @keyframes swoosh{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+  .catch{font-size:clamp(16.5px,2.6vw,27px);line-height:1.5;margin:26px 0 0;color:var(--ink)}
+  .me{flex-direction:row;gap:10px;margin:16px auto 0;background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 18px 5px 5px;box-shadow:var(--shadow);text-align:left}
+  .me:hover{border-color:var(--ink)}
+  .me-av{width:44px;height:44px;font-size:18px;box-shadow:none;flex:none}
+  .me-name{display:block;border:0;box-shadow:none;padding:0;background:none;line-height:1.35}
+  .me-name b{display:block;font-size:15px}
+  .me-name small{display:block;font-size:11.5px;font-weight:500}
+  .search{margin-top:20px}
+  .lead{margin-top:22px;font-size:14.5px;text-wrap:balance}
+  .trust{margin-top:24px}
+  .box-ic{box-shadow:none;background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='17' fill='%231E8A5E'/%3E%3Cpath d='M15 23h34' stroke='%23fff' stroke-width='7' stroke-linecap='round'/%3E%3Cpath d='M14 43c8-8 14 6 22 0 5-4 9-5 14-1' stroke='%23FFD84D' stroke-width='7' stroke-linecap='round' fill='none'/%3E%3C/svg%3E") center/100% 100%}
+  .box-ic::before,.box-ic::after{display:none}
+  @media (max-width:600px){.hero{padding:34px 0 14px}.catch{margin-top:20px}.logo{font-size:15.5px}.lead{font-size:13.5px;margin-top:16px}}
 </style>
 </head>
 <body>
@@ -532,7 +557,7 @@
 
 <header>
   <div class="nav">
-    <a class="logo" href="#top" target="_self"><span class="box-ic"></span>さらっとアプリ箱</a>
+    <a class="logo" href="#top" target="_self"><span class="box-ic"></span>さらっとアプリ</a>
     <nav class="nav-links">
       <a href="#apps" target="_self">アプリ一覧</a>
       <a href="#how" target="_self" class="hide-sm">はじめかた</a>
@@ -545,13 +570,12 @@
 <main id="top">
   <div class="hero">
     <div class="wrap reveal">
+      <h1 class="brand"><span class="bw"><span class="sw">さらっと</span><span>アプリ</span></span></h1>
+      <p class="catch">教室の「あと5分」を、さらっと学びに。</p>
       <a class="me" id="meLink" href="#">
-        <span class="me-av"><img src="https://pbs.twimg.com/profile_images/1784517801811857408/uzJzJlNR_200x200.jpg" alt="ひろき" onerror="this.replaceWith('ひ')"><i class="box-ic"></i></span>
-        <span class="me-name"><b>ひろき</b><small>@nagi_teacher01</small></span>
+        <span class="me-av"><img src="https://pbs.twimg.com/profile_images/1784517801811857408/uzJzJlNR_200x200.jpg" alt="" onerror="this.replaceWith('ひ')"></span>
+        <span class="me-name"><small>現役の小学校教員がつくっています</small><b>ひろき</b></span>
       </a>
-      <span class="eyebrow">現役の小学校教員がつくる、学習アプリ</span>
-      <h1>教室の「あと5分」を、<br><span class="hl">さらっと</span>学びに。</h1>
-      <p class="lead">4年生の教室で生まれたアプリを、全国の先生へ。多くは<b>ひらくだけ</b>で試せます。記録を残して学級で使うときは、ひな形のスプレッドシートを1つコピーします。</p>
       <div class="visits-top" id="visitsTop" title="同じ端末は1人と数えた目安です。名前などは記録しません"></div>
       <form class="search" id="searchForm" target="_self">
         <svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
@@ -559,6 +583,7 @@
         <button class="btn main" type="submit">検索</button>
       </form>
       <div class="quick" id="quick"></div>
+      <p class="lead">多くは<b>ひらくだけ</b>で試せます。記録を残して学級で使うときは、ひな形を1つコピーします。</p>
       <div class="trust">
         <div><span class="ti"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6-9 6-9-6z"/><path d="M7 12.5V17c3 2 7 2 10 0v-4.5"/></svg></span><p><b>教室で生まれた</b><span>先生の声で育てていく</span></p></div>
         <div><span class="ti"><svg viewBox="0 0 24 24"><path d="M20 12v8H4v-8"/><path d="M2 7h20v5H2z"/><path d="M12 22V7"/><path d="M12 7c-2-4-6-4-6-1.5S10 7 12 7zM12 7c2-4 6-4 6-1.5S14 7 12 7z"/></svg></span><p><b>無料のアプリ <span id="statFree" style="font-size:15px;color:var(--ink)">1</span>個</b><span>多くはひらくだけ</span></p></div>
@@ -682,7 +707,7 @@
 
 <div class="visits" id="visits" title="同じ端末は1人と数えた目安です。名前などは記録しません"></div>
 <footer>
-  <div class="logo"><span class="box-ic"></span>さらっとアプリ箱</div>
+  <div class="logo"><span class="box-ic"></span>さらっとアプリ</div>
   <p>つくった人：ひろき（小学校教員）　｜　ご感想・ご要望は、各アプリのカードの下にある「先生の声をおしえてください」から送れます（XのDMでもOK）</p>
   <button type="button" class="flt-btn" id="fltOpen">学校のフィルターで開けないとき</button>
 </footer>
@@ -840,6 +865,7 @@ var APPS = DATA.apps || [];
 
   // 新着情報（上から新しい順。id があれば、押すとそのアプリの詳細が開く）
   var NEWS = [
+    {d:"2026-12-26", t:"サイトの名前が「さらっとアプリ」になりました（前の名前は「さらっとアプリ箱」）"},
     {d:"2026-12-26", t:"さらっと小数のかけ算わり算（4年・算数）を追加しました", id:"shosu4"},
     {d:"2026-12-26", t:"「かんたん」のアプリに、電子黒板へ大きく映せるQRコードをつけました"},
     {d:"2026-12-25", t:"さらっと小数（3年）が143問に。どっぷり版（先生用の一覧つき）もできました", id:"shosu3"},
@@ -1261,7 +1287,7 @@ var APPS = DATA.apps || [];
     <p style="font-size:12.5px;color:var(--sub)">2つ目は閲覧人数の表示用です。なくてもアプリは使えます。</p>
     <h4>2. ICT担当の先生への依頼文</h4>
     <pre id="fltMsg">お疲れさまです。
-教材サイト「さらっとアプリ箱」（https://haruonepiece01-spec.github.io/saratto/）を、子どもたちが学習で使えるように、学校のフィルターで許可していただけないでしょうか。
+教材サイト「さらっとアプリ」（https://haruonepiece01-spec.github.io/saratto/）を、子どもたちが学習で使えるように、学校のフィルターで許可していただけないでしょうか。
 許可が必要なドメインは次の2つです。
 ・haruonepiece01-spec.github.io（教材本体）
 ・script.googleusercontent.com（閲覧人数の表示用。なくても使えます）
@@ -1357,7 +1383,7 @@ var APPS = DATA.apps || [];
     if (last) {
       h += '<div class="stv-act">';
       if (appExists(st.app)) h += '<button type="button" class="btn main" id="stvGo">' + st.appName + 'を見る</button>';
-      else h += '<span class="note">「' + st.appName + '」は、いまアプリ箱に載せるじゅんびをしています。</span>';
+      else h += '<span class="note">「' + st.appName + '」は、いまこのサイトに載せるじゅんびをしています。</span>';
       h += '<button type="button" class="btn ghost" id="stvNextStory">ほかの話も読む</button></div>';
     }
     $("stvBody").innerHTML = h + '</div>';

@@ -8,7 +8,7 @@ nav{display:flex;align-items:center;gap:16px}button{font:inherit;font-weight:700
 button:disabled{opacity:.35}a{color:#ffd23f;font-weight:700}</style></head><body>
 <img id="s" src="slides/1.jpg" alt="はじめかたのスライド">
 <nav><button id="p">◀ もどる</button><span id="n"></span><button id="q">つぎ ▶</button></nav>
-<div><a href="video.html">使い方動画を見る</a>　<a href="../index.html">アプリ箱にもどる</a></div>
+<div><a href="video.html">使い方動画を見る</a>　<a href="../index.html">さらっとアプリにもどる</a></div>
 <script>
 var N=21,i=1,$=function(x){return document.getElementById(x)},x0=null;
 function go(k){i=Math.max(1,Math.min(N,k));$("s").src="slides/"+i+".jpg";$("n").textContent=i+" / "+N;$("p").disabled=i==1;$("q").disabled=i==N;if(i<N)new Image().src="slides/"+(i+1)+".jpg"}
