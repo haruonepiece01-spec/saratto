@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>きろくの引きつぎ｜さらっとアプリ</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#FAF8F4;color:#1D211F;font-family:"Hiragino Maru Gothic ProN","Noto Sans JP",system-ui,sans-serif;text-align:center;line-height:1.8;padding:20px;box-sizing:border-box}a{color:#156B48;font-weight:700}</style>
+</head><body><div id="m">きろくを じゅんび しています…</div>
+<script>
+/* 前の住所に残っている「かんたん」の記録を、saratto-app.com にだけ渡すページ。
+   渡す相手は下の NEW に固定。記録は写すだけで、消さない。跳び箱アプリの記録は渡さない */
+(function(){
+  "use strict";
+  var NEW = "https://saratto-app.com", SIZE = 300000;
+  var OK = /^(saratto[-_](bunsho4|kotaeru|suukan|todofuken|denki|kake21|sakkyoku|hako|1000-kazu|ookinakazu1|history6|shikaku3|shosu3|tokei-1nen)|strata_quiz_record_v1$|shosu4e_|hs_rdraft$|hs_rside$|hako_(vid|me)$)/;
+  var q = {}; location.hash.slice(1).split("&").forEach(function(s){ var a = s.split("="); q[a[0]] = decodeURIComponent(a[1] || ""); });
+  if (!/^[0-9a-f]{24}$/.test(q.n || "") || !/^\d{1,3}$/.test(q.i || "") || !/^\/([A-Za-z0-9_-]+\/)*([A-Za-z0-9_-]+\.html)?$/.test(q.p || "")) {
+    document.getElementById("m").innerHTML = 'さらっとアプリは、住所（URL）がかわりました。<br><a href="' + NEW + '/">saratto-app.com をひらく</a>'; return;
+  }
+  function back(i, n, kind, s){ location.replace(NEW + q.p + "#hk=" + q.n + "." + i + "." + n + "." + kind + "." + s); }
+  function b64(u){ var s = ""; for (var i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+  function send(u, kind){ var s = b64(u), n = Math.max(1, Math.ceil(s.length / SIZE)), i = +q.i; if (n > 999 || i >= n) return back(0, 1, "x", ""); back(i, n, kind, s.substr(i * SIZE, SIZE)); }
+  try {
+    var d = {}; Object.keys(localStorage).sort().forEach(function(k){ if (OK.test(k)) d[k] = localStorage.getItem(k); });
+    var u = new TextEncoder().encode(JSON.stringify(d));
+    if (u.length > 100000 && window.CompressionStream && window.DecompressionStream) {
+      new Response(new Blob([u]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer().then(function(a){ send(new Uint8Array(a), "d"); }, function(){ send(u, "p"); });
+    } else send(u, "p");
+  } catch (e) { back(0, 1, "x", ""); }
+})();
+</script></body></html>

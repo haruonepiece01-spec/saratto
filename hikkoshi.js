@@ -5,7 +5,7 @@
    ・前の住所の記録は消さない（写すだけ） */
 (function(){
   "use strict";
-  var NEW = "https://saratto-app.com", OLD = "https://haruonepiece01-spec.github.io/saratto-tobibako/hikkoshi.html";
+  var NEW = "https://saratto-app.com", OLD = "https://haruonepiece01-spec.github.io/saratto/hikkoshi.html";
   if (location.origin !== NEW || window.top !== window) return;
   var DONE = "hikkoshi_done", ASK_UNTIL = Date.UTC(2027, 3, 30);
   // 前の住所のページ（hikkoshi.html）と同じ決まり。ほかの名前の記録は受けとらない
